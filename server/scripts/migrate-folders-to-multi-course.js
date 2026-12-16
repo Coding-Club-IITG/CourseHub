@@ -17,7 +17,8 @@ async function migrate() {
             [
                 { $set: { courses: ["$course"] } },
                 { $unset: "course" }
-            ]
+            ],
+            { updatePipeline: true }
         );
 
         console.log(`Migration completed. Matched ${result.matchedCount} documents and modified ${result.modifiedCount} documents.`);

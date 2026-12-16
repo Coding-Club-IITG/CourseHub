@@ -117,7 +117,8 @@ export const getUser = async (req, res, next) => {
 
 export const updateUserController = async (req, res) => {
     const data = req.body;
-    updateUserData(req.user._id, data);
+    await updateUserData(req.user._id, data);
+    return res.sendStatus(204);
 };
 export const addToFavouriteController = async (req, res, next) => {
     const data = req.body;

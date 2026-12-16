@@ -1,2 +1,4 @@
-const major = Number(process.versions.node.split(".")[0]);
-if (major < 22) throw new Error(`CourseHub server requires Node 22+, found ${process.versions.node}`);
+const [major, minor] = process.versions.node.split(".").map(Number);
+if (major !== 24 || minor < 12) {
+    throw new Error(`CourseHub requires Node 24.x, found ${process.versions.node}`);
+}

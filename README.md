@@ -183,14 +183,14 @@ coursehub/
 ├── admin/    # Administration portal
 ├── server/   # Express API, jobs, integrations, and data models
 ├── docs/     # Architecture and implementation notes
-└── deploy.sh # Production deployment helper
+└── ecosystem.config.js  # PM2 process definition for API
 ```
 
 ## Local Setup
 
 ### Prerequisites
 
-- Node.js 22 or newer
+- Node.js 24 (`nvm use`)
 - npm
 - MongoDB
 - A Microsoft Entra application and Microsoft Graph access
@@ -233,24 +233,25 @@ npm run dev
 
 Set `VITE_API_BASE_URL` to the same API origin used by the student client.
 
+## Formatting
+
+Run `npm ci` at the repository root to install Prettier.
+Use `npm run format:check` to check the repository or `npm run format` to rewrite supported files.
+
 ## Verification
 
 Run the relevant checks before opening a pull request:
 
 ```bash
 # Backend
-cd server
-npm run preflight
-npm test
+npm --prefix server run preflight
 
 # Student client
-cd client
-npm run build
+npm --prefix client run build
 
 # Administration portal
-cd admin
-npm run lint
-npm run build
+npm --prefix admin run lint
+npm --prefix admin run build
 ```
 
 ## Workflow

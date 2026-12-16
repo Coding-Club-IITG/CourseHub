@@ -16,7 +16,8 @@ async function reverseMigrate() {
             [
                 { $set: { course: { $arrayElemAt: ["$courses", 0] } } },
                 { $unset: "courses" }
-            ]
+            ],
+            { updatePipeline: true }
         );
 
         console.log(`Reversal completed. Matched ${result.matchedCount} documents and modified ${result.modifiedCount} documents.`);

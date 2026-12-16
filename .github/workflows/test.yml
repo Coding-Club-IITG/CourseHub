@@ -20,23 +20,24 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '22'
+          node-version-file: '.nvmrc'
           cache: 'npm'
           cache-dependency-path: '**/package-lock.json'
 
       - name: Build Client
         working-directory: ./client
         run: |
-          npm install
+          npm ci
           npm run build
 
       - name: Build Admin
         working-directory: ./admin
         run: |
-          npm install
+          npm ci
           npm run build
 
       - name: Verify Server Dependencies
         working-directory: ./server
         run: |
-          npm install
+          npm ci
+          npm run preflight

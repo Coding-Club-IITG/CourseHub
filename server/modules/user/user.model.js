@@ -3,7 +3,6 @@ import Joi from "joi";
 import axios from "axios";
 import jwt from "jsonwebtoken";
 import config from "../../config/default.js";
-import logger from "../../utils/logger.js";
 import { getRandomColor } from "../../utils/generate-random-color.js";
 import { normalizeCourseCode } from "../../utils/course.js";
 
@@ -31,7 +30,7 @@ const userSchema = Schema({
     deviceToken: { type: String, default: "" },
 });
 
-userSchema.pre("save", function (next) {
+userSchema.pre("save", function () {
     const user = this;
     if (
         user.isModified("courses") ||
@@ -46,7 +45,6 @@ userSchema.pre("save", function (next) {
         ]);
         user.readOnly = user.readOnly.filter((c) => !courseCodes.has(normalizeCourseCode(c.code)));
     }
-    next();
 });
 
 userSchema.methods.generateJWT = function () {
@@ -100,18 +98,15 @@ export const validateUser = function (obj) {
     return joiSchema.validate(obj);
 };
 export const updateUserData = async (userId, userData) => {
-    User.findOne({ _id: userId }, async (err, doc) => {
-        if (err) {
-            logger.error("User update failed", { attributes: { dependency: "mongodb", operation: "update-user", outcome: "failure", retryable: false } });
-        }
-        if (userData.newUserData.newUserName) {
-            doc.name = userData.newUserData.newUserName;
-            await doc.save();
-        } else if (userData.newUserData.newUserSem) {
-            doc.semester = userData.newUserData.newUserSem;
-            await doc.save();
-        }
-    });
+    const doc = await User.findById(userId).orFail();
+    if (userData.newUserData.newUserName) {
+        doc.name = userData.newUserData.newUserName;
+    } else if (userData.newUserData.newUserSem) {
+        doc.semester = userData.newUserData.newUserSem;
+    } else {
+        return;
+    }
+    await doc.save();
 };
 
 export const getUserFromToken = async function (access_token) {

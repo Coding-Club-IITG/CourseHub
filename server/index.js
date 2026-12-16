@@ -19,6 +19,7 @@ import onedriveRoutes from "./modules/onedrive/onedrive.routes.js";
 import courseRoutes from "./modules/course/course.routes.js";
 import searchRoutes from "./modules/search/search.routes.js";
 import eventRoutes from "./modules/event/event.routes.js";
+import healthRoutes from "./modules/health/health.routes.js";
 import contributionRoutes from "./modules/contribution/contribution.routes.js";
 import adminRoutes from "./modules/admin/admin.routes.js";
 import brRoutes from "./modules/br/br.routes.js";
@@ -46,6 +47,7 @@ app.use(
         credentials: true,
     }),
 );
+app.use("/api/health", healthRoutes(mongoose.connection));
 app.use(express.static("static"));
 app.use(express.json());
 app.use(cookieParser());
@@ -76,7 +78,7 @@ app.use(
 
 app.use("/browse", seoMiddleware);
 
-app.get("*", (req, res) => res.sendFile(path.resolve(__dirname, "static", "index.html")));
+app.get("/{*splat}", (req, res) => res.sendFile(path.resolve(__dirname, "static", "index.html")));
 
 app.use((error, req, res, next) => {
     logger.error("Unhandled request error", {
@@ -148,6 +150,7 @@ export async function start() {
     lifecycleLogger.info("Server ready", {
         attributes: { component: "server", operation: "listen", outcome: "success" },
     });
+    if (process.connected) process.send("ready");
     return server;
 }
 

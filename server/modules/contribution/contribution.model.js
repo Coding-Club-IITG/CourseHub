@@ -14,17 +14,12 @@ const ContributionSchema = Schema(
     { timestamps: true }
 );
 
-ContributionSchema.pre("save", async function (next) {
-    try {
-        if (this.uploadedBy) {
-            const user = await User.findById(this.uploadedBy);
-            if (user && user.isBR) {
-                this.approved = true;
-            }
+ContributionSchema.pre("save", async function () {
+    if (this.uploadedBy) {
+        const user = await User.findById(this.uploadedBy);
+        if (user && user.isBR) {
+            this.approved = true;
         }
-        next();
-    } catch (err) {
-        next(err);
     }
 });
 
