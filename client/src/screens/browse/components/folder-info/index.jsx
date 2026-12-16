@@ -3,15 +3,15 @@ import { toast } from "react-toastify";
 import clientRoot from "../../../../api/server";
 import Share from "../../../share";
 import { useState } from "react";
-import { createFolder } from "../../../../api/Folder";
-import { ChangeFolder } from "../../../../actions/filebrowser_actions";
+import { createFolder } from "../../../../api/folder";
+import { ChangeFolder } from "../../../../actions/file-browser-actions";
 import { useDispatch, useSelector } from "react-redux";
-import { ConfirmDialog } from "./confirmDialog";
+import { ConfirmDialog } from "./add-folder-dialog";
 import server from "../../../../api/server";
 import JSZip from "jszip";
 import { saveAs } from "file-saver";
-import { fetchFolder } from "../../../../api/Folder";
-import { getSubtreeFileCount , findParentFolder } from "../../../../utils/folderUtils";
+import { fetchFolder } from "../../../../api/folder";
+import { getSubtreeFileCount , findParentFolder } from "../../../../utils/folder-utils";
 import { useLocation, useNavigate } from "react-router-dom";
 
 const FolderInfo = ({

@@ -10,8 +10,8 @@ import { normalizeCourseCode, getCourseCodeCaseInsensitiveRegex } from "../../ut
 import logger from "../../utils/logger.js";
 const router = express.Router();
 
-import catchAsync from "../../utils/catchAsync.js";
-import isAuthenticated from "../../middleware/isAuthenticated.js";
+import catchAsync from "../../utils/catch-async.js";
+import isAuthenticated from "../../middleware/is-authenticated.js";
 router.post("/create/:code", async (req, res) => {
     try {
         const { code } = req.params;

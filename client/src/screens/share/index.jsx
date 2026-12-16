@@ -1,6 +1,6 @@
 import "./styles.scss";
 import Wrapper from "../contributions/components/wrapper";
-import SectionShare from "./components/SectionShare";
+import SectionShare from "./components/share-overlay";
 import CopyToClipboard from "react-copy-to-clipboard";
 import "./styles.scss";
 import { toast } from "react-toastify";

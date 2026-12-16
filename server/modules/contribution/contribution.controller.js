@@ -1,9 +1,9 @@
 import Contribution from "./contribution.model.js";
 import User from "../user/user.model.js";
 import Joi from "joi";
-import AppError from "../../utils/appError.js";
+import AppError from "../../utils/app-error.js";
 import validatePayload from "../../utils/validate.js";
-import UploadFile from "../../services/UploadFile.js";
+import UploadFile from "../../services/upload-file.js";
 import fs from "fs";
 import path from "path";
 import { FolderModel, FileModel } from "../course/course.model.js";

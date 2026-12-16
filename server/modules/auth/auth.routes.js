@@ -1,7 +1,7 @@
 import express from "express";
 const router = express.Router();
-import catchAsync from "../../utils/catchAsync.js";
-import isAuthenticated from "../../middleware/isAuthenticated.js";
+import catchAsync from "../../utils/catch-async.js";
+import isAuthenticated from "../../middleware/is-authenticated.js";
 import {
     redirectHandler,
     loginHandler,

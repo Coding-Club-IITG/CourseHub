@@ -1,5 +1,5 @@
 import EventModel, { EXAM_DATES_ID } from "./event.model.js";
-import AppError from "../../utils/appError.js";
+import AppError from "../../utils/app-error.js";
 
 const IST_OFFSET_MS = 5.5 * 60 * 60 * 1000;
 

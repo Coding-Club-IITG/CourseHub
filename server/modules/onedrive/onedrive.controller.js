@@ -1,9 +1,9 @@
 import axios from "axios";
 import qs from "querystring";
-import AppError from "../../utils/appError.js";
+import AppError from "../../utils/app-error.js";
 import settings from "../../config/onedrive.js";
-import OneDriveCredential, { ONEDRIVE_CREDENTIAL_ID } from "./OneDriveCredential.js";
-import { extractGraphErrorDetails, formatGraphErrorMessage } from "../../utils/graphError.js";
+import OneDriveCredential, { ONEDRIVE_CREDENTIAL_ID } from "./onedrive-credential.model.js";
+import { extractGraphErrorDetails, formatGraphErrorMessage } from "../../utils/graph-error.js";
 import { normalizeCourseCode, getCourseCodeCaseInsensitiveRegex } from "../../utils/course.js";
 import { uploadThumbnail, isImageKitUrl } from "../../services/imagekit.js";
 

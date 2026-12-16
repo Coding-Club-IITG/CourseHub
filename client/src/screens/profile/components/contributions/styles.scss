@@ -1,0 +1,25 @@
+.c_content {
+    height: auto;
+    font-family: "Regular";
+    padding-top: 0px;
+
+    .sub_head {
+        margin: 30px 0px;
+    }
+
+    .contribution-hint {
+        text-align: center;
+        margin: 0.3em 0 2.5em 0;
+    }
+
+    .empty-contributions {
+        display: block;
+        width: min(100%, 350px);
+        height: auto;
+        margin: 0 auto 32px;
+    }
+
+    .main {
+        padding: 10px;
+    }
+}

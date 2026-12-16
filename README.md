@@ -261,7 +261,7 @@ npm run build
 ## Further Reading
 
 - [Usage Guide](https://codingclub.in/blog/meet-coursehub-find-share-and-organise-course-material)
-- [Course linking and shared-folder model](./docs/course_link_logic.md)
+- [Course linking and shared-folder model](./docs/course-link-logic.md)
 - [Frontend caching](./docs/frontend-caching.md)
 
 ---

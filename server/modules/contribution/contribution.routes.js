@@ -1,8 +1,8 @@
 import express from "express";
 const router = express.Router();
 import ContributionController from "./contribution.controller.js";
-import catchAsync from "../../utils/catchAsync.js";
-import isAuthenticated from "../../middleware/isAuthenticated.js";
+import catchAsync from "../../utils/catch-async.js";
+import isAuthenticated from "../../middleware/is-authenticated.js";
 import multer from "multer";
 
 export const upload = multer({ 

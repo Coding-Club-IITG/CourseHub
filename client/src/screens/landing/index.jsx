@@ -1,15 +1,15 @@
-import MicrosoftSignIn from "./components/microsoftbutton";
-import SearchCourseButton from "./components/searchcoursebtn";
+import MicrosoftSignIn from "./components/microsoft-sign-in";
+import SearchCourseButton from "./components/search-course-button";
 import "./styles.scss";
 import { useDispatch } from "react-redux";
 import { useEffect } from "react";
-import { LoginUser, LogoutUser } from "../../actions/user_actions";
+import { LoginUser, LogoutUser } from "../../actions/user-actions";
 import { useNavigate } from "react-router-dom";
 import { useState } from "react";
-import { getUser, handleLogin } from "../../api/User";
-import AddCourseModal from "./components/searchcoursemodal";
-import Loader from "../../components/Loader";
-import { clearLegacySessionLocalCoursesCache } from "../../utils/frontendCache";
+import { getUser, handleLogin } from "../../api/user";
+import AddCourseModal from "./components/search-course-modal";
+import Loader from "../../components/loader";
+import { clearLegacySessionLocalCoursesCache } from "../../utils/frontend-cache";
 
 const LandingPage = () => {
     const dispatch = useDispatch();

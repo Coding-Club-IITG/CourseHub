@@ -1,7 +1,7 @@
 import express from "express";
 import {addYear,deleteYear} from "./year.controller.js";
-import isAuthenticated from "../../middleware/isAuthenticated.js";
-import  {isBR}  from "../../middleware/isBR.js";
+import isAuthenticated from "../../middleware/is-authenticated.js";
+import  {isBR}  from "../../middleware/is-br.js";
 
 const router = express.Router();
 

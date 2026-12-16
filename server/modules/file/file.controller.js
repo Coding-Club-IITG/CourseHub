@@ -1,5 +1,5 @@
 import { FileModel, FolderModel } from "../course/course.model.js";
-import { DeleteFile, RenameOneDriveFile } from "../../services/UploadFile.js";
+import { DeleteFile, RenameOneDriveFile } from "../../services/upload-file.js";
 import logger from "../../utils/logger.js";
 import { isValidObjectId } from "mongoose";
 import { recalculateParentFolderCounts } from "../../utils/folder.js";

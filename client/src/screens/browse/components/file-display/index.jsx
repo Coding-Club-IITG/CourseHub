@@ -1,23 +1,23 @@
 import "./styles.scss";
 import React, { useState } from "react";
-import { formatFileName, formatFileSize, formatFileType } from "../../../../utils/formatFile";
+import { formatFileName, formatFileSize, formatFileType } from "../../../../utils/format-file";
 import { toast } from "react-toastify";
 import { useDispatch, useSelector } from "react-redux";
-import { ChangeFolder } from "../../../../actions/filebrowser_actions.js";
-import { getThumbnail } from "../../../../api/File";
+import { ChangeFolder } from "../../../../actions/file-browser-actions.js";
+import { getThumbnail } from "../../../../api/file";
 import clientRoot from "../../../../api/server";
 import capitalise from "../../../../utils/capitalise.js";
 import Share from "../../../share";
 import API_BASE_URL from "../../../../api/server";
-import { verifyFile, unverifyFile, renameFile } from "../../../../api/File";
+import { verifyFile, unverifyFile, renameFile } from "../../../../api/file";
 import {
     RemoveFileFromFolder,
     UpdateFileVerificationStatus,
-} from "../../../../actions/filebrowser_actions.js";
-import ConfirmDialog from "./components/ConfirmDialog.jsx";
-import FileRename from "./components/FileRename.jsx";
-import { getFileDownloadLink } from "../../../../api/File";
-import { fetchFolder } from "../../../../api/Folder.js";
+} from "../../../../actions/file-browser-actions.js";
+import ConfirmDialog from "./components/confirm-dialog.jsx";
+import FileRename from "./components/file-rename.jsx";
+import { getFileDownloadLink } from "../../../../api/file";
+import { fetchFolder } from "../../../../api/folder.js";
 
 const FileDisplay = ({ file, path, code, isMobileView = false, index = 0 }) => {
 

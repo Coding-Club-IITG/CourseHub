@@ -1,7 +1,7 @@
 import axios from "axios";
 import qs from "querystring";
-import AppError from "../../utils/appError.js";
-import catchAsync from "../../utils/catchAsync.js";
+import AppError from "../../utils/app-error.js";
+import catchAsync from "../../utils/catch-async.js";
 
 import appConfig from "../../config/default.js";
 
@@ -14,15 +14,15 @@ import { findUserWithEmail, getUserFromToken, validateUser } from "../user/user.
 import User from "../user/user.model.js";
 
 import academic from "../../config/academic.js";
-import courselist from "../course/course.list.js";
+import courselist from "../course/legacy-course-titles.js";
 import { getCourseCodeCaseInsensitiveRegex, normalizeCourseCode, parseCourseAllotmentsFromHtml } from "../../utils/course.js";
 
-import { getRandomColor } from "../../utils/generateRandomColor.js";
-import UserUpdate from "../user/userUpdate.model.js";
+import { getRandomColor } from "../../utils/generate-random-color.js";
+import UserUpdate from "../user/user-update.model.js";
 import BR from "../br/br.model.js";
-import CourseAllotment from "../course/courseAllotment.model.js";
+import CourseAllotment from "../course/course-allotment.model.js";
 import logger from "../../utils/logger.js";
-import { needsPreviousCourseSync } from "../../utils/courseHistory.js";
+import { needsPreviousCourseSync } from "../../utils/course-history.js";
 
 const normalizeEmail = (email) => email?.toString().trim().toLowerCase();
 

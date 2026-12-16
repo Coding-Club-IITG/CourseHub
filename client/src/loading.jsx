@@ -1,10 +1,10 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { getUser } from "./api/User";
-import { fetchUserCoursesData } from "./api/Course";
+import { getUser } from "./api/user";
+import { fetchUserCoursesData } from "./api/course";
 import { toast } from "react-toastify";
 import "./loading.css";
-import { LoginUser } from "./actions/user_actions";
+import { LoginUser } from "./actions/user-actions";
 import { useDispatch } from "react-redux";
 
 const LoadingPage = () => {

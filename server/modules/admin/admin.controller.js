@@ -1,4 +1,4 @@
-import AppError from "../../utils/appError.js";
+import AppError from "../../utils/app-error.js";
 import CourseModel, { FileModel, FolderModel } from "../course/course.model.js";
 import Contribution from "../contribution/contribution.model.js";
 import { getAllCourseIds, visitCourseById } from "../onedrive/onedrive.controller.js";

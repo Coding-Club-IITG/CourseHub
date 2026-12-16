@@ -12,10 +12,10 @@ import {
     deleteReadOnly
 
 } from "./user.controller.js";
-import catchAsync from "../../utils/catchAsync.js";
+import catchAsync from "../../utils/catch-async.js";
 const router = Router();
 
-import isAuthenticated from "../../middleware/isAuthenticated.js";
+import isAuthenticated from "../../middleware/is-authenticated.js";
 
 router.get("/", isAuthenticated, catchAsync(getUser));
 router.put("/update", isAuthenticated, catchAsync(updateUserController));

@@ -1,13 +1,13 @@
 import express from "express";
-import catchAsync from "../../utils/catchAsync.js";
+import catchAsync from "../../utils/catch-async.js";
 import adminController from "./admin.controller.js";
-import AppError from "../../utils/appError.js";
-import isAdmin from "../../middleware/isAdmin.js";
+import AppError from "../../utils/app-error.js";
+import isAdmin from "../../middleware/is-admin.js";
 import multer from "multer";
 import { adminLogin, adminLogout } from "./auth.controller.js";
-import { uploadCourses, renameCourse, deleteCourse, linkLegacyCourse, bulkLinkCourses, syncCoursesCacheController } from "./adminDashboard.controller.js";
-import {getCourseDashboardData, handleContribution, deleteNode} from "./adminDashboard.controller.js"
-import { getAllPendingContributions } from "./adminDashboard.controller.js";
+import { uploadCourses, renameCourse, deleteCourse, linkLegacyCourse, bulkLinkCourses, syncCoursesCacheController } from "./admin-dashboard.controller.js";
+import {getCourseDashboardData, handleContribution, deleteNode} from "./admin-dashboard.controller.js"
+import { getAllPendingContributions } from "./admin-dashboard.controller.js";
 const router = express.Router();
 const upload = multer({ dest: "uploads/" });
 

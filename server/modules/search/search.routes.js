@@ -1,7 +1,7 @@
 import { Router } from "express";
-import catchAsync from "../../utils/catchAsync.js";
+import catchAsync from "../../utils/catch-async.js";
 import SearchResult from "./search.model.js";
-import isAuthenticated from "../../middleware/isAuthenticated.js";
+import isAuthenticated from "../../middleware/is-authenticated.js";
 const router = Router();
 import CourseModel from "../course/course.model.js";
 

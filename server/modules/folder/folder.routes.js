@@ -1,7 +1,7 @@
 import express from "express";
 import { createFolder,deleteFolder,getFolderContent, renameFolder } from "./folder.controller.js";
-import isAuthenticated from "../../middleware/isAuthenticated.js";
-import  {isBR}  from "../../middleware/isBR.js"; // if it's a named export
+import isAuthenticated from "../../middleware/is-authenticated.js";
+import  {isBR}  from "../../middleware/is-br.js"; // if it's a named export
 
 const router = express.Router();
 

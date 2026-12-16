@@ -8,15 +8,15 @@ export const normalizeCourseCode = (code) => {
 import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
-import courselist from "../modules/course/course.list.js";
+import courselist from "../modules/course/legacy-course-titles.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-// Load list.json once at server startup
+// Load course-titles.json once at server startup
 let listJsonMap = {};
 try {
-    const listRaw = fs.readFileSync(path.resolve(__dirname, "../modules/course/list.json"), "utf-8");
+    const listRaw = fs.readFileSync(path.resolve(__dirname, "../modules/course/course-titles.json"), "utf-8");
     const parsed = JSON.parse(listRaw);
     for (const [k, v] of Object.entries(parsed)) {
         if (!k) continue;
@@ -29,15 +29,15 @@ try {
 /**
  * Unified course title resolver.
  * Priority:
- *   1. list.json  (modern 4-digit codes like "CS3104L")
- *   2. course.list.js legacy 3-digit keys (like "CH 222")
+ *   1. course-titles.json  (modern 4-digit codes like "CS3104L")
+ *   2. legacy-course-titles.js legacy 3-digit keys (like "CH 222")
  *   3. "Name Unavailable"
  */
 export const getCourseTitle = (code) => {
     if (!code) return "Name Unavailable";
     const norm = normalizeCourseCode(code);
 
-    // 1. Modern list.json lookup
+    // 1. Modern course-titles.json lookup
     if (listJsonMap[norm]) return listJsonMap[norm];
 
     // 2. Legacy 3-digit key fallback (e.g. "CS 03" for old codes)

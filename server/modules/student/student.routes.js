@@ -1,6 +1,6 @@
 import express from "express";
-import catchAsync from "../../utils/catchAsync.js";
-import isAdmin from "../../middleware/isAdmin.js";
+import catchAsync from "../../utils/catch-async.js";
+import isAdmin from "../../middleware/is-admin.js";
 import {
     getAllStudents,
     searchStudents,

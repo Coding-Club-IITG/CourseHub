@@ -8,16 +8,16 @@ import {
     ChangeCurrentCourse,
     ChangeFolder,
     ClearFolderHistory,
-} from "../../../../actions/filebrowser_actions";
-import { getCourse } from "../../../../api/Course";
+} from "../../../../actions/file-browser-actions";
+import { getCourse } from "../../../../api/course";
 import { useParams, useNavigate } from "react-router-dom";
-import SmallLoader from "../../../../components/SmallLoader";
-import searchFolderById from "../../../../utils/searchFolderById";
+import SmallLoader from "../../../../components/small-loader";
+import searchFolderById from "../../../../utils/search-folder-by-id";
 import { toast } from "react-toastify";
 import { capitalise } from "../../../../utils/capitalise";
-import { findCachedCourse, hasUsableCourseTree } from "../../../../utils/courseCache";
-import { readAllCoursesCache } from "../../../../utils/frontendCache";
-import { refreshCourseFromServer } from "../../../../utils/refreshCourse";
+import { findCachedCourse, hasUsableCourseTree } from "../../../../utils/course-cache";
+import { readAllCoursesCache } from "../../../../utils/frontend-cache";
+import { refreshCourseFromServer } from "../../../../utils/refresh-course";
 
 const Collapsible = ({ course, color, state = false }) => {
     const normalizedCode = useMemo(

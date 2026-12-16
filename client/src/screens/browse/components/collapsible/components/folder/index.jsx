@@ -5,9 +5,9 @@ import "./styles.scss";
 
 import { useDispatch, useSelector } from "react-redux";
 
-import { ChangeFolder } from "../../../../../../actions/filebrowser_actions";
+import { ChangeFolder } from "../../../../../../actions/file-browser-actions";
 import { useEffect } from "react";
-import { getSubtreeFileCount } from "../../../../../../utils/folderUtils";
+import { getSubtreeFileCount } from "../../../../../../utils/folder-utils";
 
 import { useNavigate } from "react-router-dom";
 

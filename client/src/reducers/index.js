@@ -1,7 +1,7 @@
 import { combineReducers } from "redux";
-import FileBrowserReducer from "./filebrowser_reducer";
-import UserReducer from "./user_reducer";
-import url_reducer from "./url_reducer";
+import FileBrowserReducer from "./file-browser-reducer";
+import UserReducer from "./user-reducer";
+import url_reducer from "./url-reducer";
 const reducers = combineReducers({
     fileBrowser: FileBrowserReducer,
     user: UserReducer,

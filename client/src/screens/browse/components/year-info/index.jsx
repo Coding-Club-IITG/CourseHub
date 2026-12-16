@@ -1,8 +1,8 @@
 import { toast } from "react-toastify";
 import { useState } from "react";
 import { useSelector } from "react-redux";
-import { addYear, deleteYear } from "../../../../api/Year";
-import { getCourse } from "../../../../api/Course";
+import { addYear, deleteYear } from "../../../../api/year";
+import { getCourse } from "../../../../api/course";
 import { useDispatch } from "react-redux";
 import {
     ChangeCurrentYearData,
@@ -11,11 +11,11 @@ import {
     UpdateCourses,
     ClearFolderHistory,
     RefreshCurrentFolder,
-} from "../../../../actions/filebrowser_actions";
+} from "../../../../actions/file-browser-actions";
 
-import { ConfirmDialog } from "./confirmDialog";
-import { ConfirmDelDialog } from "./confirmDelDialog";
-import { getSubtreeFileCount } from "../../../../utils/folderUtils";
+import { ConfirmDialog } from "./add-year-dialog";
+import { ConfirmDelDialog } from "./delete-year-dialog";
+import { getSubtreeFileCount } from "../../../../utils/folder-utils";
 import { useNavigate } from "react-router-dom";
 
 const YearInfo = ({

@@ -1,6 +1,6 @@
 import express from "express";
 import { updateBRs, createBR, getAll, deleteBR, getBRs, getCoursesWithoutBR } from "./br.controller.js";
-import isAdmin from "../../middleware/isAdmin.js"
+import isAdmin from "../../middleware/is-admin.js"
 const router = express.Router();
 
 router.post("/updateList",isAdmin, updateBRs);

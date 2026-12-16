@@ -1,12 +1,12 @@
-import AppError from "../../utils/appError.js";
+import AppError from "../../utils/app-error.js";
 import logger from "../../utils/logger.js";
 import User, { RemoveCourse } from "./user.model.js";
 import { addToFavourites, removeFromFavourites, AddNewCourse , AddReadOnlyCourse,  RemoveReadOnly } from "./user.model.js";
 import { updateUserData } from "./user.model.js";
-import UserUpdate from "./userUpdate.model.js";
+import UserUpdate from "./user-update.model.js";
 import BR from "../br/br.model.js";
 import { normalizeCourseCode } from "../../utils/course.js";
-import { needsPreviousCourseSync } from "../../utils/courseHistory.js";
+import { needsPreviousCourseSync } from "../../utils/course-history.js";
 
 const normalizeEmail = (email) => email?.toString().trim().toLowerCase();
 

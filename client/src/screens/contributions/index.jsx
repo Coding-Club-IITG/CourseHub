@@ -1,5 +1,5 @@
 import Wrapper from "./components/wrapper";
-import SectionC from "./components/sectionC";
+import SectionC from "./components/modal-overlay";
 import { FilePond, FileStatus } from "react-filepond";
 import FilePondPluginFileValidateSize from "filepond-plugin-file-validate-size";
 import { registerPlugin } from "react-filepond";
@@ -8,13 +8,13 @@ import "filepond/dist/filepond.min.css";
 import { useEffect, useRef, useState } from "react";
 import "./styles.scss";
 import { v4 as uuidv4 } from "uuid";
-import { CreateNewContribution } from "../../api/Contribution";
+import { CreateNewContribution } from "../../api/contribution";
 import { useSelector } from "react-redux";
 import { toast } from "react-toastify";
 import { useDispatch } from "react-redux";
 import server from "../../api/server";
-import { ChangeFolder, RefreshCurrentFolder } from "../../actions/filebrowser_actions";
-import { fetchFolder } from "../../api/Folder";
+import { ChangeFolder, RefreshCurrentFolder } from "../../actions/file-browser-actions";
+import { fetchFolder } from "../../api/folder";
 
 const Contributions = () => {
     const uploadedBy = useSelector((state) => state.user.user._id);

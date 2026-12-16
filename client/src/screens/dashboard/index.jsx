@@ -1,31 +1,31 @@
 import "./styles.scss";
 import Container from "../../components/container";
-import ExamCard from "./components/examcard";
+import ExamCard from "./components/exam-card";
 import Heading from "../../components/heading";
 import Space from "../../components/space";
-import NavBar from "../../components/navbar";
+import NavBar from "../../components/nav-bar";
 import SubHeading from "../../components/subheading";
-import CourseCard from "./components/coursecard";
-import ContributionBanner from "./components/contributionbanner";
+import CourseCard from "./components/course-card";
+import ContributionBanner from "./components/contribution-banner";
 import Footer from "../../components/footer";
-import FavouriteCard from "./components/favouritecard";
-import ExamSchedulePanel from "./components/examschedulepanel";
+import FavouriteCard from "./components/favourite-card";
+import ExamSchedulePanel from "./components/exam-schedule-panel";
 
-import { ChangeCurrentCourse, ResetFileBrowserState } from "../../actions/filebrowser_actions";
+import { ChangeCurrentCourse, ResetFileBrowserState } from "../../actions/file-browser-actions";
 import { useDispatch, useSelector } from "react-redux";
 import { useNavigate } from "react-router-dom";
 
-import formatName from "../../utils/formatName";
-import formatBranch from "../../utils/formatBranch";
+import formatName from "../../utils/format-name";
+import formatBranch from "../../utils/format-branch";
 import { useEffect, useState } from "react";
 import { getColors } from "../../utils/colors";
-import { LoadCourses } from "../../actions/filebrowser_actions";
+import { LoadCourses } from "../../actions/file-browser-actions";
 import Contributions from "../contributions";
-import { AddNewCourseLocal, ClearLocalCourses, LoginUser, UpdateReadOnlyCourses } from "../../actions/user_actions";
-import AddCourseModal from "./components/addcoursemodal";
-import { AddNewCourseAPI, GetExamDates, getUser } from "../../api/User";
+import { AddNewCourseLocal, ClearLocalCourses, LoginUser, UpdateReadOnlyCourses } from "../../actions/user-actions";
+import AddCourseModal from "./components/add-course-modal";
+import { AddNewCourseAPI, GetExamDates, getUser } from "../../api/user";
 import { toast } from "react-toastify";
-import { clearLegacySessionLocalCoursesCache, readAllCoursesCache } from "../../utils/frontendCache";
+import { clearLegacySessionLocalCoursesCache, readAllCoursesCache } from "../../utils/frontend-cache";
 
 const Dashboard = () => {
     const dispatch = useDispatch();

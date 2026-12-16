@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import cron from "node-cron";
-import { runSync } from "../scripts/syncCoursesCache.js";
+import { runSync } from "../scripts/sync-courses-cache.js";
 import { lifecycleLogger } from "../utils/logger.js";
 
 export function initScheduler() {

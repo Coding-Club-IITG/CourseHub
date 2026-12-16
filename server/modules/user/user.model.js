@@ -4,7 +4,7 @@ import axios from "axios";
 import jwt from "jsonwebtoken";
 import config from "../../config/default.js";
 import logger from "../../utils/logger.js";
-import { getRandomColor } from "../../utils/generateRandomColor.js";
+import { getRandomColor } from "../../utils/generate-random-color.js";
 import { normalizeCourseCode } from "../../utils/course.js";
 
 const userSchema = Schema({

@@ -32,19 +32,19 @@
         }
         .top {
             .verify {
-                background: url(./assets/Verify.svg), none;
+                background: url(./assets/verify.svg), none;
             }
             .unverify {
-                background: url(./assets/Unverify.svg), none;
+                background: url(../../../../assets/icons/remove.svg), none;
             }
             .share {
-                background: url(./assets/Share.svg), none;
+                background: url(./assets/share.svg), none;
             }
             .download {
-                background: url(./assets/Download.svg), none;
+                background: url(./assets/download.svg), none;
             }
             .star {
-                background: url(./assets/Favorites.svg), none;
+                background: url(./assets/favourites.svg), none;
             }
             height: 30%;
             width: 100%;

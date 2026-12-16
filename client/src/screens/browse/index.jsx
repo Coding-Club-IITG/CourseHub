@@ -2,15 +2,15 @@ import "./styles.scss";
 import Container from "../../components/container";
 import Dropdown from "../../components/ui/dropdown";
 import Collapsible from "./components/collapsible";
-import Navbar from "../../components/navbar";
+import Navbar from "../../components/nav-bar";
 import FolderInfo from "./components/folder-info";
 import FileDisplay from "./components/file-display";
-import BrowseFolder from "./components/browsefolder";
+import BrowseFolder from "./components/browse-folder";
 import { useSelector, useDispatch } from "react-redux";
-import NavBarBrowseScreen from "./components/navbar";
+import NavBarBrowseScreen from "./components/nav-bar";
 import Contributions from "../contributions";
 import { useEffect, useState } from "react";
-import { refreshCourseFromServer } from "../../utils/refreshCourse";
+import { refreshCourseFromServer } from "../../utils/refresh-course";
 import React from "react";
 import {
     ChangeCurrentCourse,
@@ -21,21 +21,21 @@ import {
     PushFolderHistory,
     PopFolderHistory,
     ClearFolderHistory,
-} from "../../actions/filebrowser_actions";
+} from "../../actions/file-browser-actions";
 import { getColors } from "../../utils/colors";
-import { AddNewCourseLocal, LoginUser, LogoutUser } from "../../actions/user_actions";
-import { getUser } from "../../api/User";
+import { AddNewCourseLocal, LoginUser, LogoutUser } from "../../actions/user-actions";
+import { getUser } from "../../api/user";
 import { useParams } from "react-router-dom";
-import { getCourse } from "../../api/Course";
-import { fetchFolder } from "../../api/Folder";
-import { getSubtreeFileCount, findFolderById, findYearIndexForFolder } from "../../utils/folderUtils";
+import { getCourse } from "../../api/course";
+import { fetchFolder } from "../../api/folder";
+import { getSubtreeFileCount, findFolderById, findYearIndexForFolder } from "../../utils/folder-utils";
 import { toast } from "react-toastify";
 import { useNavigate } from "react-router-dom";
 import Share from "../share";
 import FileController from "./components/collapsible/components/file-controller";
 import YearInfo from "./components/year-info";
-import { findCachedCourse, hasUsableCourseTree, sanitizeCourseCache } from "../../utils/courseCache";
-import { readAllCoursesCache, clearAllCoursesCache } from "../../utils/frontendCache";
+import { findCachedCourse, hasUsableCourseTree, sanitizeCourseCache } from "../../utils/course-cache";
+import { readAllCoursesCache, clearAllCoursesCache } from "../../utils/frontend-cache";
 
 function useIsMobile() {
     const [isMobile, setIsMobile] = useState(window.innerWidth <= 768);

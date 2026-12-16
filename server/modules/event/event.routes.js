@@ -1,8 +1,8 @@
 import { Router } from "express";
-import catchAsync from "../../utils/catchAsync.js";
+import catchAsync from "../../utils/catch-async.js";
 import EventController from "./event.controller.js";
-import isAuthenticated from "../../middleware/isAuthenticated.js";
-import isAdmin from "../../middleware/isAdmin.js";
+import isAuthenticated from "../../middleware/is-authenticated.js";
+import isAdmin from "../../middleware/is-admin.js";
 
 const router = Router();
 

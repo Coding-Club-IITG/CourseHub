@@ -1,9 +1,9 @@
-import AppError from "../../utils/appError.js";
+import AppError from "../../utils/app-error.js";
 import User from "../user/user.model.js";
 import CourseModel, { FolderModel, FileModel } from "./course.model.js";
 import logger from "../../utils/logger.js";
 import SearchResults from "../search/search.model.js";
-import courselist from "./course.list.js";
+import courselist from "./legacy-course-titles.js";
 import { bootstrapCourseFolders } from "./course.service.js";
 import { normalizeCourseCode, getCourseCodeCaseInsensitiveRegex } from "../../utils/course.js";
 import { computePopulatedFolderSubtreeCount } from "../../utils/folder.js";

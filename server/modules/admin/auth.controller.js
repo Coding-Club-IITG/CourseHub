@@ -1,5 +1,5 @@
 import Admin from "./admin.model.js";
-import AppError from "../../utils/appError.js";
+import AppError from "../../utils/app-error.js";
 import { signAdminJWT } from "../auth-admin/auth-admin.services.js";
 
 export const adminLogin = async (req, res, next) => {
