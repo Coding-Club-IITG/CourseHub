@@ -1,13 +1,13 @@
 import express from "express";
-import catchAsync from "../../utils/catchAsync.js";
+import catchAsync from "../../utils/catch-async.js";
 import {
-    makeAllCourses,
-    makeCourseById,
-    getCourseIds,
-    thumbnail,
-    getFile,
-    getFilePreview,
-    getFileDownload,
+  makeAllCourses,
+  makeCourseById,
+  getCourseIds,
+  thumbnail,
+  getFile,
+  getFilePreview,
+  getFileDownload,
 } from "./onedrive.controller.js";
 
 const router = express.Router();

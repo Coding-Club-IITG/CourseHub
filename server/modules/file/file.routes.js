@@ -1,8 +1,14 @@
 import express from "express";
-import { getAllFiles, verifyFile, unverifyFile, getFileLink, renameFile } from "./file.controller.js";
-import isAuthenticated from "../../middleware/isAuthenticated.js";
-import { isBR } from "../../middleware/isBR.js"; // if it's a named export
-import { downloadFiles } from "../../scripts/downloadFile.js";
+import {
+  getAllFiles,
+  verifyFile,
+  unverifyFile,
+  getFileLink,
+  renameFile,
+} from "./file.controller.js";
+import isAuthenticated from "../../middleware/is-authenticated.js";
+import { isBR } from "../../middleware/is-br.js"; // if it's a named export
+import { downloadFiles } from "../../scripts/download-file.js";
 
 const router = express.Router();
 
