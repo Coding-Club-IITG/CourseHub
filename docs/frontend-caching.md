@@ -5,7 +5,8 @@ This document outlines how course data is cached in the client application to im
 ## Cache Keys and Payloads
 
 ### 1. `AllCourses` (Stored in `sessionStorage`)
-- **What is cached:** An array of full "Course Tree" objects. Each object contains the course metadata (like `code` and `name`) and a deeply nested `children` array representing the entire folder and file structure for that course (e.g., Years -> Folders like "Midsem" -> Files like PDFs). 
+
+- **What is cached:** An array of full "Course Tree" objects. Each object contains the course metadata (like `code` and `name`) and a deeply nested `children` array representing the entire folder and file structure for that course (e.g., Years -> Folders like "Midsem" -> Files like PDFs).
 - **Example Data:**
   ```json
   [
@@ -46,6 +47,7 @@ This document outlines how course data is cached in the client application to im
 - **Lifetime:** Cleared when the browser tab/session is closed, or manually cleared if the data becomes corrupted.
 
 ### 2. `LocalCourses` (Stored in `localStorage`)
+
 - **What is cached:** An array of simple course objects (typically just `code` and `name`, without the deep nested file structures). These are custom courses the user has manually added to their dashboard.
 - **Example Data:**
   ```json
@@ -74,12 +76,12 @@ This document outlines how course data is cached in the client application to im
 
 The `frontend-cache.js` module provides safe access to these storage keys. It automatically handles `JSON.parse` errors and data sanitization.
 
-| File | Cache utility functions used | Purpose |
-| --- | --- | --- |
-| `client/src/app.jsx` | `migrateLegacyLocalCoursesFromSession`, `readLocalCoursesCache` | Migrates legacy session data and loads the user's saved custom courses on startup. |
-| `client/src/reducers/file-browser-reducer.js` | `writeAllCoursesCache` | Saves the updated nested folder structure back to the session cache when the user navigates or modifies files. |
-| `client/src/reducers/user-reducer.js` | `upsertLocalCourseCache` | Adds a newly selected course to the local storage so it appears on the dashboard permanently. |
-| `client/src/screens/browse/index.jsx` | `readAllCoursesCache`, `clearAllCoursesCache` | Fetches the cached folder structure to display the course files. Clears the cache if corrupted. |
-| `client/src/screens/browse/components/collapsible/index.jsx` | `readAllCoursesCache` | Uses the cached course tree to rapidly render the expandable sidebar navigation. |
-| `client/src/screens/dashboard/index.jsx` | `clearLegacySessionLocalCoursesCache`, `readAllCoursesCache` | Clears old migration data and fast-loads the cached folder trees for display. |
-| `client/src/screens/landing/index.jsx` | `clearLegacySessionLocalCoursesCache` | Cleans up legacy migration data on the login screen. |
+| File                                                         | Cache utility functions used                                    | Purpose                                                                                                        |
+| ------------------------------------------------------------ | --------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| `client/src/app.jsx`                                         | `migrateLegacyLocalCoursesFromSession`, `readLocalCoursesCache` | Migrates legacy session data and loads the user's saved custom courses on startup.                             |
+| `client/src/reducers/file-browser-reducer.js`                | `writeAllCoursesCache`                                          | Saves the updated nested folder structure back to the session cache when the user navigates or modifies files. |
+| `client/src/reducers/user-reducer.js`                        | `upsertLocalCourseCache`                                        | Adds a newly selected course to the local storage so it appears on the dashboard permanently.                  |
+| `client/src/screens/browse/index.jsx`                        | `readAllCoursesCache`, `clearAllCoursesCache`                   | Fetches the cached folder structure to display the course files. Clears the cache if corrupted.                |
+| `client/src/screens/browse/components/collapsible/index.jsx` | `readAllCoursesCache`                                           | Uses the cached course tree to rapidly render the expandable sidebar navigation.                               |
+| `client/src/screens/dashboard/index.jsx`                     | `clearLegacySessionLocalCoursesCache`, `readAllCoursesCache`    | Clears old migration data and fast-loads the cached folder trees for display.                                  |
+| `client/src/screens/landing/index.jsx`                       | `clearLegacySessionLocalCoursesCache`                           | Cleans up legacy migration data on the login screen.                                                           |

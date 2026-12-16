@@ -9,73 +9,73 @@ import Loader from "../../components/loader";
 import { clearLegacySessionLocalCoursesCache } from "../../utils/frontend-cache";
 
 const LandingPage = () => {
-    const dispatch = useDispatch();
-    const navigate = useNavigate();
-    const [loading, setLoading] = useState(true);
-    useEffect(() => {
-        document.title = "CourseHub";
-    }, []);
-    useEffect(() => {
-        clearLegacySessionLocalCoursesCache();
-    }, []);
+  const dispatch = useDispatch();
+  const navigate = useNavigate();
+  const [loading, setLoading] = useState(true);
+  useEffect(() => {
+    document.title = "CourseHub";
+  }, []);
+  useEffect(() => {
+    clearLegacySessionLocalCoursesCache();
+  }, []);
 
-    useEffect(() => {
-        async function getAuth() {
-            try {
-                const { data } = await getUser();
-                if (!data) {
-                    dispatch(LogoutUser());
-                    setLoading(false);
-                    return;
-                }
-                if (data.needsCourseSync) {
-                    setLoading(false);
-                    return navigate("/loading");
-                }
-                dispatch(LoginUser(data));
-                setLoading(false);
-                navigate(`/dashboard`);
-            } catch {
-                dispatch(LogoutUser());
-                setLoading(false);
-            }
+  useEffect(() => {
+    async function getAuth() {
+      try {
+        const { data } = await getUser();
+        if (!data) {
+          dispatch(LogoutUser());
+          setLoading(false);
+          return;
         }
-        getAuth();
-    }, []);
+        if (data.needsCourseSync) {
+          setLoading(false);
+          return navigate("/loading");
+        }
+        dispatch(LoginUser(data));
+        setLoading(false);
+        navigate(`/dashboard`);
+      } catch {
+        dispatch(LogoutUser());
+        setLoading(false);
+      }
+    }
+    getAuth();
+  }, []);
 
-    return loading ? (
-        <div
-            style={{
-                display: "flex",
-                justifyContent: "center",
-                alignItems: "center",
-                minHeight: "100vh",
-                backgroundColor: "#f5f5f5",
-            }}
-        >
-            <Loader text="Loading..." />
+  return loading ? (
+    <div
+      style={{
+        display: "flex",
+        justifyContent: "center",
+        alignItems: "center",
+        minHeight: "100vh",
+        backgroundColor: "#f5f5f5",
+      }}
+    >
+      <Loader text="Loading..." />
+    </div>
+  ) : (
+    <section className="landing">
+      <div className="top">
+        <div className="right"></div>
+      </div>
+      <div className="bottom">
+        <div className="content">
+          <div className="text">
+            <p>
+              Your go-to platform for all your academic needs. Get access to
+              past papers, lecture slides, assignments, tutorials, notes and
+              more to help you ace your exams
+            </p>
+          </div>
+          <div className="btn-container">
+            <MicrosoftSignIn setClicked={handleLogin} />
+          </div>
         </div>
-    ) : (
-        <section className="landing">
-            <div className="top">
-                <div className="right"></div>
-            </div>
-            <div className="bottom">
-                <div className="content">
-                    <div className="text">
-                        <p>
-                            Your go-to platform for all your academic needs. Get access to past
-                            papers, lecture slides, assignments, tutorials, notes and more to
-                            help you ace your exams
-                        </p>
-                    </div>
-                    <div className="btn-container">
-                        <MicrosoftSignIn setClicked={handleLogin} />
-                    </div>
-                </div>
-            </div>
-        </section>
-    );
+      </div>
+    </section>
+  );
 };
 
 export default LandingPage;

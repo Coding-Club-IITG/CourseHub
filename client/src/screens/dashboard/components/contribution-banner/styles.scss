@@ -1,58 +1,57 @@
 $small: 1000px;
 
 .contributionbanner {
-    background-color: #FECF6F;
+  background-color: #fecf6f;
 
+  .content {
+    max-width: 1400px;
+    padding: 0px 32px 0 64px;
+    margin: auto;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    width: 100%;
+    height: 250px;
+
+    .left {
+      margin: 40px 0;
+      flex: 1;
+
+      .title {
+        font-family: "Bold";
+        font-size: 1.5rem;
+      }
+
+      .para {
+        margin-top: 0.8rem;
+        font-size: 1rem;
+      }
+    }
+
+    .middle {
+      background-image: url(contribute.svg), none;
+      background-position: center;
+      background-repeat: no-repeat;
+      height: 100%;
+      flex: 1;
+    }
+  }
+
+  @media screen and (max-width: $small) {
     .content {
-        max-width: 1400px;
-        padding: 0px 32px 0 64px;
-        margin: auto;
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        width: 100%;
+      height: 100%;
+      justify-content: center;
+
+      .left {
+        margin: 40px 0;
+      }
+
+      .middle {
+        flex: 1;
+        background-image: url(contribute-mobile.svg), none;
         height: 250px;
-
-        .left {
-            margin: 40px 0;
-            flex: 1;
-
-            .title {
-                font-family: 'Bold';
-                font-size: 1.5rem;
-            }
-
-            .para {
-                margin-top: 0.8rem;
-                font-size: 1rem;
-            }
-        }
-
-        .middle {
-            background-image: url(contribute.svg), none;
-            background-position: center;
-            background-repeat: no-repeat;
-            height: 100%;
-            flex: 1;
-        }
+        background-position: center;
+      }
     }
-
-    @media screen and (max-width: $small) {
-
-        .content {
-            height: 100%;
-            justify-content: center;
-
-            .left {
-                margin: 40px 0;
-            }
-
-            .middle {
-                flex: 1;
-                background-image: url(contribute-mobile.svg), none;
-                height: 250px;
-                background-position: center;
-            }
-        }
-    }
+  }
 }

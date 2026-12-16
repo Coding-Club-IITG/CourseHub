@@ -8,25 +8,25 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 // https://vite.dev/config/
 export default defineConfig(({ mode }) => {
-    const env = loadEnv(mode, process.cwd(), "");
-    const apiBaseUrl = env.VITE_API_BASE_URL || "http://localhost:8080";
+  const env = loadEnv(mode, process.cwd(), "");
+  const apiBaseUrl = env.VITE_API_BASE_URL || "http://localhost:8080";
 
-    return {
-        base: "/admin/",
-        plugins: [react(), tailwindcss()],
-        resolve: {
-            alias: {
-                "@": path.resolve(__dirname, "./src"),
-            },
+  return {
+    base: "/admin/",
+    plugins: [react(), tailwindcss()],
+    resolve: {
+      alias: {
+        "@": path.resolve(__dirname, "./src"),
+      },
+    },
+    server: {
+      port: 5174,
+      proxy: {
+        "/api": {
+          target: apiBaseUrl,
+          changeOrigin: true,
         },
-        server: {
-            port: 5174,
-            proxy: {
-                "/api": {
-                    target: apiBaseUrl,
-                    changeOrigin: true,
-                },
-            },
-        },
-    };
+      },
+    },
+  };
 });

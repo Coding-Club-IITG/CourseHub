@@ -1,138 +1,138 @@
 .App {
-    min-height: 100vh;
-    flex-direction: column;
-    display: flex;
-    justify-content: space-between;
+  min-height: 100vh;
+  flex-direction: column;
+  display: flex;
+  justify-content: space-between;
 }
 
 .split {
-    display: flex;
-    justify-content: space-between;
-    align-items: flex-start;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
 }
 
 .exam-card-container {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: flex-end;
-    gap: 0;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0;
 }
 
 .coursecard-container {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: flex-start;
-    gap: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 0;
 }
 
 .previous-courses-wrapper {
-    animation: fadeInSlide 0.25s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: fadeInSlide 0.25s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
 @keyframes fadeInSlide {
-    from {
-        opacity: 0;
-        transform: translateY(-8px);
-    }
-    to {
-        opacity: 1;
-        transform: translateY(0);
-    }
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 @media screen and (max-width: 680px) {
-    .split {
-        flex-direction: column;
-        align-items: flex-start;
-        gap: 25px;
-    }
+  .split {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 25px;
+  }
 
-    .exam-card-container {
-        justify-content: space-between;
-        padding: 0 5px;
-    }
+  .exam-card-container {
+    justify-content: space-between;
+    padding: 0 5px;
+  }
 }
 @media screen and (max-width: 768px) {
-    .App {
-        overflow-x: hidden;
+  .App {
+    overflow-x: hidden;
+  }
+
+  .split {
+    gap: 25px;
+  }
+  .split > div:first-child {
+    .heading {
+      margin-bottom: 8px;
+      line-height: 1.2;
     }
 
-    .split {
-        gap: 25px;
+    .subheading {
+      margin-top: 12px;
+      line-height: 1.3;
     }
-    .split > div:first-child {
-        .heading {
-            margin-bottom: 8px;
-            line-height: 1.2;
-        }
+  }
 
-        .subheading {
-            margin-top: 12px;
-            line-height: 1.3;
-        }
-    }
+  .exam-card-container,
+  .coursecard-container {
+    gap: 0;
+  }
 
-    .exam-card-container,
-    .coursecard-container {
-        gap: 0;
-    }
+  .exam-card-container {
+    justify-content: space-between;
+    padding: 0 5px;
+  }
 
-    .exam-card-container {
-        justify-content: space-between;
-        padding: 0 5px;
-    }
-
-    .coursecard-container {
-        justify-content: space-between;
-        padding: 0 5px;
-    }
+  .coursecard-container {
+    justify-content: space-between;
+    padding: 0 5px;
+  }
 }
 
 @media screen and (max-width: 480px) {
-    .split {
-        gap: 20px;
-    }
-    .split > div:first-child {
-        .heading {
-            margin-bottom: 6px;
-            line-height: 1.1;
-        }
-
-        .subheading {
-            margin-top: 10px;
-            line-height: 1.2;
-        }
+  .split {
+    gap: 20px;
+  }
+  .split > div:first-child {
+    .heading {
+      margin-bottom: 6px;
+      line-height: 1.1;
     }
 
-    .exam-card-container,
-    .coursecard-container {
-        gap: 0;
+    .subheading {
+      margin-top: 10px;
+      line-height: 1.2;
     }
+  }
 
-    .exam-card-container {
-        justify-content: space-between;
-        padding: 0 8px;
-    }
+  .exam-card-container,
+  .coursecard-container {
+    gap: 0;
+  }
 
-    .coursecard-container {
-        justify-content: space-between;
-        padding: 0 8px;
-    }
+  .exam-card-container {
+    justify-content: space-between;
+    padding: 0 8px;
+  }
+
+  .coursecard-container {
+    justify-content: space-between;
+    padding: 0 8px;
+  }
 }
 
 @media screen and (max-width: 360px) {
-    .exam-card-container {
-        padding: 0 5px;
-    }
+  .exam-card-container {
+    padding: 0 5px;
+  }
 
-    .coursecard-container {
-        padding: 0 5px;
-    }
+  .coursecard-container {
+    padding: 0 5px;
+  }
 }
 
 .welcome-container {
-    @media screen and (max-width: 768px) {
-        padding: 8px;
-    }
+  @media screen and (max-width: 768px) {
+    padding: 8px;
+  }
 }

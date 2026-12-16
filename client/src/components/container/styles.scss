@@ -1,42 +1,42 @@
 .container {
-    position: relative;
+  position: relative;
 
+  .container-content {
+    max-width: 1400px;
+    margin: auto;
+    padding: 10px 64px;
+  }
+
+  &.dark {
+    background-color: #000;
+  }
+
+  &.light {
+    background-color: #fff;
+  }
+
+  &.fluid {
     .container-content {
-        max-width: 1400px;
-        margin: auto;
-        padding: 10px 64px;
+      max-width: 100%;
+      padding: 0px;
     }
+  }
+  @media screen and (max-width: 768px) {
+    .container-content {
+      padding: 10px 16px;
+      overflow-x: hidden;
+    }
+  }
 
-    &.dark {
-        background-color: #000;
+  @media screen and (max-width: 480px) {
+    .container-content {
+      padding: 10px 12px;
     }
+  }
 
-    &.light {
-        background-color: #fff;
+  @media screen and (max-width: 360px) {
+    .container-content {
+      padding: 10px 8px;
     }
-
-    &.fluid {
-        .container-content {
-            max-width: 100%;
-            padding: 0px;
-        }
-    }
-    @media screen and (max-width: 768px) {
-        .container-content {
-            padding: 10px 16px;
-            overflow-x: hidden;
-        }
-    }
-
-    @media screen and (max-width: 480px) {
-        .container-content {
-            padding: 10px 12px;
-        }
-    }
-
-    @media screen and (max-width: 360px) {
-        .container-content {
-            padding: 10px 8px;
-        }
-    }
+  }
 }

@@ -3,7 +3,8 @@ import { sanitizeCourseCache } from "./course-cache";
 const ALL_COURSES_KEY = "AllCourses";
 const LOCAL_COURSES_KEY = "LocalCourses";
 
-const normalizeCourseCode = (code) => code?.toString()?.replace(/\s+/g, "")?.toLowerCase() || "";
+const normalizeCourseCode = (code) =>
+  code?.toString()?.replace(/\s+/g, "")?.toLowerCase() || "";
 
 const sanitizeLocalCourses = (courses) => {
   if (!Array.isArray(courses)) return [];
@@ -29,7 +30,8 @@ export const writeAllCoursesCache = (courses) => {
   sessionStorage.setItem(ALL_COURSES_KEY, JSON.stringify(cleaned));
   return cleaned;
 };
-export const clearAllCoursesCache = () => sessionStorage.removeItem(ALL_COURSES_KEY);
+export const clearAllCoursesCache = () =>
+  sessionStorage.removeItem(ALL_COURSES_KEY);
 export const readLocalCoursesCache = () => {
   try {
     const parsed = JSON.parse(localStorage.getItem(LOCAL_COURSES_KEY));
@@ -45,7 +47,8 @@ const writeLocalCoursesCache = (courses) => {
   return cleaned;
 };
 export const upsertLocalCourseCache = (course) => {
-  if (!course || typeof course !== "object" || !course.code) return readLocalCoursesCache();
+  if (!course || typeof course !== "object" || !course.code)
+    return readLocalCoursesCache();
   const existing = readLocalCoursesCache();
   return writeLocalCoursesCache([...existing, course]);
 };
@@ -55,7 +58,10 @@ export const migrateLegacyLocalCoursesFromSession = () => {
   try {
     const legacy = JSON.parse(sessionStorage.getItem(LOCAL_COURSES_KEY));
     if (!Array.isArray(legacy) || legacy.length === 0) return [];
-    const merged = writeLocalCoursesCache([...readLocalCoursesCache(), ...legacy]);
+    const merged = writeLocalCoursesCache([
+      ...readLocalCoursesCache(),
+      ...legacy,
+    ]);
     clearLegacySessionLocalCoursesCache();
     return merged;
   } catch {
