@@ -18,7 +18,7 @@ const Contrisection = () => {
     useEffect(() => {
         const callBack = async () => {
             const resp = await GetMyContributions();
-            setMyContributions((prev) => [...resp.data]);
+            setMyContributions(resp.data);
             setIsLoading(false);
         };
         callBack();
@@ -32,7 +32,7 @@ const Contrisection = () => {
             ];
 
             const resp = await GetBrContribution(courses);
-            setBrContributions((prev) => [...resp.data.unverifiedContributions]);
+            setBrContributions(resp.data.unverifiedContributions);
             setIsLoading(false);
         };
         if (isBR)

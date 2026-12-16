@@ -18,7 +18,7 @@
 </p>
 
 CourseHub brings IIT Guwahati's scattered course material into one organised, searchable library.
-Students can browse resources by course and year, preview or download files, save frequently used material, and contribute resources for their peers.
+Students can browse resources by course and year, preview or download files, and contribute resources for their peers.
 
 Branch Representatives (BRs) maintain the structure for their assigned courses and review student contributions before publication.
 An administration portal supports student, BR, course, and content management across the platform.
@@ -29,7 +29,7 @@ An administration portal supports student, BR, course, and content management ac
 - **Microsoft sign-in** using IIT Guwahati institutional accounts
 - **Automatic course discovery** from a student's academic registration
 - **Search and custom courses** for material outside the current course list
-- **File previews, downloads, folder ZIPs, favourites, and shareable links**
+- **File previews, downloads, folder ZIPs, and shareable links**
 - **Student contributions** with a review queue and approval workflow
 - **BR tools** for creating years and folders and managing course material
 - **Administration portal** for students, BRs, courses, bulk imports, and course linking
@@ -149,7 +149,7 @@ graph LR
 ### Student Client
 
 The student-facing application is built with React, Vite, Redux, React Router, and SCSS.
-It provides the course dashboard, nested file browser, search, favourites, profile, and contribution workflows.
+It provides the course dashboard, nested file browser, search, profile, and contribution workflows.
 Course trees are cached in the browser to make repeated navigation faster and reduce redundant API requests.
 
 ### Administration Portal
@@ -168,7 +168,7 @@ A scheduled job synchronizes the shared course cache each month.
 
 ### Roles and Content Workflow
 
-- **Students** browse approved material, add courses, save favourites, and submit files.
+- **Students** browse approved material, add courses, and submit files.
 - **Branch Representatives** organise assigned courses and review pending contributions.
 - **Administrators** manage users, BR assignments, courses, imports, linking, and moderation.
 

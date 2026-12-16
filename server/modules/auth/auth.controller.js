@@ -1,7 +1,6 @@
 import axios from "axios";
 import qs from "querystring";
 import AppError from "../../utils/app-error.js";
-import catchAsync from "../../utils/catch-async.js";
 
 import appConfig from "../../config/default.js";
 
@@ -17,7 +16,6 @@ import academic from "../../config/academic.js";
 import courselist from "../course/legacy-course-titles.js";
 import { getCourseCodeCaseInsensitiveRegex, normalizeCourseCode, parseCourseAllotmentsFromHtml } from "../../utils/course.js";
 
-import { getRandomColor } from "../../utils/generate-random-color.js";
 import UserUpdate from "../user/user-update.model.js";
 import BR from "../br/br.model.js";
 import CourseAllotment from "../course/course-allotment.model.js";
@@ -350,7 +348,6 @@ export const redirectHandler = async (req, res, next) => {
     }
 
     const AccessToken = response.data.access_token;
-    const RefreshToken = response.data.refresh_token;
 
     const userFromToken = await getUserFromToken(AccessToken);
 

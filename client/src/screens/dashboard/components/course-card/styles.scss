@@ -54,12 +54,6 @@
         font-family: "Bold";
         font-size: 0.8rem;
     }
-    .unavailable {
-        padding: 2px 4px;
-        text-align: center;
-        font-family: "Bold";
-        font-size: 0.65rem;
-    }
     .name {
         width: 70%;
         p {
@@ -103,7 +97,7 @@
             transform: scale(1.15) rotate(90deg);
         }
     }
-    &.true {
+    &:not(.ADD) {
         &:hover {
             transform: translateY(-4px);
             box-shadow: 0 8px 0 rgba(0, 0, 0, 0.95);
@@ -113,11 +107,6 @@
             box-shadow: 0 2px 0 rgba(0, 0, 0, 0.95);
         }
     }
-    &.false {
-        background-color: #636363 !important;
-        cursor: not-allowed !important;
-    }
-
     @media screen and (max-width: 768px) {
         width: calc(50% - 10px);
         min-width: 140px;
@@ -127,11 +116,6 @@
         .code {
             font-size: 0.7rem;
             padding: 2px 5px;
-        }
-
-        .unavailable {
-            font-size: 0.55rem;
-            padding: 1px 3px;
         }
 
         .name p {
@@ -152,11 +136,6 @@
         .code {
             font-size: 0.65rem;
             padding: 2px 4px;
-        }
-
-        .unavailable {
-            font-size: 0.5rem;
-            padding: 1px 2px;
         }
 
         .name p {
@@ -183,11 +162,6 @@
         .code {
             font-size: 0.6rem;
             padding: 2px 3px;
-        }
-
-        .unavailable {
-            font-size: 0.45rem;
-            padding: 1px 2px;
         }
 
         .name p {

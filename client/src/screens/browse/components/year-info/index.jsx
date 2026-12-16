@@ -115,7 +115,7 @@ const YearInfo = ({
             }
 
             toast.success(`Year "${yearName}" added`);
-        } catch (error) {
+        } catch {
             toast.error("Failed to add year.");
         }
         setShowConfirm(false);
@@ -126,7 +126,7 @@ const YearInfo = ({
         setShowConfirmDel(true);
     };
 
-    const handleConfirmDeleteYear = async (e) => {
+    const handleConfirmDeleteYear = async () => {
         if (isDeletingYear) return;
         try {
             setIsDeletingYear(true);
@@ -170,7 +170,7 @@ const YearInfo = ({
 
             toast.success("Year deleted successfully!");
             setShowConfirmDel(false);
-        } catch (err) {
+        } catch {
             toast.error("Failed to delete year.");
         } finally {
             setIsDeletingYear(false);

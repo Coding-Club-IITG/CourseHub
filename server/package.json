@@ -8,7 +8,6 @@
         "start": "node index.js",
         "dev": "nodemon index.js",
         "preflight": "node scripts/preflight.js",
-        "destroyDB": "node scripts/deleteAllCourses.js && node scripts/deleteAllFolders.js && node scripts/deleteAllFiles.js && node scripts/deleteAllSearchResults.js",
         "seed:app": "node scripts/seed-app.js",
         "sync-cache": "node scripts/sync-courses-cache.js"
     },
@@ -16,11 +15,8 @@
     "author": "",
     "license": "ISC",
     "dependencies": {
-        "@azure/identity": "^4.14.1",
         "@coding-club-iitg/ops-logger": "^0.3.1",
         "@imagekit/nodejs": "^7.15.0",
-        "@microsoft/microsoft-graph-client": "^3.1.0",
-        "aes-js": "^3.1.2",
         "axios": "^1.22.0",
         "bcrypt": "^6.0.0",
         "cheerio": "^1.2.0",
@@ -30,19 +26,14 @@
         "dotenv": "^18.0.10",
         "express": "^5.3.0",
         "express-useragent": "^2.4.0",
-        "firebase-admin": "^14.7.0",
-        "formidable": "^3.5.4",
-        "isomorphic-fetch": "^3.0.0",
         "joi": "^18.3.2",
         "jsonwebtoken": "^9.0.3",
         "mongoose": "^9.13.6",
         "multer": "^2.5.0",
         "node-cron": "^4.6.0",
-        "nodemailer": "^10.6.7",
         "qs": "^6.17.2"
     },
     "devDependencies": {
-        "@coding-club-iitg/ops-contract": "^0.3.0",
         "nodemon": "^3.1.14"
     },
     "engines": {

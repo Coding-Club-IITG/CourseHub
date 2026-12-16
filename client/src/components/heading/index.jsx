@@ -1,4 +1,3 @@
-import React from "react";
 import "./styles.scss";
 const Heading = ({ text, type, color }) => {
 	return (

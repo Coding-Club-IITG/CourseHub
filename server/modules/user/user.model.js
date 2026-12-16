@@ -67,7 +67,7 @@ userSchema.statics.findByJWT = async function (token) {
         const fetchedUser = await user.findOne({ _id: id });
         if (!fetchedUser) return false;
         return fetchedUser;
-    } catch (error) {
+    } catch {
         return false;
     }
 };
@@ -123,7 +123,7 @@ export const getUserFromToken = async function (access_token) {
         });
 
         return response;
-    } catch (error) {
+    } catch {
         return false;
     }
 };

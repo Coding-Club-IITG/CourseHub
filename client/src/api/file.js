@@ -10,18 +10,6 @@ API.interceptors.request.use((req) => {
     if (user) req.headers.Authorization = `Bearer ${user.token}`;
     return req;
 });
-export const downloadFile = async (fileId) => {
-    const { data } = await API.get(`/file/download/${fileId}`);
-    return data;
-};
-export const previewFile = async (fileId) => {
-    const { data } = await API.get(`/file/preview/${fileId}`);
-    return data;
-};
-export const fetchAllFiles = async () => {
-    const { data } = await API.get("/file/all");
-    return data;
-};
 export const verifyFile = async (fileId) => {
     const { data } = await API.put(`/files/verify/${fileId}`);
     return data;
@@ -36,7 +24,7 @@ export const unverifyFile = async (fileId, oneDriveId, folderId) => {
 };
 
 export const getThumbnail = async (fileId) => {
-    const resp = await axios.post(`${serverRoot}/api/file/thumbnail`, {
+    await axios.post(`${serverRoot}/api/file/thumbnail`, {
         fileId: fileId,
     });
 };

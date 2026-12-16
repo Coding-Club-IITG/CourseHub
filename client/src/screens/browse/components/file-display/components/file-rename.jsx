@@ -1,6 +1,6 @@
-import React, { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef } from "react";
 
-export function FileRename({ initialName = "", onCancel, onSave }) {
+function FileRename({ initialName = "", onCancel, onSave }) {
     const [name, setName] = useState(initialName);
     const inputRef = useRef();
     const isFinishedRef = useRef(false);

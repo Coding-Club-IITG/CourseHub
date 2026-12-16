@@ -390,7 +390,7 @@ export async function getRequest(url, headers) {
     }
 }
 
-export async function postRequest(url, headers, params) {
+async function postRequest(url, headers, params) {
     const data = qs.stringify(params);
     const config = {
         method: "post",

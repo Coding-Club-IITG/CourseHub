@@ -7,18 +7,6 @@ export const getCourse = async (code) => {
     return resp;
 };
 
-export const getUserCourses = async (courses) => {
-    try {
-        const resp = await axios.get(`${root}/api/course/getUserCourses`, {
-            params: {
-                courses: courses,
-            },
-        });
-        return resp.data;
-    } catch (err) {
-    }
-};
-
 export const fetchUserCoursesData = async (user) => {
     const [coursesResult, previousCoursesResult] = await Promise.allSettled([
         axios.post(`${root}/api/auth/fetchCourses`, {

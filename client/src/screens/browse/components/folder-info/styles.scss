@@ -103,35 +103,6 @@
                 white-space: nowrap;
                 text-transform: uppercase;
             }
-
-            .folder-actions {
-                display: flex;
-                align-items: center;
-                justify-content: center;
-
-                .folder-action-icon {
-                    width: 20px;
-                    height: 20px;
-                    display: block;
-                    cursor: pointer;
-
-                    &.share {
-                        background: url(./assets/share.svg), none;
-                        background-repeat: no-repeat;
-                        background-position: center;
-                        background-size: contain;
-                        margin-left: 6px;
-                    }
-
-                    &.favs {
-                        background: url(./assets/favourites.svg), none;
-                        background-repeat: no-repeat;
-                        background-size: contain;
-                        background-position: center;
-                        margin: 0px 6px;
-                    }
-                }
-            }
         }
     }
     .main-actions {
@@ -223,61 +194,6 @@
                 &:hover {
                     background-color: #222;
                 }
-            }
-
-            &.secondary {
-                background-color: #6b7280;
-
-                &:hover {
-                    background-color: #4b5563;
-                }
-            }
-        }
-    }
-    .btn-container {
-        display: flex;
-        justify-content: flex-end;
-        align-items: center;
-
-        .btn {
-            text-align: center;
-            padding: 10px 15px;
-            font-size: 0.68rem;
-            color: #fff;
-            background-color: #000;
-            border: none;
-            margin-left: 5px;
-            cursor: pointer;
-            transition: 120ms;
-
-            .text {
-                display: block;
-                margin-top: 5px;
-            }
-
-            &:hover {
-                transform: scale(1.02);
-            }
-        }
-
-        .icon {
-            display: block;
-            width: 20px;
-            margin: auto;
-            height: 20px;
-
-            &.download-icon {
-                background: url(./assets/download.svg);
-                background-repeat: no-repeat;
-                background-position: center;
-                background-size: contain;
-            }
-
-            &.plus-icon {
-                background: url(./assets/plus.svg);
-                background-repeat: no-repeat;
-                background-position: center;
-                background-size: contain;
             }
         }
     }

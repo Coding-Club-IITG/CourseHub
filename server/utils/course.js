@@ -22,7 +22,7 @@ try {
         if (!k) continue;
         listJsonMap[k.toString().toUpperCase().replace(/\s+/g, "")] = v.trim();
     }
-} catch (e) {
+} catch {
     // ignore — listJsonMap stays empty, legacy courselist still works
 }
 

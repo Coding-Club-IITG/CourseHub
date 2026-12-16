@@ -2,23 +2,19 @@ import "./styles.scss";
 import Container from "../../components/container";
 import Dropdown from "../../components/ui/dropdown";
 import Collapsible from "./components/collapsible";
-import Navbar from "../../components/nav-bar";
 import FolderInfo from "./components/folder-info";
-import FileDisplay from "./components/file-display";
 import BrowseFolder from "./components/browse-folder";
 import { useSelector, useDispatch } from "react-redux";
 import NavBarBrowseScreen from "./components/nav-bar";
 import Contributions from "../contributions";
+import Share from "../share";
 import { useEffect, useState } from "react";
-import { refreshCourseFromServer } from "../../utils/refresh-course";
-import React from "react";
 import {
     ChangeCurrentCourse,
     ChangeCurrentYearData,
     ChangeFolder,
     LoadCourses,
     UpdateCourses,
-    PushFolderHistory,
     PopFolderHistory,
     ClearFolderHistory,
 } from "../../actions/file-browser-actions";
@@ -31,10 +27,9 @@ import { fetchFolder } from "../../api/folder";
 import { getSubtreeFileCount, findFolderById, findYearIndexForFolder } from "../../utils/folder-utils";
 import { toast } from "react-toastify";
 import { useNavigate } from "react-router-dom";
-import Share from "../share";
 import FileController from "./components/collapsible/components/file-controller";
 import YearInfo from "./components/year-info";
-import { findCachedCourse, hasUsableCourseTree, sanitizeCourseCache } from "../../utils/course-cache";
+import { findCachedCourse, hasUsableCourseTree } from "../../utils/course-cache";
 import { readAllCoursesCache, clearAllCoursesCache } from "../../utils/frontend-cache";
 
 function useIsMobile() {
@@ -68,7 +63,7 @@ const BrowseScreen = () => {
     if (folderData?.childType == "File" && folderData?.children?.length > 1)
         folderData?.children.sort(sortFile);  //sorting current folder files by name
 
-    const contributionHandler = (event) => {
+    const contributionHandler = () => {
         const collection = document.getElementsByClassName("contri");
         const contributionSection = collection[0];
         contributionSection.classList.add("show");
@@ -76,7 +71,6 @@ const BrowseScreen = () => {
     const dispatch = useDispatch();
     const [loading, setLoading] = useState(true);
     const { code, folderId } = useParams();
-    const fb = useSelector((state) => state.fileBrowser);
 
     useEffect(() => {
         if (code) {
@@ -112,7 +106,7 @@ const BrowseScreen = () => {
                 }
                 dispatch(LoginUser(data));
                 setLoading(false);
-            } catch (error) {
+            } catch {
                 dispatch(LogoutUser());
                 setLoading(false);
                 navigate("/");
@@ -140,12 +134,11 @@ const BrowseScreen = () => {
             let currCourse = null;
             try {
                 currCourse = findCachedCourse(allCourseData, code);
-            } catch (error) {
+            } catch {
                 clearAllCoursesCache();
                 location.reload();
             }
             const present = findCachedCourse(sessionStorageCourses, code);
-            let root = [];
             if (present || currCourse) {
                 fetchedData = present || currCourse;
                 dispatch(AddNewCourseLocal(fetchedData));
@@ -156,7 +149,6 @@ const BrowseScreen = () => {
                     fetchedData.children.length > 0
                 ) {
                     const defaultYearIndex = fetchedData.children.length - 1;
-                    const defaultYear = fetchedData.children[defaultYearIndex];
                     let activeFolder = folderId ? findFolderById(fetchedData.children, folderId) : null;
 
                     let activeYearIndex = defaultYearIndex;
@@ -205,7 +197,6 @@ const BrowseScreen = () => {
                         fetchedData.children.length > 0
                     ) {
                         const defaultYearIndex = fetchedData.children.length - 1;
-                        const defaultYear = fetchedData.children[defaultYearIndex];
                         let activeFolder = folderId ? findFolderById(fetchedData.children, folderId) : null;
 
                         let activeYearIndex = defaultYearIndex;
@@ -301,7 +292,7 @@ const BrowseScreen = () => {
                         dispatch(ChangeFolder(updatedFolder));
                     }
                 }
-            } catch (err) {
+            } catch {
                 toast.error("Could not refresh folder view.");
             }
         };
@@ -363,7 +354,7 @@ const BrowseScreen = () => {
                     try {
                         const sessionStorageCourses = readAllCoursesCache();
                         courseData = findCachedCourse(sessionStorageCourses, selectedCode);
-                    } catch (error) {
+                    } catch {
                     }
                 }
                 if (!courseData) {
@@ -386,7 +377,7 @@ const BrowseScreen = () => {
                             toast.error("Course not found!");
                             return;
                         }
-                    } catch (error) {
+                    } catch {
                         toast.dismiss(fetchingToast);
                         toast.error("Failed to load course data!");
                         return;
@@ -481,7 +472,6 @@ const BrowseScreen = () => {
                                     ) : (
                                         <FileController
                                             files={folderData?.children}
-                                            code={currCourseCode}
                                             isMobileView={isMobile}
                                         />
                                     )
@@ -492,9 +482,7 @@ const BrowseScreen = () => {
                                 ) : (
                                     folderData?.children.map((folder, idx) => (
                                         <BrowseFolder
-                                            type="folder"
                                             key={folder._id}
-                                            path={folder.path}
                                             name={folder.name}
                                             subject={currCourseCode || (folder.courses ? folder.courses[0] : folder.course)}
                                             folderData={folder}
@@ -578,10 +566,7 @@ const BrowseScreen = () => {
                                     folderData?.children?.length === 0 ? (
                                         <p className="empty-message" key={folderData?._id || "empty-files"}>No files available.</p>
                                     ) : (
-                                        <FileController
-                                            files={folderData?.children}
-                                            code={currCourseCode}
-                                        />
+                                        <FileController files={folderData?.children} />
                                     )
                                 ) : folderData?.children?.length === 0 ? (
                                     <div className="empty-folder" key={folderData?._id || "empty-folders"}>
@@ -590,9 +575,7 @@ const BrowseScreen = () => {
                                 ) : (
                                     folderData?.children.map((folder, idx) => (
                                         <BrowseFolder
-                                            type="folder"
                                             key={folder._id}
-                                            path={folder.path}
                                             name={folder.name}
                                             subject={currCourseCode || (folder.courses ? folder.courses[0] : folder.course)}
                                             folderData={folder}
@@ -615,6 +598,9 @@ const BrowseScreen = () => {
                 )}
             </div>
 
+            {currCourseCode && folderData?._id && (
+                <Share link={`${window.location.origin}/browse/${currCourseCode}/${folderData._id}`} />
+            )}
             {!isMobile && <Contributions />}
         </Container>
     );

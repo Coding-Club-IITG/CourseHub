@@ -1,12 +1,10 @@
-import { upsertLocalCourseCache, clearLocalCoursesCache } from "../utils/frontend-cache";
+import { upsertLocalCourseCache } from "../utils/frontend-cache";
 
 const UserReducer = (
     state = {
         loggedIn: false,
         user: {},
-        localCourses: [
-        ],
-        favourites: [],
+        localCourses: [],
     },
     action
 ) => {
@@ -16,7 +14,6 @@ const UserReducer = (
                 ...state,
                 loggedIn: true,
                 user: { ...state.user, ...action.payload.user },
-                favourites: action.payload.user?.favourites ?? state.favourites ?? [],
             };
         case "UPDATE_READONLY_COURSES":
             return {
@@ -28,8 +25,6 @@ const UserReducer = (
             };
         case "LOG_OUT":
             return { ...state, loggedIn: false };
-        case "UPDATE_FAVOURITES":
-            return { ...state, favourites: action.payload.favourites };
         case "ADD_COURSE_LOCAL": {
             const incomingCode = action.payload.course?.code?.toString()?.replace(/\s+/g, "")?.toLowerCase();
             if (!incomingCode) return state;
@@ -61,12 +56,8 @@ const UserReducer = (
                     ...state,
                     user: { ...state.user, name: action.payload.newUserData.newUserName },
                 };
-            } else if (action.payload.newUserData.newUserSem) {
-                return {
-                    ...state,
-                    user: { ...state.user, semester: action.payload.newUserData.newUserSem },
-                };
             }
+            return state;
         default:
             return state;
     }

@@ -1,4 +1,3 @@
-import React from "react";
 import { createPortal } from "react-dom";
 import tick from "../../../../../assets/icons/approve.svg";
 import cross from "../../../../../assets/icons/remove-red.svg";

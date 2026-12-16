@@ -1,25 +1,21 @@
 import "./styles.scss";
-import React, { useState } from "react";
+import { useState } from "react";
 import { formatFileName, formatFileSize, formatFileType } from "../../../../utils/format-file";
 import { toast } from "react-toastify";
 import { useDispatch, useSelector } from "react-redux";
-import { ChangeFolder } from "../../../../actions/file-browser-actions.js";
-import { getThumbnail } from "../../../../api/file";
-import clientRoot from "../../../../api/server";
 import capitalise from "../../../../utils/capitalise.js";
-import Share from "../../../share";
 import API_BASE_URL from "../../../../api/server";
-import { verifyFile, unverifyFile, renameFile } from "../../../../api/file";
+import { getThumbnail, getFileDownloadLink, verifyFile, unverifyFile, renameFile } from "../../../../api/file";
 import {
+    ChangeFolder,
     RemoveFileFromFolder,
     UpdateFileVerificationStatus,
 } from "../../../../actions/file-browser-actions.js";
 import ConfirmDialog from "./components/confirm-dialog.jsx";
 import FileRename from "./components/file-rename.jsx";
-import { getFileDownloadLink } from "../../../../api/file";
 import { fetchFolder } from "../../../../api/folder.js";
 
-const FileDisplay = ({ file, path, code, isMobileView = false, index = 0 }) => {
+const FileDisplay = ({ file, isMobileView = false, index = 0 }) => {
 
     const user = useSelector((state) => state.user?.user);
     const fileSize = formatFileSize(file.size);
@@ -47,7 +43,7 @@ const FileDisplay = ({ file, path, code, isMobileView = false, index = 0 }) => {
             _dispName = formatFileName(untruncatedDispName);
             contributor = "Anonymous";
         }
-    } catch (error) {
+    } catch {
         _dispName = formatFileName(file.name);
         untruncatedDispName = file.name;
         contributor = "Anonymous";
@@ -55,16 +51,15 @@ const FileDisplay = ({ file, path, code, isMobileView = false, index = 0 }) => {
     const isLoggedIn = useSelector((state) => state.user?.loggedIn);
     const currCourseCode = useSelector((state) => state.fileBrowser?.currentCourseCode);
     const currFolderId = useSelector((state) => state.fileBrowser?.currentFolder?._id);
-    const currentUser = useSelector((state) => state.user.user);
     const isReadOnlyCourse =
-        currentUser?.readOnly?.some(
+        user?.readOnly?.some(
             (c) => c.code.toLowerCase() === currCourseCode?.toLowerCase()
         ) &&
-        !currentUser?.courses?.some(
+        !user?.courses?.some(
             (c) => c.code.toLowerCase() === currCourseCode?.toLowerCase()
         ) &&
         !(
-            currentUser?.previousCourses?.some((sem) =>
+            user?.previousCourses?.some((sem) =>
                 sem.courses.some((c) => c.code.toLowerCase() === currCourseCode?.toLowerCase())
             )
         );
@@ -73,7 +68,7 @@ const FileDisplay = ({ file, path, code, isMobileView = false, index = 0 }) => {
     const [isEditing, setIsEditing] = useState(false);
     const dispatch = useDispatch();
 
-    if (!file.isVerified && !currentUser?.isBR) {
+    if (!file.isVerified && !user?.isBR) {
         return null;
     }
     const preview_url = file.webUrl;
@@ -270,7 +265,6 @@ const FileDisplay = ({ file, path, code, isMobileView = false, index = 0 }) => {
                     <p className="contributor">{capitalise(contributor)}</p>
                 </div>
             </div>
-            <Share link={`${clientRoot}/browse/${currCourseCode.toLowerCase()}/${currFolderId}`} />
             {!isMobileView && (
                 <ConfirmDialog
                     isOpen={showDialog}

@@ -1,11 +1,9 @@
-import React from "react";
 import { useState } from "react";
 import Wrapper from "../../../contributions/components/wrapper";
 
 
 const ConfirmDialog = ({
     show,
-    input = false,
     inputValue = "",
     onInputChange = () => { },
     childType = "",

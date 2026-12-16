@@ -6,7 +6,7 @@ import defaultScheduleData from "../data/exam-schedule-data.js";
  * @param {string} timeStr e.g. "9:00-11:00"
  * @returns {Date}
  */
-export function parseExamDateTime(dateStr, timeStr = "00:00") {
+function parseExamDateTime(dateStr, timeStr = "00:00") {
     if (!dateStr) return new Date(0);
     const parts = dateStr.split("-").map((p) => parseInt(p, 10));
     if (parts.length !== 3 || parts.some(isNaN)) return new Date(0);

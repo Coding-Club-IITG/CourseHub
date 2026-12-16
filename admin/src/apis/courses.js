@@ -37,7 +37,7 @@ export const updateCourseName = async (code, newName, newCode) => {
 };
 
 // Create a new course
-export const createCourse = async (code, name) => {
+const createCourse = async (code, name) => {
     try {
         const response = await fetch(`${API_BASE_URL}api/course/create/${code}`, {
             method: "POST",
@@ -56,7 +56,7 @@ export const createCourse = async (code, name) => {
 };
 
 // Bulk sync courses from CSV data
-export const bulkSyncCourses = async (courses, analysis, onProgress = null) => {
+export const bulkSyncCourses = async (analysis, onProgress = null) => {
     const results = {
         created: [],
         updated: [],
@@ -130,31 +130,6 @@ export const bulkSyncCourses = async (courses, analysis, onProgress = null) => {
     return results;
 };
 
-export const linkLegacyCourse = async (targetCode, legacyCode) => {
-    try {
-        const safeCode = targetCode.toLowerCase().trim();
-        const response = await fetch(`${API_BASE_URL}api/admin/course/${safeCode}/link`, {
-            method: "POST",
-            headers: {
-                "Content-Type": "application/json",
-                Authorization: "Bearer admin-coursehub-cc23-golang",
-            },
-            body: JSON.stringify({ legacyCode }),
-            credentials: "include",
-        });
-
-        if (!response.ok) {
-            const errorData = await response.json();
-            throw new Error(errorData.message || "Failed to link legacy course");
-        }
-
-        return await response.json();
-    } catch (error) {
-        console.error("Error linking legacy course:", error);
-        throw error;
-    }
-};
-
 // Delete a course
 export const deleteCourse = async (code) => {
     try {
@@ -201,51 +176,35 @@ export const fetchCourseDashboardData = async(code)=>
 }
 
 export const handleContribution = async (contributionId, action) => {
-    try 
-    {
-        const response = await fetch(`${API_BASE_URL}api/admin/contribution/action`, {
-            method: "POST",
-            headers: {
-                "Content-Type": "application/json",
-                Authorization: "Bearer admin-coursehub-cc23-golang",
-            },
-            body: JSON.stringify({ contributionId, action}),
-            credentials: "include",
-        });
-        if (!response.ok)
-        { 
-            throw new Error(`Failed to ${action} contribution`);
-        }
-        return await response.json();
-    } catch (error) {
-        throw error;
+    const response = await fetch(`${API_BASE_URL}api/admin/contribution/action`, {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json",
+            Authorization: "Bearer admin-coursehub-cc23-golang",
+        },
+        body: JSON.stringify({ contributionId, action }),
+        credentials: "include",
+    });
+    if (!response.ok) {
+        throw new Error(`Failed to ${action} contribution`);
     }
+    return await response.json();
 };
 
-export const deleteNode = async(type,id) =>
-{
-    try
-    {
-        const response = await fetch(`${API_BASE_URL}api/admin/node/${type}/${id}`, {
-            method : "DELETE",
-            headers: {
-                "Content-Type": "application/json",
-                Authorization: "Bearer admin-coursehub-cc23-golang",
-            },   
-            credentials : "include",
-        });
-        if(!response.ok)
-        {
-            const errorData = await response.json().catch(() => ({}));
-            throw new Error(errorData.message || "Failed to delete Item");
-        }
+export const deleteNode = async (type, id) => {
+    const response = await fetch(`${API_BASE_URL}api/admin/node/${type}/${id}`, {
+        method: "DELETE",
+        headers: {
+            "Content-Type": "application/json",
+            Authorization: "Bearer admin-coursehub-cc23-golang",
+        },
+        credentials: "include",
+    });
+    if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}));
+        throw new Error(errorData.message || "Failed to delete Item");
     }
-    catch(error)
-    {
-        throw error;
-    }
-}
-
+};
 
 export const getFileDownloadUrl = async (fileId) => {
     try {

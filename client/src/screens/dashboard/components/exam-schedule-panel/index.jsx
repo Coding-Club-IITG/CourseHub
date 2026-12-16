@@ -161,7 +161,7 @@ const getPreparationNote = (exam, nextExam) => {
     return `${preparationDays} days to prepare`;
 };
 
-const ExamSchedulePanel = ({ midSemDays, endSemDays }) => {
+const ExamSchedulePanel = ({ midSemDays }) => {
     const currentUser = useSelector((state) => state.user?.user);
 
     const isExcluded = useMemo(() => isUserExcluded(currentUser), [currentUser]);

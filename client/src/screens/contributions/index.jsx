@@ -95,7 +95,7 @@ const Contributions = () => {
             toast.success("Files uploaded successfully!");
             setContributionId(uuidv4());
             setSubmitEnabled(true);
-        } catch (error) {
+        } catch {
             setSubmitEnabled(true);
             contributionSection.classList.remove("show");
             toast.error("Upload failed. Please try again!");
@@ -107,7 +107,7 @@ const Contributions = () => {
             const updatedFolder = await fetchFolder(currentFolder._id, currentCourseCode);
             dispatch(ChangeFolder(updatedFolder));
             dispatch(RefreshCurrentFolder());
-        } catch (error) {
+        } catch {
             return null;
         }
     }

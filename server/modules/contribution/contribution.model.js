@@ -1,4 +1,4 @@
-import mongoose, { model, mongo, Schema } from "mongoose";
+import { model, Schema } from "mongoose";
 import User from "../user/user.model.js";
 
 const ContributionSchema = Schema(

@@ -1,18 +1,5 @@
 import { API_BASE_URL } from "./server.js";
 
-// Fetch all branch representatives
-export const fetchBRs = async () => {
-    try {
-        const response = await fetch(`${API_BASE_URL}api/br/allBRs`, {
-            credentials: "include",
-        });
-        return await response.json();
-    } catch (error) {
-        console.error("Error fetching BRs:", error);
-        throw error;
-    }
-};
-
 // Fetch all courses that don't have a branch representative
 export const fetchCoursesWithoutBR = async () => {
     try {

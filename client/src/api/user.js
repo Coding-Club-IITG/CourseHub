@@ -1,8 +1,6 @@
 import axios from "axios";
 import serverRoot from "./server";
 
-let redirectUri = "https://www.coursehubiitg.in/api/auth/login/redirect";
-
 axios.defaults.withCredentials = true;
 
 export const getUser = async () => {
@@ -28,20 +26,6 @@ export const DeleteCourseAPI = async (code) => {
     return resp;
 };
 
-export const AddToFavourites = async (id, name, path, code) => {
-    const data = {
-        id: id,
-        name: name,
-        path: path,
-        code: code,
-    };
-    const resp = await axios.post(`${serverRoot}/api/user/favourites`, data);
-    return resp;
-};
-export const RemoveFromFavourites = async (id) => {
-    const resp = await axios.delete(`${serverRoot}/api/user/favourites/${id}`);
-    return resp;
-};
 export const GetExamDates = async () => {
     const resp = await axios.get(`${serverRoot}/api/event/examdates`);
     return resp;

@@ -17,7 +17,7 @@ const FrontBanner = () => {
     const user = useSelector((state) => state.user);
     const [userName, setUserName] = useState(formatName(user?.user?.name));
 
-    function editNameHandler(newName) {
+    function editNameHandler() {
         setIsNameEdit(true);
     }
     async function submitNameHandler() {
@@ -49,7 +49,7 @@ const FrontBanner = () => {
             progress: undefined,
             theme: "light",
         });
-        const resp = await updateUser(newUserData);
+        await updateUser(newUserData);
     }
     return (
         <Container color={"dark"}>
@@ -67,9 +67,7 @@ const FrontBanner = () => {
                                     className="inputName"
                                     value={userName}
                                     onChange={(event) => {
-                                        setUserName((prev) => {
-                                            return event.target.value;
-                                        });
+                                        setUserName(event.target.value);
                                     }}
                                     type="text"
                                 />

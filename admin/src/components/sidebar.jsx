@@ -1,8 +1,6 @@
-import React from "react";
 import { Link, useLocation } from "react-router-dom";
-import { FaBook, FaUsers, FaLayerGroup, FaLink, FaUserGraduate, FaExclamationTriangle, FaCalendarAlt, FaClock } from "react-icons/fa";
+import { FaBook, FaLayerGroup, FaLink, FaUserGraduate, FaExclamationTriangle, FaCalendarAlt, FaClock } from "react-icons/fa";
 import { adminLogout } from "@/apis/auth";
-import { FcAlarmClock } from "react-icons/fc";
 
 const navItems = [
     { label: "Students", to: "/admin/students", icon: FaUserGraduate },

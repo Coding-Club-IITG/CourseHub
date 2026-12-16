@@ -13,16 +13,6 @@ import {deleteFile} from "../file/file.controller.js";
 import {DeleteFile} from "../../services/upload-file.js";
 import logger from "../../utils/logger.js";
 
-// Get all courses from DB
-export async function getDBCourses(req, res, next) {
-    try {
-        const dbCourses = await CourseModel.find({});
-        return res.json(dbCourses);
-    } catch (err) {
-        return next(new AppError(500, "Failed to fetch courses"));
-    }
-}
-
 // Upload courses via CSV file (comma-separated)
 export async function uploadCourses(req, res, next) {
     if (!req.file) return next(new AppError(400, "No file uploaded"));
@@ -52,7 +42,7 @@ export async function uploadCourses(req, res, next) {
                 // Fetch and return the full course list
                 const allCourses = await CourseModel.find({});
                 res.json(allCourses);
-            } catch (err) {
+            } catch {
                 fs.unlinkSync(req.file.path);
                 next(new AppError(500, "Failed to process CSV"));
             }
@@ -316,43 +306,30 @@ export async function renameCourse(req, res, next) {
             }
 
             // 1. Update all folders with the old code to use the new code
-            const foldersToUpdate = await FolderModel.find({ courses: codeRegex });
-            const folderUpdateResult = await FolderModel.updateMany(
+            await FolderModel.updateMany(
                 { courses: codeRegex },
                 { $set: { "courses.$": newCodeUpper } }
             );
 
             // 2. Update all users' courses that have the old course code
-            const usersWithCourses = await User.find({
-                "courses.code": { $regex: `^${codeUpper}$`, $options: "i" },
-            });
-            const courseUpdateResult = await User.updateMany(
+            await User.updateMany(
                 { "courses.code": { $regex: `^${codeUpper}$`, $options: "i" } },
                 { $set: { "courses.$.code": newCodeUpper } }
             );
 
-            const usersWithPreviousCourses = await User.find({
-                "previousCourses.code": { $regex: `^${codeUpper}$`, $options: "i" },
-            });
-            const previousCourseUpdateResult = await User.updateMany(
+            await User.updateMany(
                 { "previousCourses.code": { $regex: `^${codeUpper}$`, $options: "i" } },
                 { $set: { "previousCourses.$.code": newCodeUpper } }
             );
 
-            const usersWithReadOnly = await User.find({
-                "readOnly.code": { $regex: `^${codeUpper}$`, $options: "i" },
-            });
-            const readOnlyUpdateResult = await User.updateMany(
+            await User.updateMany(
                 { "readOnly.code": { $regex: `^${codeUpper}$`, $options: "i" } },
                 { $set: { "readOnly.$.code": newCodeUpper } }
             );
 
             // 3. Update all contributions with the old course code
-            const contributionsToUpdate = await Contribution.find({
-                courseCode: getCourseCodeCaseInsensitiveRegex(codeUpper),
-            });
-            const contributionUpdateResult = await Contribution.updateMany(
-                { courseCode: getCourseCodeCaseInsensitiveRegex(codeUpper) },
+            await Contribution.updateMany(
+                { courseCode: codeRegex },
                 { courseCode: newCodeUpper }
             );
         }
@@ -485,7 +462,6 @@ export async function deleteCourse(req, res, next) {
 
                             // Delete file from OneDrive if fileId exists
                             if (file.fileId) {
-                                const { DeleteFile } = await import("../../services/upload-file.js");
                                 await DeleteFile(file.fileId);
                             }
                         }
@@ -617,7 +593,7 @@ async function removeCourseFromFolderTree(startFolderId, codeToRemove) {
             for (const fileId of f.children) {
                 try {
                     await deleteFile(fileId);
-                } catch (e) {
+                } catch {
                     // ignore individual file deletion errors
                 }
             }
@@ -700,7 +676,7 @@ async function performLink(targetCodeRaw, sourceCodeRaw) {
 
     let updatedTargetChildIds = [...targetChildrenIds];
 
-    for (const [normName, docs] of Object.entries(targetYearsByName)) {
+    for (const docs of Object.values(targetYearsByName)) {
         if (docs.length > 1) {
             // Find a non-empty folder, or pick the first one
             let chosen = docs[0];
@@ -801,7 +777,7 @@ export async function bulkLinkCourses(req, res, next) {
         if (fs.existsSync(filePath)) {
             try {
                 fs.unlinkSync(filePath);
-            } catch (e) {
+            } catch {
                 // ignore unlink errors
             }
         }

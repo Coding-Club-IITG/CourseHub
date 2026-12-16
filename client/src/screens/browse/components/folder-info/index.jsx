@@ -1,7 +1,5 @@
 import "./styles.scss";
 import { toast } from "react-toastify";
-import clientRoot from "../../../../api/server";
-import Share from "../../../share";
 import { useState } from "react";
 import { createFolder } from "../../../../api/folder";
 import { ChangeFolder } from "../../../../actions/file-browser-actions";
@@ -100,7 +98,7 @@ const FolderInfo = ({
                 );
             }
             toast.success(`Folder "${folderName}" created`);
-        } catch (error) {
+        } catch {
             toast.error("Failed to create folder.");
         }
         setShowConfirm(false);
@@ -270,7 +268,6 @@ const FolderInfo = ({
                                 {totalSubtreeFiles === 0 ? "EMPTY" : `${totalSubtreeFiles} ${totalSubtreeFiles === 1 ? "FILE" : "FILES"}`}
                             </span>
                         )}
-                        <div className="folder-actions"></div>
                     </div>
                 </div>
 
@@ -283,7 +280,7 @@ const FolderInfo = ({
                             disabled={isDownloading}
                         >
                             <span className="icon download-icon"></span>
-                            <span className="text">{isDownloading ? "Download" : "Download"}</span>
+                            <span className="text">Download</span>
                         </button>
 
                         {!isReadOnlyCourse && canDownload && (
@@ -309,11 +306,9 @@ const FolderInfo = ({
                 )}
             </div>
 
-            <Share link={`${clientRoot}/browse/${courseCode}/${folderId}`} />
             {!isMobileView && (
                 <ConfirmDialog
                     show={showConfirm}
-                    input={true}
                     inputValue={newFolderName}
                     onInputChange={(e) => setNewFolderName(e.target.value)}
                     childType={childType}

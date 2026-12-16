@@ -1,5 +1,4 @@
 $small: 1000px;
-$medium: 1250px;
 
 .contributionbanner {
     background-color: #FECF6F;
@@ -36,32 +35,6 @@ $medium: 1250px;
             height: 100%;
             flex: 1;
         }
-
-        .right {
-            flex: 1;
-            display: flex;
-            flex-direction: column;
-            justify-content: center;
-            align-items: center;
-
-            .upwings {
-                height: 40px;
-                background: url(./components/contribute-button/up.svg), none;
-                background-repeat: no-repeat;
-                background-position: center;
-                width: 100%;
-                animation: wingBobUp 3s ease-in-out infinite alternate;
-            }
-
-            .downwings {
-                height: 40px;
-                background: url(./components/contribute-button/down.svg), none;
-                background-repeat: no-repeat;
-                background-position: center;
-                width: 100%;
-                animation: wingBobDown 3s ease-in-out infinite alternate;
-            }
-        }
     }
 
     @media screen and (max-width: $small) {
@@ -80,34 +53,6 @@ $medium: 1250px;
                 height: 250px;
                 background-position: center;
             }
-
-            .right {
-
-                .upwings,
-                .downwings {
-                    display: none;
-                }
-            }
         }
-    }
-}
-
-#contribute-info {}
-
-@keyframes wingBobUp {
-    from {
-        transform: translateY(0);
-    }
-    to {
-        transform: translateY(-5px);
-    }
-}
-
-@keyframes wingBobDown {
-    from {
-        transform: translateY(0);
-    }
-    to {
-        transform: translateY(5px);
     }
 }

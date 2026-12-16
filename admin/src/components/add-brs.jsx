@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import { useState } from "react";
 import { Modal, ModalHeader, ModalBody, ModalCloseButton } from "./ui/modal";
 import { uploadBRs, createBR } from "../apis/br";
 import { FaUser, FaFileCsv } from "react-icons/fa";

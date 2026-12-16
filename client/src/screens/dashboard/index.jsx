@@ -8,7 +8,6 @@ import SubHeading from "../../components/subheading";
 import CourseCard from "./components/course-card";
 import ContributionBanner from "./components/contribution-banner";
 import Footer from "../../components/footer";
-import FavouriteCard from "./components/favourite-card";
 import ExamSchedulePanel from "./components/exam-schedule-panel";
 
 import { ChangeCurrentCourse, ResetFileBrowserState } from "../../actions/file-browser-actions";
@@ -20,8 +19,7 @@ import formatBranch from "../../utils/format-branch";
 import { useEffect, useState } from "react";
 import { getColors } from "../../utils/colors";
 import { LoadCourses } from "../../actions/file-browser-actions";
-import Contributions from "../contributions";
-import { AddNewCourseLocal, ClearLocalCourses, LoginUser, UpdateReadOnlyCourses } from "../../actions/user-actions";
+import { ClearLocalCourses, UpdateReadOnlyCourses } from "../../actions/user-actions";
 import AddCourseModal from "./components/add-course-modal";
 import { AddNewCourseAPI, GetExamDates, getUser } from "../../api/user";
 import { toast } from "react-toastify";
@@ -43,12 +41,7 @@ const Dashboard = () => {
         }));
     };
 
-    const contributionHandler = (event) => {
-        const collection = document.getElementsByClassName("contri");
-        const contributionSection = collection[0];
-        if (contributionSection) contributionSection.classList.add("show");
-    };
-    const addCourseModalShowHandler = (event) => {
+    const addCourseModalShowHandler = () => {
         const collection = document.getElementsByClassName("add_modal");
         const contributionSection = collection[0];
         if (contributionSection) contributionSection.classList.add("show");
@@ -81,7 +74,7 @@ const Dashboard = () => {
             const collection = document.getElementsByClassName("add_modal");
             const modal = collection[0];
             if (modal) modal.classList.remove("show");
-        } catch (error) {
+        } catch {
             toast.error("Failed to add course.");
         }
     };
@@ -117,7 +110,7 @@ const Dashboard = () => {
                 setMidSem(daysTillMidsem);
                 const daysEndSem = parseInt((endSemDate.getTime() - now) / (1000 * 3600 * 24));
                 setEndSem(daysEndSem);
-            } catch (error) {
+            } catch {
             }
         }
         run();
@@ -178,9 +171,6 @@ const Dashboard = () => {
                                 isReadOnly={false}
                             />
                         ))}
-                        
-
-                        
                     </div>
                     <Space amount={50} />
 
@@ -199,12 +189,7 @@ const Dashboard = () => {
                             />
                         ))}
                         
-                        <CourseCard
-                            type={"ADD"}
-                            setClicked={() => {
-                                addCourseModalShowHandler();
-                            }}
-                        />
+                        <CourseCard type="ADD" setClicked={addCourseModalShowHandler} />
                     </div>
 
                     <Space amount={50} />
@@ -268,14 +253,13 @@ const Dashboard = () => {
                     )}
                     <Space amount={50} />
                 </Container>
-                <ContributionBanner contributionHandler={contributionHandler} />
+                <ContributionBanner />
             </div>
             <div>
                 <Footer />
             </div>
-            <Contributions />
             <AddCourseModal handleAddCourse={handleAddCourse} />
-            <ExamSchedulePanel midSemDays={midSem} endSemDays={endSem} />
+            <ExamSchedulePanel midSemDays={midSem} />
         </div>
     );
 };

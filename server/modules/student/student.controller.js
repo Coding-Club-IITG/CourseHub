@@ -1,7 +1,6 @@
 import User from "../user/user.model.js";
 import UserUpdate from "../user/user-update.model.js";
 import logger from "../../utils/logger.js";
-import BR from "../br/br.model.js"
 // GET /api/student/all?isBR=true
 // Returns every student sorted by rollNumber descending.
 // Pass isBR=true to only return Branch Representatives.

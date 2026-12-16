@@ -9,53 +9,6 @@ import { uploadThumbnail, deleteThumbnail } from "./imagekit.js";
 
 const parent_item_id = process.env.ONEDRIVE_FOLDER_ID;
 
-async function GetFolderId(contributionId) {
-    const access_token = await getAccessToken();
-    const url = `https://graph.microsoft.com/v1.0/me/drive/items/${parent_item_id}/children`;
-    const config = {
-        headers: {
-            Authorization: `Bearer ${access_token}`,
-        },
-    };
-
-    try {
-        const { data } = await axios.get(url, config);
-        const foundFolder = data?.value?.find((folder) => folder.name === contributionId);
-        if (foundFolder) return foundFolder?.id;
-        return false;
-    } catch (error) {
-        return false;
-    }
-}
-
-async function CreateFolder(contributionId) {
-    const access_token = await getAccessToken();
-    const url = `https://graph.microsoft.com/v1.0/me/drive/items/${parent_item_id}/children`;
-    const config = {
-        headers: {
-            Authorization: `Bearer ${access_token}`,
-        },
-    };
-    
-    const _data = {
-        name: contributionId,
-        folder: {},
-        "@microsoft.graph.conflictBehavior": "fail",
-    };
-    
-    try {
-        const { data } = await axios.post(url, _data, config);
-        return data.id;
-    } catch (error) {
-        if (error?.response?.status === 409) {
-            const folderId = await GetFolderId(contributionId);
-            return folderId;
-        } else {
-            return false;
-        }
-    }
-}
-
 async function createUploadSession(folderId, fileName) {
     const access_token = await getAccessToken();
     const url = `https://graph.microsoft.com/v1.0/me/drive/items/${folderId}:/${fileName}:/createUploadSession`;
@@ -69,7 +22,7 @@ async function createUploadSession(folderId, fileName) {
         const { data } = await axios.post(url, {}, config);
         return { url: data?.uploadUrl, access_token };
     } catch (error) {
-        logGraphError(logger, error, "Failed to create Graph upload session");
+        logGraphError(logger, error);
         return false;
     }
 }
@@ -151,7 +104,7 @@ async function UploadFile(contributionId, filePath, fileName) {
 
         return fileData._id;
     } catch (error) {
-        logGraphError(logger, error, "Failed to upload file to Microsoft Graph");
+        logGraphError(logger, error);
         return null;
     }
 }
@@ -197,7 +150,7 @@ async function DeleteFile(fileId) {
             });
         }
     } catch (err) {
-        logGraphError(logger, err, "Failed to delete file from Microsoft Graph");
+        logGraphError(logger, err);
     }
 }
 
@@ -231,7 +184,7 @@ async function RenameOneDriveFile(fileId, newName) {
         const { data } = await axios.patch(url, _data, config);
         return data;
     } catch (err) {
-        logGraphError(logger, err, `Failed to rename OneDrive file: ${fileId} to ${newName}`);
+        logGraphError(logger, err);
         throw err;
     }
 }

@@ -58,17 +58,9 @@ export function formatGraphErrorMessage(details, prefix = "Microsoft Graph reque
     return `${prefix}${statusPart}${codePart}: ${message}`;
 }
 
-export function isGraphError(error) {
-    if (error?.graphDetails) return true;
-    const endpoint = error?.config?.url || error?.response?.config?.url || "";
-    return endpoint.includes("graph.microsoft.com");
-}
-
-export function logGraphError(logger, error, context = "Microsoft Graph request failed") {
-    const details = error?.graphDetails || extractGraphErrorDetails(error);
+export function logGraphError(logger, error) {
     logger.error("Microsoft Graph request failed", {
         error,
         attributes: { dependency: "microsoft-graph", operation: "request", outcome: "failure", retryable: true },
     });
-    return details;
 }

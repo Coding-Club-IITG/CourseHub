@@ -1,4 +1,3 @@
-import React from "react";
 import Yroptions from "./year-options";
 import { useState } from "react";
 import Wrapper from "../../../contributions/components/wrapper";

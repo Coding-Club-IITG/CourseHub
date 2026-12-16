@@ -2,7 +2,6 @@
     padding: 7px;
     background-color: #fecf6f;
     width: 150px;
-    color: white;
     height: 112px;
     color: black;
 
@@ -12,40 +11,6 @@
         display: flex;
         align-items: flex-end;
         justify-content: space-around;
-
-        .inputSem {
-            background: none;
-            font-family: "Bold";
-            font-size: 1.8rem;
-            border: none;
-            color: black;
-            width: auto;
-        }
-
-        .inputSem:focus {
-            outline: none;
-            border: none;
-            border-bottom: 2px solid black;
-        }
-
-        .tickSvg {
-            width: 2rem;
-            height: 100%;
-            align-items: center;
-            background-image: url("../assets/tick-dark.svg");
-            background-position: center;
-            background-repeat: no-repeat;
-            background-size: contain;
-        }
-
-        .editSvg {
-            width: 2rem;
-            height: 100%;
-            background-image: url("../../../../../assets/icons/edit.svg");
-            background-position: center;
-            background-repeat: no-repeat;
-            background-size: contain;
-        }
 
         .inputDiv {
             justify-content: center;
@@ -79,11 +44,6 @@
                 font-size: 1.6rem;
                 width: 1.9rem;
             }
-
-            .tickSvg,
-            .editSvg {
-                width: 1.8rem;
-            }
         }
 
         .inner2 {
@@ -101,11 +61,6 @@
                 font-size: 1.4rem;
                 width: 1.7rem;
             }
-
-            .tickSvg,
-            .editSvg {
-                width: 1.6rem;
-            }
         }
 
         .inner2 {
@@ -122,11 +77,6 @@
             .inputDiv {
                 font-size: 1.2rem;
                 width: 1.5rem;
-            }
-
-            .tickSvg,
-            .editSvg {
-                width: 1.4rem;
             }
         }
 

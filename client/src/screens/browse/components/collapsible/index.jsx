@@ -49,7 +49,7 @@ const Collapsible = ({ course, color, state = false }) => {
         try {
             const fromSession = readAllCoursesCache();
             return findCachedCourse(fromSession, normalizedCode);
-        } catch (e) {
+        } catch {
             return null;
         }
     };
@@ -116,7 +116,7 @@ const Collapsible = ({ course, color, state = false }) => {
             setNotFound(false);
             setError(false);
             setActiveCourse(fetchedCourse);
-        } catch (err) {
+        } catch {
             setError(true);
             setNotFound(false);
             toast.error("Something went wrong while loading the course.");

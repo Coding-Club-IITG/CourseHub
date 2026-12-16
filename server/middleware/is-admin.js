@@ -19,7 +19,7 @@ async function isAdmin(req, res, next) {
 
         req.admin = admin;
         return next();
-    } catch (err) {
+    } catch {
         return next(new AppError(403, "Not Authorized!"));
     }
 }

@@ -1,177 +1,65 @@
-import React from "react";
 import "./styles.scss";
 import { useState } from "react";
-import { GetSearchResult } from "../../../../api/search";
-import formatLongText from "../../../../utils/format-long-text";
-import { useEffect } from "react";
-import { capitalise } from "../../../../utils/capitalise";
 import { useSelector } from "react-redux";
-import SmallLoader from "../../../small-loader";
-const SearchBar = ({ type }) => {
-    const [open, setOpen] = useState(false);
-    const [searched, setSearched] = useState(false);
-    const [loading, setLoading] = useState(false);
-    const [fetched, setFetched] = useState({});
-    const [error, setError] = useState(false);
-    const courses = useSelector((state) =>
-        state.user.user.courses
-            .concat(state.user.user?.previousCourses?.flatMap((sem) => sem.courses) || [])
-            .concat(state.user.user?.readOnly)
-    );
-    const [searchResultStyle, setSearchResultStyle] = useState({
-        "max-height": "15%",
-    });
-    useEffect(() => {
-        if (!error && searched) {
-            if (fetched?.results.length == 1) {
-                setSearchResultStyle({
-                    "max-height": "15%",
-                });
-            } else if (fetched?.results.length == 2) {
-                setSearchResultStyle({
-                    "max-height": "20%",
-                });
-            } else {
-                setSearchResultStyle({
-                    "max-height": "28%",
-                });
-            }
-        }
-    }, [fetched]);
+import formatLongText from "../../../../utils/format-long-text";
+import { capitalise } from "../../../../utils/capitalise";
 
-    const handleSubmit = async (value) => {
-        if (!value) return;
-        try {
-            setSearched(true);
-            setLoading(true);
-            const fetched2 = courses.find((course) => {
-                return (
-                    course.code.replaceAll(" ", "").toLowerCase() ===
-                    value.replaceAll(" ", "").toLowerCase()
-                );
-            });
-            const fetched = await GetSearchResult(value.split(" "));
-            const data = {
-                found: fetched2 ? true : false,
-                results: [
-                    {
-                        code: fetched2.code.replaceAll(" ", "").toLowerCase(),
-                        name: fetched2.name,
-                        isAvailable: true,
-                        numberOfWordsMatched: 0,
-                        _id: "null",
-                    },
-                ],
-            };
-            setFetched(data);
-            setError(false);
-            setLoading(false);
-        } catch (error) {
-            setSearched(true);
-            setLoading(false);
-            setError(true);
-        }
-    };
+const normalizeCode = (code) => code?.replaceAll(" ", "").toLowerCase();
+
+const SearchBar = ({ type = "" }) => {
+    const [open, setOpen] = useState(false);
+    const [query, setQuery] = useState("");
+    const user = useSelector((state) => state.user.user);
+    const result = query && [
+        ...(user.courses || []),
+        ...(user.previousCourses || []).flatMap((semester) => semester.courses || []),
+        ...(user.readOnly || []),
+    ].find((course) => normalizeCode(course?.code) === query);
+
     return (
         <div className={`wrap ${type}`}>
             <form
                 className="search"
-                onSubmit={(e) => {
-                    e.preventDefault();
-                    handleSubmit(e.target[0].value);
+                onSubmit={(event) => {
+                    event.preventDefault();
+                    setQuery(normalizeCode(event.currentTarget.elements.course.value));
                 }}
-                onChange={() => {
-                    setSearched(false);
-                    setError(false);
-                    setLoading(false);
-                    setFetched({});
-                }}
-                onFocus={() => {
-                    setOpen(true);
-                }}
+                onChange={() => setQuery("")}
+                onFocus={() => setOpen(true)}
                 onBlur={() => {
-                    if (!fetched?.found) setOpen(false);
+                    if (!result) setOpen(false);
                 }}
             >
-                <input type="text" className="searchTerm" placeholder="Search Courses" />
-                <button className="search-img"></button>
+                <input type="text" name="course" className="searchTerm" placeholder="Search Courses" />
+                <button className="search-img" aria-label="Search"></button>
             </form>
             {open && (
-                <div className={`search-results`} style={searchResultStyle}>
-                    {searched ? (
-                        loading ? (
-                            <SmallLoader text="Searching..." />
-                        ) : fetched?.found ? (
-                            <>
-                                
-                                {fetched.results.map((result) => {
-                                    return (
-                                        <>
-                                            <p
-                                                style={{
-                                                    color: "#fff",
-                                                    backgroundColor: result.isAvailable
-                                                        ? "#000"
-                                                        : "#636363",
-                                                    padding: "15px",
-                                                    cursor: result.isAvailable
-                                                        ? "pointer"
-                                                        : "not-allowed",
-                                                }}
-                                                onClick={() => {
-                                                    if (result.isAvailable) {
-                                                        window.location = "/browse/" + result.code;
-                                                    }
-                                                }}
-                                            >
-                                                <span className="code">
-                                                    {result.code.toUpperCase()}
-                                                </span>
-                                                <span className="name">
-                                                    {capitalise(formatLongText(result.name, 40))}
-                                                </span>
-                                                <span className="extra-info">
-                                                    {!result?.isAvailable && "UNAVAILABLE"}
-                                                </span>
-                                            </p>
-                                            <hr />
-                                        </>
-                                    );
-                                })}
-                                <span
-                                    onClick={() => setOpen(false)}
-                                    style={{
-                                        cursor: "pointer",
-                                        display: "block",
-                                        marginTop: "12px",
-                                        textDecoration: "underline",
-                                    }}
-                                >
-                                    Close
-                                </span>
-                            </>
-                        ) : (
-                            <>
-                                Not found! <br />
-                                <br /> Please enter the full code like cs101 and you can only view
-                                your own courses{" "}
-                                <span
-                                    onClick={() => setOpen(false)}
-                                    style={{
-                                        cursor: "pointer",
-                                        display: "block",
-                                        marginTop: "12px",
-                                        textDecoration: "underline",
-                                    }}
-                                >
-                                    Close
-                                </span>
-                            </>
-                        )
-                    ) : error ? (
-                        "error"
-                    ) : (
+                <div className="search-results">
+                    {!query ? (
                         "Press Enter to search"
+                    ) : (
+                        <>
+                            {result ? (
+                                <>
+                                    <a href={`/browse/${query}`} className="search-match">
+                                        <span className="code">{query.toUpperCase()}</span>
+                                        <span className="name">
+                                            {capitalise(formatLongText(result.name || "", 40))}
+                                        </span>
+                                    </a>
+                                    <hr />
+                                </>
+                            ) : (
+                                <>
+                                    Not found! <br />
+                                    <br /> Please enter the full code like cs101 and you can only view
+                                    your own courses
+                                </>
+                            )}
+                            <button className="close-search" onClick={() => setOpen(false)}>
+                                Close
+                            </button>
+                        </>
                     )}
                 </div>
             )}

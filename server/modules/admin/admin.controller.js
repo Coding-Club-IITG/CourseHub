@@ -9,10 +9,7 @@ import {
     getFolderIdByName,
     getFolderVisitLink,
     moveAllFolderFiles,
-    moveFile,
 } from "./admin.utils.js";
-import fs from "fs";
-import csv from "csv-parser";
 import { normalizeCourseCode, getCourseCodeCaseInsensitiveRegex } from "../../utils/course.js";
 import logger from "../../utils/logger.js";
 
@@ -101,7 +98,7 @@ async function uploadToFolder(req, res, next) {
     const courseCodeRegex = getCourseCodeCaseInsensitiveRegex(courseCode);
     const _fromFolderId = await getFolderIdByName(contributionId);
 
-    const resp = await moveAllFolderFiles(_fromFolderId, toFolderId);
+    await moveAllFolderFiles(_fromFolderId, toFolderId);
     // mark contribution approved
     const allCourses = await getAllCourseIds();
 

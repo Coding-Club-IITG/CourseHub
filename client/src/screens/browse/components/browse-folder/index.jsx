@@ -1,5 +1,5 @@
 import "./styles.scss";
-import React, { useState } from "react";
+import { useState } from "react";
 import { useSelector } from "react-redux";
 import { useDispatch } from "react-redux";
 import { ChangeFolder, PushFolderHistory } from "../../../../actions/file-browser-actions";
@@ -52,7 +52,7 @@ const BrowseFolder = ({
                     ),
                 })
             );
-        } catch (err) {
+        } catch {
             toast.error("Failed to rename folder");
         }
     };
@@ -70,7 +70,7 @@ const BrowseFolder = ({
         }
     };
 
-    const handleDelete = async (e) => {
+    const handleDelete = async () => {
         if (isDeleting) return;
         try {
             setIsDeleting(true);
@@ -85,7 +85,7 @@ const BrowseFolder = ({
                 })
             );
             setShowConfirm(false);
-        } catch (err) {
+        } catch {
             toast.error("Failed to delete folder.");
         } finally {
             setIsDeleting(false);

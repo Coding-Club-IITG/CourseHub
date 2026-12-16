@@ -2,19 +2,17 @@ import Wrapper from "../../../../components/course-modal-wrapper";
 import "./course-modal-wrapper.scss";
 import SectionC from "../../../../components/course-modal-overlay";
 import "./course-modal-overlay.scss";
-import axios from "axios";
 
 import "./styles.scss";
 import Space from "../../../../components/space";
 import { useState } from "react";
-import { useEffect } from "react";
 import { useSelector } from "react-redux";
 import { GetSearchResult } from "../../../../api/search";
 import Result from "./components/course-result";
 import SmallLoader from "../../../../components/small-loader";
 const AddCourseModal = ({ handleAddCourse }) => {
     const [code, setCode] = useState("");
-    const [btnState, setBtnState] = useState("disabled");
+    const btnState = code.length ? "" : "disabled";
     const [err, setErr] = useState(null);
     const [results, setResults] = useState([]);
     const [loading, setLoading] = useState(false);
@@ -26,14 +24,6 @@ const AddCourseModal = ({ handleAddCourse }) => {
     const allUserCourseCodes = [...userCourses, ...previousCourses, ...readOnlyCourses].map((c) =>
         c.code?.replace(/\s+/g, "").toLowerCase()
     );
-
-    useEffect(() => {
-        if (code.length >= 1) {
-            if (btnState !== "") setBtnState("");
-        } else {
-            if (btnState !== "disabled") setBtnState("disabled");
-        }
-    }, [code]);
 
     async function handleSearch() {
         if (btnState === "disabled") return;
@@ -58,12 +48,12 @@ const AddCourseModal = ({ handleAddCourse }) => {
                 setResults([]);
             }
             setCode("");
-        } catch (error) {
+        } catch {
             setCode("");
             setErr("Server Error! Please contact admin.");
         }
     }
-    const handleModalClose = (event) => {
+    const handleModalClose = () => {
         const collection = document.getElementsByClassName("add_modal");
         const contributionSection = collection[0];
         contributionSection.classList.remove("show");
@@ -115,14 +105,13 @@ const AddCourseModal = ({ handleAddCourse }) => {
                             return (
                                 <div className="add-course-scroll">
                                     {filtered.map((course) => (
-                                    <Result
-                                        key={course._id}
-                                        _id={course._id}
-                                        code={course.code}
-                                        name={course.name}
-                                        handleClick={handleAddCourse}
-                                        handleModalClose={handleModalClose}
-                                    />
+                                        <Result
+                                            key={course.code}
+                                            code={course.code}
+                                            name={course.name}
+                                            handleClick={handleAddCourse}
+                                            handleModalClose={handleModalClose}
+                                        />
                                     ))}
                                 </div>
                             )

@@ -49,14 +49,6 @@
                 display: flex;
                 justify-content: flex-end;
                 align-items: center;
-                .line {
-                    width: 28px;
-                    height: 90px;
-                    margin: 0 10px;
-                    background: url(./assets/divider.svg), none;
-                    background-position: center;
-                    background-repeat: no-repeat;
-                }
             }
         }
     }
@@ -155,9 +147,6 @@
                     width: 100%;
                     max-width: 280px;
                     margin-bottom: 8px;
-                    .line {
-                        display: none;
-                    }
                 }
             }
         }

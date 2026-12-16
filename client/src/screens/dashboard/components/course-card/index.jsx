@@ -1,26 +1,13 @@
 import formatLongText from "../../../../utils/format-long-text";
 import { capitalise } from "../../../../utils/capitalise";
 import "./styles.scss";
-import { useEffect, useState } from "react";
-import { IsCourseAvailable } from "../../../../api/search";
+import { useState } from "react";
 import { DeleteCourseAPI } from "../../../../api/user";
 import { toast } from "react-toastify";
 import { ConfirmDialog } from "./remove-course-dialog";
 const CourseCard = ({ code, color, name, type, setClicked, isReadOnly, onCourseRemoved }) => {
-    const [isAvailable, setIsAvailable] = useState(true);
     const [showConfirm, setShowConfirm] = useState(false);
     const [isRemoving, setIsRemoving] = useState(false);
-
-    useEffect(() => {
-        async function SetCourseAvailability() {
-            try {
-                setIsAvailable(true);
-            } catch (error) {
-                setIsAvailable(false);
-            }
-        }
-        SetCourseAvailability();
-    }, []);
 
     const handleRemove = async () => {
         if (isRemoving) return;
@@ -34,7 +21,7 @@ const CourseCard = ({ code, color, name, type, setClicked, isReadOnly, onCourseR
             } else {
                 location.reload();
             }
-        } catch (error) {
+        } catch {
             toast.error("Something went wrong!");
             setIsRemoving(false);
             setShowConfirm(false);
@@ -55,10 +42,7 @@ const CourseCard = ({ code, color, name, type, setClicked, isReadOnly, onCourseR
         </div>
     ) : (
         <>
-            <div
-                className={`coursecard ${isAvailable}`}
-                style={{ backgroundColor: color }}
-            >
+            <div className="coursecard" style={{ backgroundColor: color }}>
                 {isReadOnly && (
                     <span
                         className="remove-course"
@@ -68,7 +52,7 @@ const CourseCard = ({ code, color, name, type, setClicked, isReadOnly, onCourseR
                     ></span>
                 )}
 
-                <div className="card-content" onClick={isAvailable ? setClicked : () => {}}>
+                <div className="card-content" onClick={setClicked}>
                     <div
                         style={{
                             display: "flex",
@@ -77,7 +61,6 @@ const CourseCard = ({ code, color, name, type, setClicked, isReadOnly, onCourseR
                         }}
                     >
                         <p className="code">{code ? code : "code"}</p>
-                        {!isAvailable && <p className="unavailable">UNAVAILABLE</p>}
                     </div>
                     <div className="name">
                         <p>{name ? formatLongText(capitalise(name), 39) : "Name Unavailable"}</p>

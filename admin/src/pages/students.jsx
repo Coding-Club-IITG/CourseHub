@@ -148,7 +148,7 @@ export default function Students() {
             }
             loadStudents();
         }
-        catch(err){
+        catch {
             toast.error("Failed to remove BR privileges");
         }
         finally{

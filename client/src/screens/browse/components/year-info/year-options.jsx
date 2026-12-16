@@ -1,18 +1,12 @@
-const currentDate = new Date();
-const currentMonth = currentDate.getMonth() + 1; 
-const acadYear = currentDate.getFullYear();
+const acadYear = new Date().getFullYear();
 
-const Yroptions = ({
-    course,
-}) => {
-    const presentYears=[];
-    const options=[];
-    course.map((year,i)=> presentYears.push(year.name) )
-    
-    for(let i=0;i<5;i++){
-        let yr=(acadYear-i).toString();
-        if(!presentYears.includes(yr))
-            options.push(yr);
+const Yroptions = ({ course }) => {
+    const presentYears = course.map((year) => year.name);
+    const options = [];
+
+    for (let i = 0; i < 5; i++) {
+        const year = (acadYear - i).toString();
+        if (!presentYears.includes(year)) options.push(year);
     }
 
     return (

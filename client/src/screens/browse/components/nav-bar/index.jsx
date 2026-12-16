@@ -1,9 +1,8 @@
-import React, { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef } from "react";
 import "./styles.scss";
 import Logo from "../../../../components/course-hub-logo";
 import "./course-hub-logo.scss";
 import NavLink from "../../../../components/nav-bar/components/nav-link";
-import SearchBar from "../../../../components/nav-bar/components/search-bar";
 import { useNavigate } from "react-router-dom";
 import { useDispatch } from "react-redux";
 import { LogoutUser } from "../../../../actions/user-actions";

@@ -1,6 +1,6 @@
-import React, { useState, useEffect } from "react";
+import { useState, useEffect } from "react";
 import {
-    FaPen,
+    FaEye,
     FaSearch,
     FaBook,
     FaPlus,
@@ -28,7 +28,6 @@ import { Modal, ModalHeader, ModalBody, ModalFooter } from "@/components/ui/moda
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { fetchCourses, updateCourseName, bulkSyncCourses, deleteCourse } from "@/apis/courses";
 import { useNavigate } from "react-router-dom";
-import { FaEye } from "react-icons/fa"; // Add FaEye to your react-icons import
 
 function Courses() {
     const navigate = useNavigate();
@@ -50,7 +49,6 @@ function Courses() {
 
     // CSV Upload states
     const [showUploadModal, setShowUploadModal] = useState(false);
-    const [csvData, setCsvData] = useState([]);
     const [uploadErrors, setUploadErrors] = useState([]);
     const [uploadStats, setUploadStats] = useState(null);
     const [showConfirmDialog, setShowConfirmDialog] = useState(false);
@@ -230,10 +228,8 @@ function Courses() {
 
             if (errors.length > 0) {
                 setUploadErrors(errors);
-                setCsvData([]);
             } else {
                 setUploadErrors([]);
-                setCsvData(data);
                 analyzeUpload(data);
             }
         };
@@ -280,13 +276,10 @@ function Courses() {
                     uploadStats.nameMismatchData?.map((course) => ({
                         code: course.code,
                         csvName: course.name,
-                        dbName: courses.find(
-                            (c) => c.code.replace(/\s+/g, "").toUpperCase() === course.code
-                        )?.name,
                     })) || [],
             };
 
-            const results = await bulkSyncCourses(csvData, analysis, (current, total) => {
+            const results = await bulkSyncCourses(analysis, (current, total) => {
                 setSyncProgress({ current, total });
             });
             setSyncResults(results);
@@ -306,7 +299,6 @@ function Courses() {
     };
 
     const resetUpload = () => {
-        setCsvData([]);
         setUploadErrors([]);
         setUploadStats(null);
         setShowConfirmDialog(false);

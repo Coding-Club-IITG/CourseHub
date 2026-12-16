@@ -12,15 +12,6 @@ export const LogoutUser = () => {
         type: "LOG_OUT",
     };
 };
-export const UpdateFavourites = (favourites) => {
-    return {
-        type: "UPDATE_FAVOURITES",
-        payload: {
-            favourites: favourites,
-        },
-    };
-};
-
 export const AddNewCourseLocal = (course) => {
     return {
         type: "ADD_COURSE_LOCAL",

@@ -37,14 +37,8 @@
             .unverify {
                 background: url(../../../../assets/icons/remove.svg), none;
             }
-            .share {
-                background: url(./assets/share.svg), none;
-            }
             .download {
                 background: url(./assets/download.svg), none;
-            }
-            .star {
-                background: url(./assets/favourites.svg), none;
             }
             height: 30%;
             width: 100%;
@@ -52,9 +46,7 @@
             display: flex;
             justify-content: center;
             align-items: center;
-            .share,
             .download,
-            .star,
             .verify,
             .unverify {
                 display: block;
@@ -175,9 +167,7 @@
             height: 60%; // Proportional to new aspect ratio
 
             .top {
-                .share,
                 .download,
-                .star,
                 .verify,
                 .unverify {
                     width: 20px;
@@ -212,9 +202,7 @@
             height: 60%; // Proportional to new aspect ratio
 
             .top {
-                .share,
                 .download,
-                .star,
                 .verify,
                 .unverify {
                     width: 18px;

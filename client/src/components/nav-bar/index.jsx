@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef } from "react";
 import "./styles.scss";
 import Logo from "../course-hub-logo";
 import "./course-hub-logo.scss";

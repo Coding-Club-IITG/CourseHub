@@ -1,5 +1,3 @@
-import React from "react";
-
 const CoursesWithoutBRTable = ({ courses }) => {
     return (
         <div className="p-6 bg-white rounded-lg shadow-md">

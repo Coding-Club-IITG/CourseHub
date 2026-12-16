@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { getUser } from "./api/user";
 import { fetchUserCoursesData } from "./api/course";
@@ -10,7 +10,6 @@ import { useDispatch } from "react-redux";
 const LoadingPage = () => {
     const navigate = useNavigate();
     const dispatch = useDispatch();
-    const [error, setError] = useState(null);
 
     useEffect(() => {
         async function loadData() {
@@ -21,13 +20,11 @@ const LoadingPage = () => {
             } catch (err) {
                 console.error("Failed to fetch user:", err);
                 toast.error("Session expired. Please log in again.");
-                setError("Session expired.");
                 return navigate("/");
             }
 
             if (!user || !user.rollNumber) {
                 toast.error("Invalid user data. Please log in again.");
-                setError("Invalid user data.");
                 return navigate("/");
             }
 
@@ -50,10 +47,7 @@ const LoadingPage = () => {
 
     return (
         <div className="loading-page">
-            
             <div className="loader"></div>
-
-            
             <div className="loading-text">
                 <h2>Fetching your courses</h2>
                 <h2>This may take up to a minute</h2>
