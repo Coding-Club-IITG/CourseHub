@@ -1,0 +1,7 @@
+**/~**
+**/package-lock.json
+**/dist/
+.worktrees/
+client/src/fonts/
+server/external/
+server/uploads/

@@ -7,8 +7,14 @@ const IconCCLogo = (props) => (
       fillRule="evenodd"
       d="M 17.657 52.456 L 0 64.517 L 0 51.356 L 8.118 45.905 L 17.657 52.456 Z M 17.52 39.591 L 17.853 39.591 L 27.187 45.947 L 47.022 32.4 L 37.732 25.989 L 17.863 39.589 L 17.523 39.589 L 17.52 39.591 Z M 18.695 26.019 L 0.052 13.15 L 0.069 0 L 28.261 19.454 L 18.695 26.019 Z"
     />
-    <path transform="translate(0 32.225)" d="M 47.022 32.291 L 0 0 L 18.929 0 L 47.022 19.13 L 47.022 32.291 Z" />
-    <path transform="translate(0 0.001)" d="M 46.97 13.039 L 18.94 32.226 L 0 32.226 L 46.952 0 L 46.97 13.039 Z" />
+    <path
+      transform="translate(0 32.225)"
+      d="M 47.022 32.291 L 0 0 L 18.929 0 L 47.022 19.13 L 47.022 32.291 Z"
+    />
+    <path
+      transform="translate(0 0.001)"
+      d="M 46.97 13.039 L 18.94 32.226 L 0 32.226 L 46.952 0 L 46.97 13.039 Z"
+    />
   </svg>
 );
 
@@ -19,7 +25,15 @@ const IconGithub = (props) => (
 );
 
 const IconInstagram = (props) => (
-  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}>
+  <svg
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    {...props}
+  >
     <rect x="2" y="2" width="20" height="20" rx="5" ry="5" />
     <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" />
     <line x1="17.5" y1="6.5" x2="17.51" y2="6.5" />
@@ -33,7 +47,15 @@ const IconLinkedIn = (props) => (
 );
 
 const IconGlobe = (props) => (
-  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}>
+  <svg
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    {...props}
+  >
     <circle cx="12" cy="12" r="10" />
     <line x1="2" y1="12" x2="22" y2="12" />
     <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" />
@@ -41,43 +63,68 @@ const IconGlobe = (props) => (
 );
 
 const Footer = () => {
-    return (
-        <footer className="footer-container">
-            <p className="footer-text">Designed, Developed and Maintained by</p>
-            
-            <div className="footer-content">
-                <div className="social-links left-links">
-                    <a href="https://github.com/Coding-Club-IITG" target="_blank" rel="noopener noreferrer" className="link-item">
-                        <span>GitHub</span>
-                        <IconGithub width={20} height={20} />
-                    </a>
-                    <a href="https://linkedin.com/company/coding-club-iitg" target="_blank" rel="noopener noreferrer" className="link-item">
-                        <span>LinkedIn</span>
-                        <IconLinkedIn width={20} height={20} />
-                    </a>
-                </div>
-                
-                <div className="lockup">
-                    <IconCCLogo width={40} height={52} aria-hidden="true" className="lockup-icon" />
-                    <div className="lockup-text">
-                        <span className="club-name">Coding Club</span>
-                        <span className="insti-name">IIT Guwahati</span>
-                    </div>
-                </div>
-                
-                <div className="social-links right-links">
-                    <a href="https://instagram.com/codingclubiitg" target="_blank" rel="noopener noreferrer" className="link-item">
-                        <IconInstagram width={20} height={20} />
-                        <span>Instagram</span>
-                    </a>
-                    <a href="https://codingclub.in" target="_blank" rel="noopener noreferrer" className="link-item">
-                        <IconGlobe width={20} height={20} />
-                        <span>Website</span>
-                    </a>
-                </div>
-            </div>
-        </footer>
-    );
+  return (
+    <footer className="footer-container">
+      <p className="footer-text">Designed, Developed and Maintained by</p>
+
+      <div className="footer-content">
+        <div className="social-links left-links">
+          <a
+            href="https://github.com/Coding-Club-IITG"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="link-item"
+          >
+            <span>GitHub</span>
+            <IconGithub width={20} height={20} />
+          </a>
+          <a
+            href="https://linkedin.com/company/coding-club-iitg"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="link-item"
+          >
+            <span>LinkedIn</span>
+            <IconLinkedIn width={20} height={20} />
+          </a>
+        </div>
+
+        <div className="lockup">
+          <IconCCLogo
+            width={40}
+            height={52}
+            aria-hidden="true"
+            className="lockup-icon"
+          />
+          <div className="lockup-text">
+            <span className="club-name">Coding Club</span>
+            <span className="insti-name">IIT Guwahati</span>
+          </div>
+        </div>
+
+        <div className="social-links right-links">
+          <a
+            href="https://instagram.com/codingclubiitg"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="link-item"
+          >
+            <IconInstagram width={20} height={20} />
+            <span>Instagram</span>
+          </a>
+          <a
+            href="https://codingclub.in"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="link-item"
+          >
+            <IconGlobe width={20} height={20} />
+            <span>Website</span>
+          </a>
+        </div>
+      </div>
+    </footer>
+  );
 };
 
 export default Footer;
