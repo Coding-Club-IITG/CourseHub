@@ -8,7 +8,7 @@ import {
 } from "@/apis/student";
 import { deleteBR } from "@/apis/br";
 import { ListError } from "@/components/ui/list-error";
-import { Modal } from "@/components/ui/modal";
+import { ConfirmDialog } from "@/components/ui/modal";
 import AddBRs from "../components/add-brs";
 import {
   FaRedo,
@@ -42,40 +42,6 @@ const studentActions = [
     color: "text-red-500 hover:bg-red-50",
   },
 ];
-const ConfirmDialog = ({ message, onConfirm, onCancel, loading }) => (
-  <Modal
-    isOpen
-    label="Confirm student action"
-    onClose={loading ? undefined : onCancel}
-    className="bg-gray-900/60"
-    panelClassName="rounded-2xl border-gray-200/60 p-6 sm:p-6 max-w-80"
-  >
-    <h3 className="text-base font-semibold text-gray-900 mb-2">
-      Are you sure?
-    </h3>
-    <p className="text-sm text-gray-500 mb-5">{message}</p>
-    <div className="flex flex-wrap gap-2 justify-end">
-      <button
-        onClick={onCancel}
-        disabled={loading}
-        className="px-4 py-2 text-sm font-medium text-gray-700 bg-gray-100 hover:bg-gray-200 rounded-lg transition-all disabled:opacity-50"
-      >
-        Cancel
-      </button>
-      <button
-        onClick={onConfirm}
-        disabled={loading}
-        className="px-4 py-2 text-sm font-medium text-white bg-red-600 hover:bg-red-700 rounded-lg transition-all disabled:opacity-50 flex items-center gap-2"
-      >
-        {loading && (
-          <div className="animate-spin rounded-full h-3.5 w-3.5 border-2 border-white border-t-transparent" />
-        )}
-        {loading ? "Processing..." : "Confirm"}
-      </button>
-    </div>
-  </Modal>
-);
-
 export default function Students() {
   const [result, setResult] = useState(null);
   const [revision, setRevision] = useState(0);
@@ -84,14 +50,9 @@ export default function Students() {
   const [showBROnly, setShowBROnly] = useState(false);
   const [showAddModal, setShowAddModal] = useState(false);
 
-  const [rowLoadingId, setRowLoadingId] = useState(null);
   const [rowConfirm, setRowConfirm] = useState(null);
 
   const [showResetConfirm, setShowResetConfirm] = useState(false);
-  const [resetLoading, setResetLoading] = useState(false);
-  const [resetSuccess, setResetSuccess] = useState(null);
-  const [resetError, setResetError] = useState(null);
-
   // BR searches include pending registrations and stay local to the BR list.
   const query = showBROnly ? "" : searchQuery.trim();
   const loadStudents = () => setRevision((value) => value + 1);
@@ -140,65 +101,12 @@ export default function Students() {
   const handleToggleExpand = (id) =>
     setExpandedId((prev) => (prev === id ? null : id));
 
-  const handleRowRefresh = async (id) => {
-    setRowLoadingId(id);
-    try {
-      await refreshStudentCourses(id);
-      loadStudents();
-    } catch (err) {
-      toast.error(err.message || "Failed to refresh courses.");
-    } finally {
-      setRowLoadingId(null);
-      setRowConfirm(null);
-    }
+  const complete = (message) => {
+    setRowConfirm(null);
+    setShowResetConfirm(false);
+    loadStudents();
+    toast.success(message);
   };
-
-  const handleRowDelete = async (id) => {
-    setRowLoadingId(id);
-    try {
-      await deleteStudent(id);
-      loadStudents();
-    } catch (err) {
-      toast.error(err.message || "Failed to delete student.");
-    } finally {
-      setRowLoadingId(null);
-      setRowConfirm(null);
-    }
-  };
-
-  const handleRemoveBR = async (id) => {
-    setRowLoadingId(id);
-    try {
-      const student = students.find((stud) => stud._id === id);
-      if (student) {
-        await deleteBR(student.email);
-      }
-      loadStudents();
-    } catch {
-      toast.error("Failed to remove BR privileges");
-    } finally {
-      setRowLoadingId(null);
-      setRowConfirm(null);
-    }
-  };
-
-  const handleSemesterReset = async () => {
-    setResetLoading(true);
-    setResetError(null);
-    setResetSuccess(null);
-    try {
-      const result = await semesterReset();
-      setResetSuccess(result.message || "Semester reset complete.");
-      setShowResetConfirm(false);
-      loadStudents();
-    } catch (err) {
-      setResetError(err.message || "Semester reset failed.");
-      setShowResetConfirm(false);
-    } finally {
-      setResetLoading(false);
-    }
-  };
-
   return (
     <div className="p-3 sm:p-6 space-y-6">
       {/* Header */}
@@ -273,30 +181,6 @@ export default function Students() {
         </div>
       </div>
 
-      {/* Status banners */}
-      {resetSuccess && (
-        <div className="flex items-center justify-between p-4 rounded-xl border bg-green-50 border-green-200 text-green-700 text-sm">
-          {resetSuccess}
-          <button
-            onClick={() => setResetSuccess(null)}
-            className="text-green-500 hover:text-green-700 ml-4"
-          >
-            ✕
-          </button>
-        </div>
-      )}
-      {resetError && (
-        <div className="flex items-center justify-between p-4 rounded-xl border bg-red-50 border-red-200 text-red-700 text-sm">
-          {resetError}
-          <button
-            onClick={() => setResetError(null)}
-            className="text-red-400 hover:text-red-600 ml-4"
-          >
-            ✕
-          </button>
-        </div>
-      )}
-
       {/* Table card */}
       <div className="bg-white/80 backdrop-blur-sm rounded-2xl shadow-lg border border-gray-200/60 p-3 sm:p-6">
         <div className="flex flex-wrap items-center justify-between mb-4">
@@ -364,8 +248,6 @@ export default function Students() {
               <tbody className="divide-y divide-gray-100">
                 {students.map((student) => {
                   const isExpanded = expandedId === student._id;
-                  const isRowLoading = rowLoadingId === student._id;
-
                   const identity =
                     student.name + " (" + student.rollNumber + ")";
                   const actions = (
@@ -386,16 +268,14 @@ export default function Students() {
                                 type,
                                 id: student._id,
                                 label: identity,
+                                email: student.email,
+                                action: label,
                               })
                             }
-                            disabled={isRowLoading}
+
                             className={`inline-flex items-center gap-2 min-h-11 xl:min-h-0 p-1.5 rounded-lg transition-all disabled:opacity-40 disabled:cursor-not-allowed ${color}`}
                           >
-                            {isRowLoading && rowConfirm?.type === type ? (
-                              <span className="animate-spin rounded-full size-3.5 border-2 border-t-transparent" />
-                            ) : (
-                              icon
-                            )}
+                            {icon}
                             <span className={icon ? "xl:sr-only" : ""}>
                               {label}
                             </span>
@@ -524,32 +404,47 @@ export default function Students() {
 
       {rowConfirm && (
         <ConfirmDialog
-          message={
-            rowConfirm.type === "delete"
-              ? `Delete ${rowConfirm.label}? This will permanently remove their student record and cannot be undone.`
-              : rowConfirm.type === "removeBR"
-                ? `Remove BR privileges from ${rowConfirm.label}? They will remain as a student but lose Branch Representative access. `
-                : `Reset courses for ${rowConfirm.label}? Their courses will be re-fetched the next time they log in.`
-          }
-          loading={rowLoadingId === rowConfirm.id}
+          title={rowConfirm.action + "?"}
+          confirm={rowConfirm.action}
           onConfirm={() =>
             rowConfirm.type === "delete"
-              ? handleRowDelete(rowConfirm.id)
+              ? deleteStudent(rowConfirm.id)
               : rowConfirm.type === "removeBR"
-                ? handleRemoveBR(rowConfirm.id)
-                : handleRowRefresh(rowConfirm.id)
+                ? deleteBR(rowConfirm.email)
+                : refreshStudentCourses(rowConfirm.id)
           }
+          onSuccess={() =>
+            complete(
+              rowConfirm.type === "delete"
+                ? "Student deleted."
+                : rowConfirm.type === "removeBR"
+                  ? "BR access removed."
+                  : "Courses reset.",
+            )
+          }
+          failure="Couldn’t update this student. Try again."
           onCancel={() => setRowConfirm(null)}
-        />
+        >
+          {rowConfirm.type === "delete"
+            ? `Delete ${rowConfirm.label}? This will permanently remove their student record and cannot be undone.`
+            : rowConfirm.type === "removeBR"
+              ? `Remove BR privileges from ${rowConfirm.label}? They will remain as a student but lose Branch Representative access. `
+              : `Reset courses for ${rowConfirm.label}? Their courses will be re-fetched the next time they log in.`}
+        </ConfirmDialog>
       )}
-
       {showResetConfirm && (
         <ConfirmDialog
-          message="This will delete all UserUpdate records and clear every student's course list. Courses will be re-fetched when students next log in. This cannot be undone."
-          loading={resetLoading}
-          onConfirm={handleSemesterReset}
+          title="Reset courses for all students?"
+          confirm="Reset all"
+          onConfirm={semesterReset}
+          onSuccess={() => complete("Semester reset complete.")}
           onCancel={() => setShowResetConfirm(false)}
-        />
+          failure="Semester reset failed. Try again."
+        >
+          This deletes every UserUpdate record and clears every student’s course
+          list. Courses will be fetched again on next sign-in. This cannot be
+          undone.
+        </ConfirmDialog>
       )}
 
       {showAddModal && (

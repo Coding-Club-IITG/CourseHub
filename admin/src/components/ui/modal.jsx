@@ -1,38 +1,95 @@
 import { cn } from "@/lib/utils";
 
-function Modal({
-  isOpen,
-  onClose,
-  children,
-  className,
-  panelClassName,
-  label,
-  ...props
-}) {
-  if (!isOpen) return null;
+import { useLayoutEffect, useRef, useState } from "react";
+import { Button } from "./button";
+import "../../../../ui/dialog.css";
 
+function Modal({ isOpen, ...props }) {
+  return isOpen ? <ModalPanel {...props} /> : null;
+}
+
+function ModalPanel({ onClose, busy, children, label, panelClassName }) {
+  const ref = useRef(null);
+  const outside = useRef(false);
+  useLayoutEffect(() => {
+    const element = ref.current;
+    element.showModal();
+    return () => element.close();
+  }, []);
   return (
-    <div
-      className={cn(
-        "fixed inset-0 p-4 bg-gray-900/75 backdrop-blur-sm flex items-center justify-center z-50",
-        className,
-      )}
-      onClick={onClose}
-      {...props}
+    <dialog
+      ref={ref}
+      className="ch-dialog"
+      aria-label={label}
+      aria-busy={busy}
+      onCancel={(e) => {
+        e.preventDefault();
+        if (!busy) onClose();
+      }}
+      onPointerDown={(e) => {
+        outside.current = e.target === e.currentTarget;
+      }}
+      onClick={(e) => {
+        if (!busy && outside.current && e.target === e.currentTarget) onClose();
+      }}
     >
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-label={label}
-        className={cn(
-          "p-5 sm:p-8 border w-full max-w-96 max-h-[calc(100dvh-2rem)] overflow-y-auto wrap-anywhere shadow-2xl rounded-lg bg-white relative transform transition-all duration-300 ease-out",
-          panelClassName,
-        )}
-        onClick={(e) => e.stopPropagation()} // Prevent closing when clicking inside the modal
-      >
+      <div className={cn("relative p-5 sm:p-6", panelClassName)}>
         {children}
       </div>
-    </div>
+    </dialog>
+  );
+}
+
+export function ConfirmDialog({
+  title,
+  children,
+  confirm,
+  onConfirm,
+  onCancel,
+  onSuccess,
+  failure,
+  positive = false,
+}) {
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const submit = async () => {
+    if (busy) return;
+    setBusy(true);
+    setFailed(false);
+    let result;
+    try {
+      result = await onConfirm();
+    } catch {
+      setFailed(true);
+      setBusy(false);
+      return;
+    }
+    onSuccess(result);
+  };
+  return (
+    <Modal isOpen label={title} onClose={onCancel} busy={busy}>
+      <ModalHeader>{title}</ModalHeader>
+      <ModalBody>
+        {children}
+        {failed && (
+          <p role="alert" className="mt-3 text-danger">
+            {failure}
+          </p>
+        )}
+      </ModalBody>
+      <ModalFooter>
+        <Button variant="outline" disabled={busy} onClick={onCancel}>
+          Cancel
+        </Button>
+        <Button
+          variant={positive ? "default" : "destructive"}
+          disabled={busy}
+          onClick={submit}
+        >
+          {busy ? "Processing…" : confirm}
+        </Button>
+      </ModalFooter>
+    </Modal>
   );
 }
 
@@ -72,7 +129,7 @@ function ModalCloseButton({ onClose, className, ...props }) {
       onClick={onClose}
       aria-label="Close"
       className={cn(
-        "absolute top-3 right-3 text-gray-400 hover:text-gray-600 text-xl font-bold w-8 h-8 flex items-center justify-center rounded-full hover:bg-gray-100 transition-colors",
+        "absolute top-3 right-3 text-gray-600 hover:text-gray-900 text-xl font-bold w-11 h-11 flex items-center justify-center rounded-full hover:bg-gray-100 transition-colors",
         className,
       )}
       {...props}

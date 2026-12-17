@@ -1,3 +1,5 @@
+import { Button } from "./ui/button";
+import { Input } from "./ui/input";
 import { useState } from "react";
 import { Modal, ModalHeader, ModalBody, ModalCloseButton } from "./ui/modal";
 import { uploadBRs, createBR } from "../apis/br";
@@ -60,6 +62,7 @@ const AddBRs = ({ onSuccess, onClose }) => {
       const response = await uploadBRs(file);
       setBulkSuccess(response.message);
       setFile(null);
+      e.target.reset();
       if (onSuccess) onSuccess();
     } catch (err) {
       if (err.existingEmails || err.notInUsers) {
@@ -81,16 +84,27 @@ const AddBRs = ({ onSuccess, onClose }) => {
     }
   };
 
+  const busy = singleLoading || bulkLoading;
   return (
-    <Modal label="Add Branch Representatives" isOpen={true} onClose={onClose}>
-      <ModalCloseButton onClose={onClose} />
+    <Modal
+      busy={busy}
+      label="Add Branch Representatives"
+      isOpen={true}
+      onClose={onClose}
+    >
+      <ModalCloseButton disabled={busy} onClose={onClose} />
       <ModalHeader className="text-xl font-bold text-gray-900 mb-0 pr-5">
         Add Branch Representatives
       </ModalHeader>
 
       <div className="flex flex-wrap gap-1 mt-4 mb-5 bg-gray-100 p-1 rounded-lg">
         <button
-          onClick={() => setTab("single")}
+          disabled={busy}
+          aria-pressed={tab === "single"}
+          onClick={() => {
+            setTab("single");
+            setFile(null);
+          }}
           className={`flex-1 flex items-center justify-center gap-2 py-2 px-3 rounded-md text-sm font-medium transition-all duration-200 ${
             tab === "single"
               ? "bg-white text-blue-700 shadow-sm border border-gray-200/80"
@@ -101,6 +115,8 @@ const AddBRs = ({ onSuccess, onClose }) => {
           Single BR
         </button>
         <button
+          disabled={busy}
+          aria-pressed={tab === "bulk"}
           onClick={() => setTab("bulk")}
           className={`flex-1 flex items-center justify-center gap-2 py-2 px-3 rounded-md text-sm font-medium transition-all duration-200 ${
             tab === "bulk"
@@ -122,10 +138,14 @@ const AddBRs = ({ onSuccess, onClose }) => {
             </p>
             <form onSubmit={handleSingleSubmit} className="space-y-3">
               <div>
-                <label className="block text-xs font-medium text-gray-700 mb-1">
+                <label
+                  htmlFor="br-email"
+                  className="block text-xs font-medium text-gray-700 mb-1"
+                >
                   Email Address
                 </label>
-                <input
+                <Input
+                  id="br-email"
                   type="email"
                   placeholder="e.g. student@iitg.ac.in"
                   value={email}
@@ -135,23 +155,28 @@ const AddBRs = ({ onSuccess, onClose }) => {
                     setSingleSuccess(null);
                   }}
                   disabled={singleLoading}
-                  className="w-full border border-gray-200 rounded-md px-3 py-2 text-sm text-gray-800 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-400 focus:border-transparent transition-all disabled:opacity-50"
                 />
               </div>
               {singleError && (
-                <p className="text-xs text-red-600 bg-red-50 border border-red-100 px-3 py-2 rounded-md">
+                <p
+                  role="alert"
+                  className="text-xs text-red-600 bg-red-50 border border-red-100 px-3 py-2 rounded-md"
+                >
                   {singleError}
                 </p>
               )}
               {singleSuccess && (
-                <p className="text-xs text-green-700 bg-green-50 border border-green-100 px-3 py-2 rounded-md">
+                <p
+                  role="status"
+                  className="text-xs text-green-700 bg-green-50 border border-green-100 px-3 py-2 rounded-md"
+                >
                   {singleSuccess}
                 </p>
               )}
-              <button
+              <Button
                 type="submit"
                 disabled={singleLoading || !email.trim()}
-                className="mt-2 w-full py-2.5 px-4 bg-gradient-to-r from-blue-600 to-blue-700 text-white text-sm font-medium rounded-md shadow-sm hover:from-blue-700 hover:to-blue-800 focus:outline-none focus:ring-2 focus:ring-blue-300 transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+                className="w-full mt-2"
               >
                 {singleLoading ? (
                   <>
@@ -161,7 +186,7 @@ const AddBRs = ({ onSuccess, onClose }) => {
                 ) : (
                   "Add BR"
                 )}
-              </button>
+              </Button>
             </form>
           </div>
         )}
@@ -177,10 +202,14 @@ const AddBRs = ({ onSuccess, onClose }) => {
             </p>
             <form onSubmit={handleBulkSubmit} className="space-y-3">
               <div>
-                <label className="block text-xs font-medium text-gray-700 mb-1">
+                <label
+                  htmlFor="br-file"
+                  className="block text-xs font-medium text-gray-700 mb-1"
+                >
                   CSV File
                 </label>
-                <input
+                <Input
+                  id="br-file"
                   type="file"
                   accept=".csv"
                   onChange={(e) => {
@@ -190,7 +219,6 @@ const AddBRs = ({ onSuccess, onClose }) => {
                     setBulkWarnings(null);
                   }}
                   disabled={bulkLoading}
-                  className="block w-full text-sm text-gray-500 border border-gray-200 rounded-md cursor-pointer bg-gray-50 focus:outline-none focus:ring-2 focus:ring-blue-400 file:mr-4 file:py-2 file:px-3 file:border-0 file:border-r file:border-gray-200 file:text-sm file:font-medium file:bg-white file:text-blue-700 hover:file:bg-blue-50 transition-all disabled:opacity-50"
                 />
                 {file && (
                   <p className="text-xs text-gray-500 mt-1">
@@ -202,12 +230,18 @@ const AddBRs = ({ onSuccess, onClose }) => {
                 )}
               </div>
               {bulkError && (
-                <p className="text-xs text-red-600 bg-red-50 border border-red-100 px-3 py-2 rounded-md">
+                <p
+                  role="alert"
+                  className="text-xs text-red-600 bg-red-50 border border-red-100 px-3 py-2 rounded-md"
+                >
                   {bulkError}
                 </p>
               )}
               {bulkSuccess && (
-                <p className="text-xs text-green-700 bg-green-50 border border-green-100 px-3 py-2 rounded-md">
+                <p
+                  role="status"
+                  className="text-xs text-green-700 bg-green-50 border border-green-100 px-3 py-2 rounded-md"
+                >
                   {bulkSuccess}
                 </p>
               )}
@@ -216,10 +250,10 @@ const AddBRs = ({ onSuccess, onClose }) => {
                   <strong>Warning:</strong> {bulkWarnings}
                 </p>
               )}
-              <button
+              <Button
                 type="submit"
                 disabled={bulkLoading || !file}
-                className="mt-2 w-full py-2.5 px-4 bg-gradient-to-r from-blue-600 to-blue-700 text-white text-sm font-medium rounded-md shadow-sm hover:from-blue-700 hover:to-blue-800 focus:outline-none focus:ring-2 focus:ring-blue-300 transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+                className="w-full mt-2"
               >
                 {bulkLoading ? (
                   <>
@@ -229,7 +263,7 @@ const AddBRs = ({ onSuccess, onClose }) => {
                 ) : (
                   "Upload CSV"
                 )}
-              </button>
+              </Button>
             </form>
           </div>
         )}
