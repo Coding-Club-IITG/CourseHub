@@ -3,8 +3,8 @@ const CoursesWithoutBRTable = ({ courses }) => {
   return (
     <>
       {courses.length === 0 ? (
-        <div className="text-center py-16 text-gray-400 text-sm">
-          No courses found.
+        <div className="text-center py-16 text-gray-600 text-sm">
+          No courses are waiting for a branch representative.
         </div>
       ) : (
         <Table className="wrap-anywhere divide-y divide-gray-200">
