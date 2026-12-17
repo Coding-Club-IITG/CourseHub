@@ -51,7 +51,7 @@ function Courses() {
   const [search, setSearch] = useState("");
   const [listStatus, setListStatus] = useState("loading");
   const loading = listStatus === "loading";
-  const [currentPage, setCurrentPage] = useState(1);
+  const [requestedPage, setCurrentPage] = useState(1);
   const [hoveredRow, setHoveredRow] = useState(null);
   const [showOnlyNameless, setShowOnlyNameless] = useState(false);
   const [showOnlyDuplicates, setShowOnlyDuplicates] = useState(false);
@@ -359,17 +359,11 @@ function Courses() {
     1,
     Math.ceil(filteredCourses.length / itemsPerPage),
   );
+  const currentPage = requestedPage > totalPages ? 1 : requestedPage;
   const paginatedCourses = filteredCourses.slice(
     (currentPage - 1) * itemsPerPage,
     currentPage * itemsPerPage,
   );
-
-  // Ensure current page stays within range when filtering
-  useEffect(() => {
-    if (currentPage > totalPages && totalPages > 0) {
-      setCurrentPage(1);
-    }
-  }, [totalPages, currentPage]);
 
   const heading = (
     <div className="flex items-center space-x-4">
@@ -407,12 +401,12 @@ function Courses() {
 
   return (
     <div className={pageClassName}>
-      <div className="p-6 space-y-6">
+      <div className="p-3 sm:p-6 space-y-6">
         {/* Header Section */}
         <div className={headerClassName}>
-          <div className="flex items-center justify-between mb-6">
+          <div className="flex items-center justify-between flex-wrap gap-4 mb-6">
             {heading}
-            <div className="flex items-center space-x-4">
+            <div className="flex items-center flex-wrap gap-4">
               <div className="text-right space-y-1">
                 <Badge
                   variant="secondary"
@@ -447,20 +441,27 @@ function Courses() {
           </div>
 
           {/* Search Section */}
-          <div className="flex items-center gap-4">
-            <div className="relative max-w-md">
+          <div className="flex flex-wrap items-center gap-4">
+            <div className="relative w-full lg:w-auto max-w-md">
               <FaSearch className="absolute left-4 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4" />
               <Input
                 type="text"
                 value={search}
-                onChange={(e) => setSearch(e.target.value)}
+                aria-label="Search courses by code"
+                onChange={(e) => {
+                  setSearch(e.target.value);
+                  setCurrentPage(1);
+                }}
                 placeholder="Search courses by code..."
                 className="pl-12 bg-white/80 border-gray-200 focus:bg-white focus:border-blue-500 focus:ring-2 focus:ring-blue-200 transition-all duration-200"
               />
             </div>
             <Button
               variant={showOnlyNameless ? "default" : "outline"}
-              onClick={() => setShowOnlyNameless(!showOnlyNameless)}
+              onClick={() => {
+                setShowOnlyNameless(!showOnlyNameless);
+                setCurrentPage(1);
+              }}
               className={`transition-all duration-200 ${
                 showOnlyNameless
                   ? "bg-gradient-to-r from-yellow-500 to-yellow-600 text-white border-0 shadow-md"
@@ -471,7 +472,10 @@ function Courses() {
             </Button>
             <Button
               variant={showOnlyDuplicates ? "default" : "outline"}
-              onClick={() => setShowOnlyDuplicates(!showOnlyDuplicates)}
+              onClick={() => {
+                setShowOnlyDuplicates(!showOnlyDuplicates);
+                setCurrentPage(1);
+              }}
               className={`transition-all duration-200 ${
                 showOnlyDuplicates
                   ? "bg-gradient-to-r from-red-500 to-red-600 text-white border-0 shadow-md"
@@ -509,13 +513,17 @@ function Courses() {
         ) : (
           <div className="bg-white/80 backdrop-blur-sm rounded-2xl shadow-lg border border-gray-200/50 overflow-hidden transition-all duration-300 hover:shadow-xl">
             <div className="p-6 border-b border-gray-200/50 bg-gradient-to-r from-gray-50 to-gray-100/50">
-              <div className="flex items-center justify-between">
+              <div className="flex items-center justify-between flex-wrap gap-3">
                 <h2 className="text-xl font-semibold text-gray-900">
                   Course List
                 </h2>
-                <div className="flex items-center space-x-4">
+                <div className="flex items-center flex-wrap gap-4">
                   <div className="text-sm text-gray-600 bg-white/60 px-3 py-1 rounded-full border border-gray-200">
-                    Showing {(currentPage - 1) * itemsPerPage + 1} to{" "}
+                    Showing{" "}
+                    {filteredCourses.length
+                      ? (currentPage - 1) * itemsPerPage + 1
+                      : 0}{" "}
+                    to{" "}
                     {Math.min(
                       currentPage * itemsPerPage,
                       filteredCourses.length,
@@ -560,8 +568,8 @@ function Courses() {
             </div>
 
             <div className="overflow-hidden">
-              <Table>
-                <TableHeader>
+              <Table className="max-lg:block">
+                <TableHeader className="max-lg:sr-only">
                   <TableRow className="bg-gradient-to-r from-gray-50 to-gray-100/50 hover:from-gray-100 hover:to-gray-200/50 transition-all duration-200">
                     <TableHead className="w-[200px] font-semibold text-gray-700 py-4 pl-6">
                       Course Code
@@ -577,7 +585,7 @@ function Courses() {
                     </TableHead>
                   </TableRow>
                 </TableHeader>
-                <TableBody>
+                <TableBody className="max-lg:block">
                   {paginatedCourses.map((course, index) => {
                     const duplicates = getDuplicateCourses();
                     const isDuplicate = duplicates.some(
@@ -587,7 +595,7 @@ function Courses() {
                     return (
                       <TableRow
                         key={course._id || course.code}
-                        className={`transition-all duration-200 ${
+                        className={`max-lg:flex max-lg:flex-wrap max-lg:items-center max-lg:p-3 max-lg:[&_td]:p-1 transition-all duration-200 ${
                           isDuplicate
                             ? "bg-red-50/80 border-l-4 border-red-400"
                             : hoveredRow === course.code
@@ -599,7 +607,7 @@ function Courses() {
                         onMouseEnter={() => setHoveredRow(course.code)}
                         onMouseLeave={() => setHoveredRow(null)}
                       >
-                        <TableCell className="font-mono font-semibold text-gray-900 py-4 pl-6">
+                        <TableCell className="max-lg:w-full font-mono font-semibold text-gray-900 py-4 pl-6">
                           <div className="flex items-center space-x-2">
                             {isDuplicate && (
                               <FaExclamationTriangle
@@ -612,6 +620,7 @@ function Courses() {
                                 value={editedCode}
                                 onChange={(e) => setEditedCode(e.target.value)}
                                 placeholder="Enter course code"
+                                aria-label="Course code"
                                 className="h-9 max-w-xs font-mono"
                                 onKeyDown={(e) => {
                                   if (e.key === "Enter") saveEdit();
@@ -623,12 +632,13 @@ function Courses() {
                             )}
                           </div>
                         </TableCell>
-                        <TableCell className="py-4 pl-6">
+                        <TableCell className="max-lg:w-full py-4 pl-6">
                           {editingCode === course.code ? (
                             <Input
                               value={editedName}
                               onChange={(e) => setEditedName(e.target.value)}
                               placeholder="Enter course name"
+                              aria-label="Course name"
                               className="h-9 max-w-md"
                               onKeyDown={(e) => {
                                 if (e.key === "Enter") saveEdit();
@@ -720,7 +730,10 @@ function Courses() {
                   })}
                   {paginatedCourses.length === 0 && (
                     <TableRow>
-                      <TableCell colSpan={4} className="h-40 text-center">
+                      <TableCell
+                        colSpan={4}
+                        className="max-lg:w-full h-40 text-center"
+                      >
                         <div className="text-center space-y-4">
                           <div className="mx-auto w-16 h-16 bg-gradient-to-br from-gray-100 to-gray-200 rounded-full flex items-center justify-center shadow-inner">
                             <FaBook className="h-8 w-8 text-gray-400" />
@@ -752,6 +765,7 @@ function Courses() {
 
       {/* CSV Upload Modal */}
       <Modal
+        label="Upload courses CSV"
         isOpen={showUploadModal}
         onClose={() => {
           setShowUploadModal(false);
@@ -830,6 +844,7 @@ function Courses() {
 
       {/* Confirm Sync Modal */}
       <Modal
+        label="Confirm course sync"
         isOpen={showConfirmDialog}
         onClose={() => setShowConfirmDialog(false)}
       >
@@ -911,7 +926,11 @@ function Courses() {
       </Modal>
 
       {/* Delete Confirmation Modal */}
-      <Modal isOpen={showDeleteConfirm} onClose={handleDeleteCancel}>
+      <Modal
+        label="Delete course"
+        isOpen={showDeleteConfirm}
+        onClose={handleDeleteCancel}
+      >
         <ModalHeader>
           <div className="flex items-center space-x-2">
             <FaExclamationTriangle className="h-6 w-6 text-red-600" />
