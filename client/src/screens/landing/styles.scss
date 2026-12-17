@@ -54,3 +54,10 @@
     }
   }
 }
+
+@media (max-height: 740px) {
+  .landing .theme-button.corner {
+    right: auto;
+    left: var(--ch-space-4);
+  }
+}

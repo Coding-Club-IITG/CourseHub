@@ -2,7 +2,18 @@
   position: relative;
   flex: 1;
   min-width: 0;
-  max-width: 32rem;
+  --search-width: 32rem;
+  max-width: var(--search-width);
+  @media (min-width: 769px) {
+    width: 100%;
+    justify-self: center;
+    // Use spare space to keep the original center on wide screens.
+    margin-inline-start: clamp(
+      calc(-1 * (var(--ch-touch) + var(--gap))),
+      var(--search-width) - 100%,
+      0px
+    );
+  }
   color: var(--ch-ink);
   font: var(--ch-body);
   .phone-search,
@@ -20,9 +31,8 @@
     gap: 10px;
     background: var(--ch-surface);
     border-radius: var(--ch-radius-control);
-    [data-theme="dark"] & {
-      outline: 1px solid var(--ch-border);
-      outline-offset: -1px;
+    [data-theme="dark"] &:not(:focus-within) {
+      box-shadow: inset 0 0 0 1px var(--ch-border);
     }
     padding: 0 12px;
     &::before {
@@ -40,7 +50,9 @@
       flex: 1;
       height: var(--ch-touch);
       font: inherit;
-      color: inherit;
+      [data-theme="dark"] & {
+        color: inherit;
+      }
       border: none;
       background: transparent;
       padding: 0;
@@ -133,9 +145,10 @@
       width: max(100%, 384px);
     }
   }
-  @media (max-width: 768px) {
+  @mixin compact-search {
     position: static;
     flex: 0 0 var(--ch-touch);
+    width: var(--ch-touch);
     margin-left: auto;
     .phone-search {
       display: block;
@@ -143,7 +156,9 @@
       filter: invert(1);
     }
     .close-search {
-      color: inherit;
+      [data-theme="dark"] & {
+        color: inherit;
+      }
       display: block;
       font-size: 24px;
       margin-right: -10px;
@@ -175,6 +190,18 @@
       span {
         flex-basis: 100%;
         order: 2;
+      }
+    }
+  }
+  @media (max-width: 768px) {
+    @include compact-search;
+  }
+  @media (min-width: 769px) {
+    @container (max-width: 768px) {
+      @include compact-search;
+      margin: 0;
+      kbd {
+        display: none;
       }
     }
   }

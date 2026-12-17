@@ -12,8 +12,11 @@ export function appearanceEntry() {
     config() {
       return { resolve: { dedupe: ["react", "react-dom"] } };
     },
-    transformIndexHtml() {
-      return [{ tag: "script", children: script, injectTo: "head-prepend" }];
+    transformIndexHtml(html) {
+      return html.replace(
+        "<!-- coursehub-appearance -->",
+        () => `<script>${script}</script>`,
+      );
     },
   };
 }

@@ -1,3 +1,4 @@
+import { LogOutButton, ThemeButton } from "../../../ui/navigation";
 import Masthead from "./masthead";
 import { useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -53,13 +54,12 @@ const Sidebar = () => {
       }}
     >
       <Masthead>
-        <Button
-          variant="ghost"
-          className="hidden md:inline-flex ml-auto bg-neutral-800 text-white hover:bg-neutral-700"
-          onClick={handleLogout}
-        >
-          Log out
-        </Button>
+        <div className="hidden md:contents">
+          <ThemeButton />
+          <div className="ml-auto">
+            <LogOutButton onClick={handleLogout} />
+          </div>
+        </div>
         <Button
           ref={toggle}
           variant="ghost"
@@ -102,13 +102,10 @@ const Sidebar = () => {
               })}
             </div>
           ))}
-          <Button
-            variant="ghost"
-            className="md:hidden justify-start w-full"
-            onClick={handleLogout}
-          >
-            Log out
-          </Button>
+          <div className="nav-menu md:hidden">
+            <ThemeButton placement="menu" />
+            <LogOutButton onClick={handleLogout} />
+          </div>
         </nav>
       </aside>
     </div>

@@ -19,7 +19,7 @@
   tr {
     border-bottom: 1px solid var(--ch-rule);
   }
-  tbody {
+  [data-theme="dark"] & tbody {
     background: var(--ch-surface);
   }
   tbody tr:hover {

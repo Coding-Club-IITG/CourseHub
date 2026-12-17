@@ -42,7 +42,18 @@
   }
 
   readPreference();
-  document.addEventListener("DOMContentLoaded", syncColor, { once: true });
+  // Styles can finish before or after parsing, independently of React.
+  document.addEventListener(
+    "readystatechange",
+    () => {
+      for (const link of document.querySelectorAll('link[rel="stylesheet"]')) {
+        if (!link.sheet)
+          link.addEventListener("load", syncColor, { once: true });
+      }
+      syncColor();
+    },
+    { once: true },
+  );
   system.addEventListener("change", apply);
   window.addEventListener("storage", (event) => {
     if (event.key === null || event.key === key) readPreference();

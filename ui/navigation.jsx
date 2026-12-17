@@ -19,13 +19,18 @@ function keepDraftFocus(event) {
 }
 
 export function ThemeButton({ placement = "header" }) {
+  // A host policy that blocks the head script should not break navigation.
+  return appearance ? <ThemeAction placement={placement} /> : null;
+}
+
+function ThemeAction({ placement }) {
   const theme = useSyncExternalStore(
     appearance.subscribe,
     appearance.getSnapshot,
   );
   const dark = theme === "dark";
   const label = dark ? "Switch to light theme" : "Switch to dark theme";
-  const style = placement === "header" ? "nav-link" : placement;
+  const style = placement === "corner" ? "corner" : "nav-link";
 
   // A new layout can change the light canvas (e.g. Dashboard to Browse).
   useLayoutEffect(appearance.syncColor, []);

@@ -133,6 +133,9 @@
   }
 }
 :root[data-theme="dark"] {
+  .admin-sidebar {
+    background: var(--ch-surface);
+  }
   [data-slot="input"] {
     background: var(--ch-surface);
   }

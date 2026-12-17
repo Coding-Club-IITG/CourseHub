@@ -1,3 +1,4 @@
+import { ThemeButton } from "../../../../ui/navigation";
 import MicrosoftSignIn from "./components/microsoft-sign-in";
 import "./styles.scss";
 import { useEffect } from "react";
@@ -39,6 +40,7 @@ const LandingPage = () => {
           </div>
         </div>
       </div>
+      <ThemeButton placement="corner" />
     </section>
   );
 };

@@ -31,6 +31,7 @@
 }
 
 html {
+  transition-property: none;
   background-color: var(--ch-page);
 }
 html:has(.dashboard, .landing, .session-loading) {

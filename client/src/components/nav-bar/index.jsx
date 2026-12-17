@@ -4,11 +4,11 @@ import { Link } from "react-router-dom";
 import { useDispatch } from "react-redux";
 import { LogoutUser } from "../../actions/user-actions";
 import server from "../../api/server";
+import { LogOutButton, ThemeButton } from "../../../../ui/navigation";
 import Logo from "../course-hub-logo";
 import SearchBar from "./components/search-bar";
 import "./styles.scss";
 import "./course-hub-logo.scss";
-import "../../../../ui/navigation.css";
 
 export default function NavBar({ onShare }) {
   const dispatch = useDispatch();
@@ -37,7 +37,7 @@ export default function NavBar({ onShare }) {
     dispatch(LogoutUser());
     window.location.href = `${server}/api/auth/logout`;
   };
-  const links = (
+  const links = (mobile = false) => (
     <>
       <Link className="nav-link" to="/dashboard" onClick={close}>
         Dashboard
@@ -45,9 +45,8 @@ export default function NavBar({ onShare }) {
       <Link className="nav-link" to="/profile" onClick={close}>
         Profile
       </Link>
-      <button type="button" className="nav-link" onClick={logout}>
-        Log Out
-      </button>
+      {mobile && <ThemeButton placement="menu" />}
+      <LogOutButton onClick={logout} />
     </>
   );
   return (
@@ -56,8 +55,9 @@ export default function NavBar({ onShare }) {
         <Link to="/dashboard" className="home-link" aria-label="CourseHub home">
           <Logo />
         </Link>
+        <ThemeButton />
         <SearchBar />
-        <div className="navlinks desktop-nav">{links}</div>
+        <div className="navlinks desktop-nav">{links()}</div>
         <div
           className="phone-nav"
           ref={menu}
@@ -89,7 +89,7 @@ export default function NavBar({ onShare }) {
               <span />
             </span>
           </button>
-          <div className="mobile-menu" hidden={!open} id={id}>
+          <div className="mobile-menu nav-menu" hidden={!open} id={id}>
             {open && onShare && (
               <button
                 className="nav-link"
@@ -103,7 +103,7 @@ export default function NavBar({ onShare }) {
                 Share
               </button>
             )}
-            {open && links}
+            {open && links(true)}
           </div>
         </div>
       </div>
