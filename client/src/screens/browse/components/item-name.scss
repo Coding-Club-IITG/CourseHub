@@ -1,0 +1,115 @@
+.item-name {
+  display: flex;
+  align-items: flex-start;
+  min-width: 0;
+  color: var(--ch-ink);
+  font: var(--ch-label);
+  overflow-wrap: anywhere;
+  .item-label {
+    background: none;
+    border: none;
+    padding: 0;
+    text-align: left;
+    color: inherit;
+    font: inherit;
+    overflow-wrap: inherit;
+    min-width: 0;
+    cursor: pointer;
+    display: -webkit-box;
+    -webkit-line-clamp: var(--name-lines, 2);
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    &::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+    }
+  }
+  .item-button {
+    margin-top: -6px;
+    margin-right: -2px;
+  }
+}
+.controller .item-button {
+  position: relative;
+  cursor: pointer;
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  border: 0;
+  min-height: 32px;
+  width: var(--ch-compact);
+  padding: 0;
+  color: var(--ch-ink);
+  background: transparent;
+  border-radius: 6px;
+  &.delete-item {
+    color: var(--ch-danger);
+  }
+  &:hover:not(.save-item) {
+    background: #0001;
+  }
+  &:disabled {
+    opacity: 0.5;
+  }
+}
+.controller .item-name .item-button {
+  width: var(--name-button, 24px);
+}
+@media (pointer: coarse) {
+  .item-name {
+    --name-button: 32px;
+  }
+}
+@media (hover: hover) and (pointer: fine) {
+  :is(.browse-folder, .file-display):not(:hover, :focus-within) {
+    .rename-item,
+    &.browse-folder .delete-item {
+      opacity: 0;
+      pointer-events: none;
+    }
+  }
+}
+.item-editor {
+  flex-wrap: wrap;
+  .name-draft {
+    position: relative;
+    min-width: 1ch;
+    max-width: calc(100% - var(--name-button, 24px) + 2px);
+    max-height: calc(var(--name-lines, 2) * 1.25rem);
+    overflow: hidden;
+    &::before {
+      content: attr(data-value);
+      white-space: pre-wrap;
+      display: block;
+      visibility: hidden;
+    }
+  }
+  textarea {
+    position: absolute;
+    inset: 0;
+    resize: none;
+    padding: 0;
+    margin: 0;
+    border: 0;
+    outline: none !important;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    overflow-wrap: anywhere;
+    white-space: pre-wrap;
+    width: 100%;
+    height: 100%;
+    scrollbar-width: none;
+  }
+  .save-item svg {
+    width: 20px;
+    height: 20px;
+    stroke-width: 2.6;
+  }
+  small {
+    color: var(--ch-danger);
+    font: var(--ch-badge);
+    flex-basis: 100%;
+  }
+}

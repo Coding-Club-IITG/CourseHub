@@ -1,13 +1,13 @@
 import { isReadOnly } from "../../../../utils/user-courses";
 import "./styles.scss";
-import { useState } from "react";
+import { useId, useState } from "react";
 import { useSelector } from "react-redux";
 import { useDispatch } from "react-redux";
 import { ChangeFolder } from "../../../../actions/file-browser-actions";
 import { deleteFolder, renameFolder } from "../../../../api/folder";
 import { toast } from "../../../../feedback";
 import { RemoveDialog } from "../remove-dialog";
-import { ItemActions, RenameDialog } from "../item-actions";
+import { ItemName, DeleteItem } from "../item-name";
 import { getSubtreeFileCount } from "../../../../utils/folder-utils";
 
 import { useNavigate } from "react-router-dom";
@@ -32,23 +32,8 @@ const BrowseFolder = ({
   const fileCount = getSubtreeFileCount(folderData, isBR);
   const isReadOnlyCourse = isReadOnly(user, courseCode);
 
-  const [isEditing, setIsEditing] = useState(false);
-
-  const setFolderName = async (newName) => {
-    const renamedFolder = await renameFolder(folderData._id, newName);
-    toast.success("Folder renamed successfully!");
-    dispatch(
-      ChangeFolder({
-        ...currentFolder,
-        children: (currentFolder?.children || []).map((child) =>
-          child._id === folderData._id
-            ? { ...child, name: renamedFolder.name }
-            : child,
-        ),
-      }),
-    );
-  };
-
+  const canManage = !isMobileView && isBR && !isReadOnlyCourse;
+  const countId = useId();
   const onClick = (folderData) => {
     if (courseCode && folderData?._id)
       navigate(`/browse/${courseCode}/${folderData._id}`);
@@ -75,38 +60,29 @@ const BrowseFolder = ({
   return (
     <>
       <div className="browse-folder">
-        <button
-          type="button"
-          className="folder-open"
-          title={name}
-          onClick={() => onClick(folderData)}
-        >
-          <span className="name">{name}</span>
-          <span className="file-count">
-            {fileCount === 0
-              ? "Empty"
-              : `${fileCount} ${fileCount === 1 ? "file" : "files"}`}
-          </span>
-        </button>
-        {!isMobileView && isBR && !isReadOnlyCourse && (
-          <ItemActions
-            name={name}
-            actions={{
-              Rename: () => setIsEditing(true),
-              Delete: () => setShowConfirm(true),
-            }}
-          />
+        <ItemName
+          name={name}
+          id={folderData._id}
+          kind="folder"
+          description={countId}
+          onOpen={() => onClick(folderData)}
+          onRename={
+            canManage
+              ? async (value) =>
+                  (await renameFolder(folderData._id, value)).name
+              : undefined
+          }
+        />
+        <span className="file-count" id={countId}>
+          {fileCount === 0
+            ? "Empty"
+            : `${fileCount} ${fileCount === 1 ? "file" : "files"}`}
+        </span>
+        {canManage && (
+          <DeleteItem name={name} onClick={() => setShowConfirm(true)} />
         )}
       </div>
-      {isEditing && (
-        <RenameDialog
-          kind="folder"
-          initialName={name}
-          onSave={setFolderName}
-          onCancel={() => setIsEditing(false)}
-        />
-      )}
-      {showConfirm && !isMobileView && isBR && !isReadOnlyCourse && (
+      {showConfirm && canManage && (
         <RemoveDialog
           kind="folder"
           item={folderData}

@@ -1,49 +1,34 @@
 .browse-folder {
+  --name-lines: 3;
   position: relative;
   min-width: 0;
   width: 100%;
   max-width: 11.25rem;
   min-height: 9rem;
-  .folder-open {
-    cursor: pointer;
-    width: 100%;
-    height: 100%;
-    background: transparent url(./folder.svg) center / 100% 100% no-repeat;
-    border: none;
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    align-items: flex-start;
-    text-align: left;
-    overflow-wrap: anywhere;
-    padding: 25px 14px 13px;
-    color: #584321;
+  background: transparent url(./folder.svg) center / 100% 100% no-repeat;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 25px 7px 13px 14px;
+  .file-count {
     font: var(--ch-meta);
     font-weight: 700;
-  }
-  .name {
-    font: var(--ch-label);
-    color: var(--ch-ink);
-    display: -webkit-box;
-    -webkit-line-clamp: 3;
-    -webkit-box-orient: vertical;
-    overflow: hidden;
-  }
-  .file-count {
+    color: #584321;
     align-self: flex-end;
-    margin-top: auto;
+    margin: auto 7px 0 0;
   }
-  .item-actions {
+  .delete-item {
     position: absolute;
-    bottom: 0;
-    left: 4px;
+    left: 6px;
+    bottom: 6px;
+  }
+  &:has(.item-editor) .delete-item {
+    visibility: hidden;
   }
   @media (max-width: 768px) {
     min-height: 7.875rem;
-    .folder-open {
-      padding: 21px 11px 11px;
-      gap: 4px;
-    }
+    padding: 21px 10px 11px 11px;
+    gap: 4px;
     .file-count {
       align-self: flex-start;
     }
