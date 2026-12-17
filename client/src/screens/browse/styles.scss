@@ -236,6 +236,12 @@
 .controller .files:has(> .browse-folder, > .file-display) {
   display: grid;
   --column-size: 12rem;
+  @media (hover: hover) and (pointer: fine) {
+    &:has(> .file-display) {
+      row-gap: var(--ch-touch);
+      padding-bottom: 60px;
+    }
+  }
   &:has(> .browse-folder) {
     --column-size: 9.75rem;
   }

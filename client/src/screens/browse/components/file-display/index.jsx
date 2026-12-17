@@ -2,7 +2,7 @@ import { canViewFile } from "../../../../utils/folder-utils";
 import { isReadOnly } from "../../../../utils/user-courses";
 import { FileStatus } from "../../../../components/ui/file-status";
 import "./styles.scss";
-import { useState } from "react";
+import { useState, useId } from "react";
 import { fileDetails, formatFileSize } from "../../../../utils/format-file";
 import { toast } from "../../../../feedback";
 import { useDispatch, useSelector } from "react-redux";
@@ -14,12 +14,11 @@ import {
   renameFile,
 } from "../../../../api/file";
 import {
-  ChangeFolder,
   RemoveFileFromFolder,
   UpdateFileVerificationStatus,
 } from "../../../../actions/file-browser-actions.js";
 import { FileReviewDialog } from "../../../../components/ui/file-review-dialog";
-import { ItemActions, RenameDialog } from "../item-actions";
+import { ItemName, DeleteItem } from "../item-name";
 
 function Thumbnail({ url, fileId, type }) {
   const [replacement, setReplacement] = useState();
@@ -61,10 +60,8 @@ const FileDisplay = ({ file, isMobileView = false }) => {
   );
   const isReadOnlyCourse = isReadOnly(user, currCourseCode);
 
-  const currentFolder = useSelector(
-    (state) => state.fileBrowser?.currentFolder,
-  );
-  const [isEditing, setIsEditing] = useState(false);
+  const canManage = !isMobileView && user?.isBR && !isReadOnlyCourse;
+  const detailsId = useId();
   const dispatch = useDispatch();
 
   if (!canViewFile(file, user?.isBR)) {
@@ -74,18 +71,8 @@ const FileDisplay = ({ file, isMobileView = false }) => {
   const thumbnailUrl =
     typeof file.thumbnail === "string" ? file.thumbnail : file.thumbnail?.url;
 
-  const handleRename = async (name) => {
-    const data = await renameFile(file._id, name);
-    dispatch(
-      ChangeFolder({
-        ...currentFolder,
-        children: currentFolder.children.map((child) =>
-          child._id === file._id ? { ...child, name: data.file.name } : child,
-        ),
-      }),
-    );
-    toast.success("File renamed.");
-  };
+  const handleRename = async (name) =>
+    (await renameFile(file._id, name)).file.name;
   const handleDownload = async () => {
     if (!isLoggedIn) {
       toast.error("Please login to download.");
@@ -131,19 +118,22 @@ const FileDisplay = ({ file, isMobileView = false }) => {
         type={type}
       />
       {user?.isBR && <FileStatus verified={file.isVerified} />}
-      <button
-        type="button"
-        className="file-details"
-        aria-expanded={expanded}
+      <ItemName
+        kind="file"
+        id={file._id}
+        name={stem}
         title={stem + extension}
-        onClick={() => setExpanded(!expanded)}
-      >
-        <span className="title">{stem}</span>
+        description={detailsId}
+        expanded={expanded}
+        onOpen={() => setExpanded(!expanded)}
+        onRename={canManage ? handleRename : undefined}
+      />
+      <div className="file-details" id={detailsId}>
         <span className="info">
           {type || "File"} · {formatFileSize(file.size)}
         </span>
         <span className="contributor">{contributor}</span>
-      </button>
+      </div>
       <div className="file-tools">
         <button
           type="button"
@@ -153,6 +143,16 @@ const FileDisplay = ({ file, isMobileView = false }) => {
         >
           View
         </button>
+        {canManage && !file.isVerified && (
+          <button
+            className="verify"
+            type="button"
+            onClick={() => setReview("verify")}
+            aria-label={`Verify ${stem}`}
+          >
+            Verify
+          </button>
+        )}
         <button
           type="button"
           className="download"
@@ -162,26 +162,11 @@ const FileDisplay = ({ file, isMobileView = false }) => {
         >
           <img src={downloadIcon} alt="" width="18" height="18" />
         </button>
-        {!isMobileView && user?.isBR && !isReadOnlyCourse && (
-          <ItemActions
-            name={stem}
-            actions={{
-              Verify: !file.isVerified && (() => setReview("verify")),
-              Rename: () => setIsEditing(true),
-              Delete: () => setReview("delete"),
-            }}
-          />
+        {canManage && (
+          <DeleteItem name={stem} onClick={() => setReview("delete")} />
         )}
       </div>
-      {isEditing && (
-        <RenameDialog
-          kind="file"
-          initialName={stem}
-          onSave={handleRename}
-          onCancel={() => setIsEditing(false)}
-        />
-      )}
-      {review && (
+      {review && canManage && (
         <FileReviewDialog
           action={review}
           file={file}
