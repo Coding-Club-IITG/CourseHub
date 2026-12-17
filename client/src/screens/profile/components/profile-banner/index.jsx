@@ -1,6 +1,5 @@
 import { toast } from "react-toastify";
-import { useSelector } from "react-redux";
-import { useDispatch } from "react-redux";
+import { useSelector, useDispatch } from "react-redux";
 import { updateUser } from "../../../../api/user";
 import { UpdateUserAction } from "../../../../actions/user-actions";
 import { useState } from "react";
@@ -15,41 +14,32 @@ const FrontBanner = () => {
   const dispatch = useDispatch();
   const [isNameEdit, setIsNameEdit] = useState(false);
   const user = useSelector((state) => state.user);
-  const [userName, setUserName] = useState(formatName(user?.user?.name));
 
+  const [userName, setUserName] = useState("");
+  const [saving, setSaving] = useState(false);
   function editNameHandler() {
+    setUserName(formatName(user.user.name));
     setIsNameEdit(true);
   }
   async function submitNameHandler() {
-    const newUserData = {
-      newUserName: userName,
-    };
-    if (!userName) {
-      toast.error("Username cannot be empty", {
-        position: "top-right",
-        autoClose: 3000,
-        hideProgressBar: false,
-        closeOnClick: true,
-        pauseOnHover: true,
-        draggable: true,
-        progress: undefined,
-        theme: "light",
-      });
+    if (saving) return;
+    const newUserName = userName.trim();
+    if (!newUserName) {
+      toast.error("Name cannot be empty.");
       return;
     }
-    setIsNameEdit((prev) => !prev);
-    dispatch(UpdateUserAction(newUserData));
-    toast.success("Succesfully Updated", {
-      position: "top-right",
-      autoClose: 3000,
-      hideProgressBar: false,
-      closeOnClick: true,
-      pauseOnHover: true,
-      draggable: true,
-      progress: undefined,
-      theme: "light",
-    });
-    await updateUser(newUserData);
+    const change = { newUserName };
+    setSaving(true);
+    try {
+      await updateUser(change);
+      dispatch(UpdateUserAction(change));
+      setIsNameEdit(false);
+      toast.success("Name updated.");
+    } catch {
+      toast.error("Couldn’t save your name. Try again.");
+    } finally {
+      setSaving(false);
+    }
   }
   return (
     <Container color={"dark"}>
@@ -62,7 +52,13 @@ const FrontBanner = () => {
             <header>
               {isNameEdit ? (
                 <input
-                  autofocus="autofocus"
+                  autoFocus
+                  aria-label="Student name"
+                  readOnly={saving}
+                  onKeyDown={(event) => {
+                    if (event.key === "Enter" && !event.nativeEvent.isComposing)
+                      submitNameHandler();
+                  }}
                   id="nameField"
                   className="inputName"
                   value={userName}
@@ -75,9 +71,20 @@ const FrontBanner = () => {
                 formatName(user?.user?.name)
               )}
               {isNameEdit ? (
-                <div className="tickDiv" onClick={submitNameHandler} />
+                <button
+                  type="button"
+                  aria-label={saving ? "Saving name" : "Save name"}
+                  disabled={saving}
+                  className="tickDiv"
+                  onClick={submitNameHandler}
+                />
               ) : (
-                <div className="editDiv" onClick={editNameHandler} />
+                <button
+                  type="button"
+                  aria-label="Edit name"
+                  className="editDiv"
+                  onClick={editNameHandler}
+                />
               )}
             </header>
             <div className="branch">

@@ -54,6 +54,18 @@
         border-bottom: 2px solid #cacaca;
       }
 
+      .tickDiv,
+      .editDiv {
+        background-color: transparent;
+        border: none;
+        padding: 0;
+        cursor: pointer;
+        &:disabled {
+          cursor: wait;
+          opacity: 0.6;
+        }
+      }
+
       .tickDiv {
         height: 2rem;
         margin-left: 1rem;
