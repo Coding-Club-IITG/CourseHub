@@ -1,6 +1,13 @@
-import { Input } from "@/components/ui/input";
+import {
+  PageHeading,
+  FilterBar,
+  ModeSwitch,
+  EmptyState,
+} from "@/components/ui/page";
+import { Table } from "@/components/ui/table";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import React, { useState, useEffect } from "react";
+import { useState, useEffect } from "react";
 import {
   fetchStudents,
   searchStudents,
@@ -12,38 +19,132 @@ import { deleteBR } from "@/apis/br";
 import { ListError } from "@/components/ui/list-error";
 import { ConfirmDialog } from "@/components/ui/modal";
 import AddBRs from "../components/add-brs";
-import {
-  FaRedo,
-  FaSearch,
-  FaSync,
-  FaTrash,
-  FaChevronDown,
-  FaChevronUp,
-  FaPlus,
-  FaUserGraduate,
-  FaUsers,
-} from "react-icons/fa";
+import { FiPlus, FiChevronDown, FiX } from "react-icons/fi";
 import { toast } from "../feedback";
+function StudentRow({ student, open, toggle, confirm }) {
+  const {
+    _id: id,
+    rollNumber,
+    name,
+    degree,
+    semester,
+    email,
+    department,
+    isBR,
+    courses,
+  } = student;
+  const pending = rollNumber === "PENDING";
+  const identity = pending ? email : `${name} (${rollNumber})`;
+  const action = (type, label) =>
+    confirm({ type, id, email, label: identity, action: label });
+  const programme = pending
+    ? "Pending"
+    : `${degree || "—"} · Sem ${semester ?? "—"}`;
+  return (
+    <>
+      <tr>
+        <td>
+          <button
+            type="button"
+            aria-expanded={open}
+            onClick={toggle}
+            className="cursor-pointer font-bold text-left hover:underline"
+          >
+            {name}
+          </button>
+          <span className="text-sm text-muted-foreground block">
+            {pending ? email : rollNumber}
+          </span>
+        </td>
+        <td className="max-[959px]:hidden">{email}</td>
+        <td className="max-[1100px]:hidden">{programme}</td>
+        <td className="status">
+          {isBR ? <Badge variant="warning">BR</Badge> : "Student"}
+        </td>
+        <td>
+          <Button
+            size="icon"
+            variant="ghost"
+            aria-label={`Details for ${identity}`}
+            aria-expanded={open}
+            onClick={toggle}
+          >
+            {open ? <FiX /> : <FiChevronDown />}
+          </Button>
+        </td>
+      </tr>
+      {open && (
+        <tr className="detail">
+          <td colSpan={5} className="bg-muted">
+            <div className="space-y-4 p-3 text-left">
+              <dl className="flex flex-wrap gap-y-3 gap-x-8 max-md:flex-col">
+                {Object.entries({
+                  Department: department,
+                  Programme: programme,
+                  Email: email,
+                  [pending ? "BR record" : "Student ID"]: id,
+                }).map(([label, value]) => (
+                  <div key={label}>
+                    <dt className="text-sm text-muted-foreground">{label}</dt>
+                    <dd>{value || "—"}</dd>
+                  </div>
+                ))}
+              </dl>
+              {!pending && (
+                <div>
+                  <strong>Current courses</strong>
+                  <div className="mt-1 flex flex-wrap gap-1.5">
+                    {courses?.length
+                      ? courses.map(({ code }, i) => (
+                          <Badge
+                            variant="outline"
+                            className="bg-background font-normal"
+                            key={code + i}
+                          >
+                            {code}
+                          </Badge>
+                        ))
+                      : "None"}
+                  </div>
+                </div>
+              )}
+              <div className="flex flex-wrap gap-2">
+                {!pending && (
+                  <Button
+                    variant="outline"
+                    onClick={() => action("refresh", "Reset courses")}
+                  >
+                    Reset courses
+                  </Button>
+                )}
+                {isBR && (
+                  <Button
+                    variant="outline"
+                    className="text-danger"
+                    onClick={() => action("removeBR", "Remove BR")}
+                  >
+                    Remove BR
+                  </Button>
+                )}
+                {!pending && (
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    className="text-danger"
+                    onClick={() => action("delete", "Delete student")}
+                  >
+                    Delete student
+                  </Button>
+                )}
+              </div>
+            </div>
+          </td>
+        </tr>
+      )}
+    </>
+  );
+}
 
-const studentActions = [
-  {
-    type: "removeBR",
-    label: "Remove BR",
-    color: "text-red-600 hover:bg-red-50",
-  },
-  {
-    type: "refresh",
-    label: "Reset courses",
-    icon: <FaSync />,
-    color: "text-blue-600 hover:bg-blue-50",
-  },
-  {
-    type: "delete",
-    label: "Delete student",
-    icon: <FaTrash />,
-    color: "text-red-500 hover:bg-red-50",
-  },
-];
 export default function Students() {
   const [result, setResult] = useState(null);
   const [revision, setRevision] = useState(0);
@@ -110,289 +211,96 @@ export default function Students() {
     toast.success(message);
   };
   return (
-    <div className="p-4 md:p-8 space-y-6">
-      {/* Header */}
-      <div>
-        <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4">
-          <div>
-            <h1 className="text-2xl font-bold text-gray-900">Students</h1>
-            <p className="text-gray-600 mt-1 text-sm">
-              View and manage all registered students
-            </p>
-          </div>
-          <div className="flex items-center gap-2 flex-wrap">
-            {showBROnly && (
-              <Button
-                className="bg-brand text-black hover:bg-brand/90"
-                onClick={() => setShowAddModal(true)}
-              >
-                <FaPlus />
-                Add BRs
-              </Button>
-            )}
-            <Button
-              variant="outline"
-              className="text-danger"
-              onClick={() => setShowResetConfirm(true)}
-            >
-              <FaRedo />
-              Semester Reset
+    <div className="admin-page">
+      <PageHeading
+        title="Students"
+        count={!isLoading && !error ? students.length : null}
+      >
+        <Button className="max-sm:w-full" onClick={() => setShowAddModal(true)}>
+          <FiPlus /> Add BRs
+        </Button>
+      </PageHeading>
+      <FilterBar
+        label={
+          showBROnly
+            ? "Search name, roll number or email"
+            : "Search name or roll number"
+        }
+        value={searchQuery}
+        onChange={(value) => {
+          setExpandedId(null);
+          setSearchQuery(value);
+        }}
+      >
+        <ModeSwitch
+          value={showBROnly}
+          options={[
+            [false, "All students"],
+            [true, "BRs only"],
+          ]}
+          onChange={(br) => {
+            setShowBROnly(br);
+            setSearchQuery("");
+            setExpandedId(null);
+          }}
+        />
+      </FilterBar>
+      {isLoading ? (
+        <p role="status">{searching ? "Searching…" : "Loading students…"}</p>
+      ) : error ? (
+        <ListError title="Couldn’t load students" onRetry={loadStudents} />
+      ) : !students.length ? (
+        <EmptyState
+          title={
+            term
+              ? "No matches"
+              : showBROnly
+                ? "No branch representatives"
+                : "No registered students"
+          }
+        >
+          {term && (
+            <Button variant="outline" onClick={() => setSearchQuery("")}>
+              Clear search
             </Button>
-          </div>
-        </div>
-
-        <div className="mt-4 flex flex-col lg:flex-row lg:items-center gap-3">
-          <div className="relative">
-            <FaSearch className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-gray-600" />
-            <Input
-              aria-label="Search by name or roll number"
-              type="search"
-              placeholder="Search by name or roll number..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="lg:w-72 pl-9"
-            />
-            {searching && (
-              <div className="absolute right-3 top-1/2 -translate-y-1/2 animate-spin rounded-full h-3.5 w-3.5 border-2 border-blue-500 border-t-transparent" />
-            )}
-          </div>
-
-          {/* All Students / BRs Only toggle */}
-          <div className="flex gap-1 flex-wrap">
-            {[false, true].map((br) => (
-              <Button
-                key={String(br)}
-                aria-pressed={showBROnly === br}
-                variant={showBROnly === br ? "default" : "outline"}
-                onClick={() => setShowBROnly(br)}
-              >
-                {br ? <FaUsers /> : <FaUserGraduate />}
-                {br ? "BRs Only" : "All Students"}
-              </Button>
-            ))}
-          </div>
-        </div>
-      </div>
-
-      {/* Table card */}
-      <div className="bg-white rounded-xl border p-3 sm:p-6">
-        <div className="flex flex-wrap items-center justify-between mb-4">
-          <h2 className="text-base font-semibold text-gray-800">
-            {showBROnly ? "Branch Representatives" : "Student Table"}
-          </h2>
-          {!isLoading && !error && (
-            <span className="text-xs text-gray-600">
-              {students.length} result{students.length !== 1 ? "s" : ""}
-            </span>
           )}
-        </div>
-
-        {isLoading && (
-          <div className="flex items-center justify-center py-16 text-gray-600 text-sm gap-2">
-            <div className="animate-spin rounded-full h-4 w-4 border-2 border-blue-500 border-t-transparent" />
-            {searching ? "Searching..." : "Loading..."}
-          </div>
-        )}
-        {!isLoading && error && (
-          <ListError
-            title={
-              showBROnly
-                ? "Couldn’t load branch representatives"
-                : "Couldn’t load students"
-            }
-            onRetry={loadStudents}
-          />
-        )}
-        {!isLoading && !error && students.length === 0 && (
-          <div className="text-center py-16 text-gray-600 text-sm">
-            {showBROnly
-              ? "No branch representatives found."
-              : "No students found."}
-          </div>
-        )}
-
-        {!isLoading && !error && students.length > 0 && (
-          <div className="overflow-x-auto">
-            <table className="w-full wrap-anywhere divide-y divide-gray-100">
-              <thead>
-                <tr className="bg-gray-50/80">
-                  <th className="w-full xl:w-auto py-3 px-4 text-left text-xs font-semibold text-gray-500 uppercase tracking-wide">
-                    <span className="xl:hidden">Student</span>
-                    <span className="hidden xl:inline">Roll Number</span>
-                  </th>
-                  <th className="hidden xl:table-cell py-3 px-4 text-left text-xs font-semibold text-gray-500 uppercase tracking-wide">
-                    Name
-                  </th>
-                  <th className="hidden xl:table-cell py-3 px-4 text-left text-xs font-semibold text-gray-500 uppercase tracking-wide">
-                    Email
-                  </th>
-                  <th className="hidden xl:table-cell py-3 px-4 text-left text-xs font-semibold text-gray-500 uppercase tracking-wide">
-                    Degree
-                  </th>
-                  <th className="hidden xl:table-cell py-3 px-4 text-left text-xs font-semibold text-gray-500 uppercase tracking-wide">
-                    Semester
-                  </th>
-                  <th className="hidden xl:table-cell py-3 px-4 text-left text-xs font-semibold text-gray-500 uppercase tracking-wide">
-                    Actions
-                  </th>
-                  <th className="w-14"></th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-gray-100">
-                {students.map((student) => {
-                  const isExpanded = expandedId === student._id;
-                  const identity =
-                    student.name + " (" + student.rollNumber + ")";
-                  const actions = (
-                    <div className="flex flex-wrap items-center gap-2 xl:flex-nowrap">
-                      {studentActions
-                        .filter(({ type }) =>
-                          type === "removeBR"
-                            ? showBROnly && student.isBR
-                            : student.rollNumber !== "PENDING",
-                        )
-                        .map(({ type, label, icon, color }) => (
-                          <button
-                            key={type}
-                            title={label}
-                            aria-label={label + " for " + identity}
-                            onClick={() =>
-                              setRowConfirm({
-                                type,
-                                id: student._id,
-                                label: identity,
-                                email: student.email,
-                                action: label,
-                              })
-                            }
-
-                            className={`inline-flex items-center gap-2 min-h-11 xl:min-h-0 p-1.5 rounded-lg transition-all disabled:opacity-40 disabled:cursor-not-allowed ${color}`}
-                          >
-                            {icon}
-                            <span className={icon ? "xl:sr-only" : ""}>
-                              {label}
-                            </span>
-                          </button>
-                        ))}
-                    </div>
-                  );
-                  return (
-                    <React.Fragment key={student._id}>
-                      <tr
-                        className={`transition-colors ${isExpanded ? "bg-amber-50" : "hover:bg-gray-50/60"}`}
-                      >
-                        <td className="py-3.5 px-4 text-sm font-medium text-gray-900">
-                          <span className="block xl:hidden">
-                            {student.name}
-                          </span>
-                          {student.rollNumber}
-                        </td>
-                        <td className="hidden xl:table-cell py-3.5 px-4 text-sm text-gray-700">
-                          {student.name}
-                        </td>
-                        <td className="hidden xl:table-cell py-3.5 px-4 text-sm text-gray-500">
-                          {student.email}
-                        </td>
-                        <td className="hidden xl:table-cell py-3.5 px-4 text-sm text-gray-500">
-                          {student.degree}
-                        </td>
-                        <td className="hidden xl:table-cell py-3.5 px-4 text-sm text-gray-500">
-                          {student.semester}
-                        </td>
-                        <td className="hidden xl:table-cell py-3.5 px-4">
-                          {actions}
-                        </td>
-                        <td>
-                          <button
-                            aria-label={`Details for ${identity}`}
-                            aria-expanded={isExpanded}
-                            onClick={() => handleToggleExpand(student._id)}
-                            className="flex items-center justify-center size-11 text-gray-500 hover:text-gray-600 hover:bg-gray-100 rounded-lg transition-all"
-                          >
-                            {isExpanded ? (
-                              <FaChevronUp className="h-3 w-3" />
-                            ) : (
-                              <FaChevronDown className="h-3 w-3" />
-                            )}
-                          </button>
-                        </td>
-                      </tr>
-
-                      {isExpanded && (
-                        <tr className="bg-amber-50">
-                          <td colSpan={7} className="px-3 sm:px-6 py-4">
-                            <div className="xl:hidden text-sm mb-3">
-                              <p>{student.email}</p>
-                              <p>
-                                {student.degree} · Semester {student.semester}
-                              </p>
-                              {actions}
-                            </div>
-                            <div className="grid grid-cols-2 xl:grid-cols-4 gap-4 text-sm mb-3">
-                              <div>
-                                <p className="text-xs font-semibold text-gray-600 uppercase tracking-wide mb-0.5">
-                                  Department
-                                </p>
-                                <p className="text-gray-700">
-                                  {student.department}
-                                </p>
-                              </div>
-                              <div>
-                                <p className="text-xs font-semibold text-gray-600 uppercase tracking-wide mb-0.5">
-                                  BR Status
-                                </p>
-                                <span
-                                  className={`inline-block text-xs px-2 py-0.5 rounded-md font-medium ${student.isBR ? "bg-green-100 text-green-700 border border-green-200" : "bg-gray-100 text-gray-500 border border-gray-200"}`}
-                                >
-                                  {student.isBR
-                                    ? "Branch Rep"
-                                    : "Regular Student"}
-                                </span>
-                              </div>
-                              <div>
-                                <p className="text-xs font-semibold text-gray-600 uppercase tracking-wide mb-0.5">
-                                  Courses Enrolled
-                                </p>
-                                <p className="text-gray-700">
-                                  {student.courses?.length || 0}
-                                </p>
-                              </div>
-                              <div>
-                                <p className="text-xs font-semibold text-gray-600 uppercase tracking-wide mb-0.5">
-                                  Student ID
-                                </p>
-                                <p className="text-gray-700 font-mono text-xs">
-                                  {student._id}
-                                </p>
-                              </div>
-                            </div>
-                            {student.courses?.length > 0 && (
-                              <div>
-                                <p className="text-xs font-semibold text-gray-600 uppercase tracking-wide mb-1.5">
-                                  Current Courses
-                                </p>
-                                <div className="flex flex-wrap gap-1.5">
-                                  {student.courses.map((course, idx) => (
-                                    <span
-                                      key={idx}
-                                      className="text-xs bg-white border border-gray-200 px-2 py-1 rounded-md text-gray-600"
-                                    >
-                                      {course.code}
-                                    </span>
-                                  ))}
-                                </div>
-                              </div>
-                            )}
-                          </td>
-                        </tr>
-                      )}
-                    </React.Fragment>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        )}
+        </EmptyState>
+      ) : (
+        <Table className="directory">
+          <thead>
+            <tr>
+              <th className="w-[27%]">Student</th>
+              <th className="max-[959px]:hidden">Email</th>
+              <th className="w-[18%] max-[1100px]:hidden">Programme</th>
+              <th className="w-[14%]">Role</th>
+              <th className="w-[86px]">Details</th>
+            </tr>
+          </thead>
+          <tbody>
+            {students.map((student) => (
+              <StudentRow
+                key={student._id}
+                student={student}
+                open={expandedId === student._id}
+                toggle={() => handleToggleExpand(student._id)}
+                confirm={setRowConfirm}
+              />
+            ))}
+          </tbody>
+        </Table>
+      )}
+      <div className="mt-6 flex items-center flex-wrap justify-between gap-2">
+        <span className="text-sm text-muted-foreground">
+          Semester change · All students
+        </span>
+        <Button
+          size="sm"
+          variant="ghost"
+          className="text-danger"
+          onClick={() => setShowResetConfirm(true)}
+        >
+          Semester reset
+        </Button>
       </div>
 
       {rowConfirm && (
@@ -421,22 +329,25 @@ export default function Students() {
           {rowConfirm.type === "delete"
             ? `Delete ${rowConfirm.label}? This will permanently remove their student record and cannot be undone.`
             : rowConfirm.type === "removeBR"
-              ? `Remove BR privileges from ${rowConfirm.label}? They will remain as a student but lose Branch Representative access. `
+              ? `Remove BR privileges from ${rowConfirm.label}? This may leave courses without an enrolled BR.`
               : `Reset courses for ${rowConfirm.label}? Their courses will be re-fetched the next time they log in.`}
         </ConfirmDialog>
       )}
       {showResetConfirm && (
         <ConfirmDialog
-          title="Reset courses for all students?"
-          confirm="Reset all"
+          title="Reset all students’ courses?"
+          confirm="Reset everyone"
           onConfirm={semesterReset}
           onSuccess={() => complete("Semester reset complete.")}
           onCancel={() => setShowResetConfirm(false)}
           failure="Semester reset failed. Try again."
         >
-          This deletes every UserUpdate record and clears every student’s course
-          list. Courses will be fetched again on next sign-in. This cannot be
-          undone.
+          <strong className="block text-foreground mb-3">
+            All students, including those outside this view
+          </strong>
+          This deletes all course update records and clears every student’s
+          course list. Courses will be fetched again on next sign-in. This
+          cannot be undone.
         </ConfirmDialog>
       )}
 
