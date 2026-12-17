@@ -8,7 +8,7 @@ import { useSelector, useDispatch } from "react-redux";
 import NavBarBrowseScreen from "./components/nav-bar";
 import Contributions from "../contributions";
 import Share from "../share";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import {
   ChangeCurrentCourse,
   ChangeCurrentYearData,
@@ -25,8 +25,8 @@ import {
   LogoutUser,
 } from "../../actions/user-actions";
 import { getUser } from "../../api/user";
-import { useParams } from "react-router-dom";
-import { getCourse } from "../../api/course";
+import { useParams, useLocation } from "react-router-dom";
+
 import { fetchFolder } from "../../api/folder";
 import {
   getSubtreeFileCount,
@@ -37,14 +37,12 @@ import { toast } from "react-toastify";
 import { useNavigate } from "react-router-dom";
 import FileController from "./components/collapsible/components/file-controller";
 import YearInfo from "./components/year-info";
-import {
-  findCachedCourse,
-  hasUsableCourseTree,
-} from "../../utils/course-cache";
-import {
-  readAllCoursesCache,
-  clearAllCoursesCache,
-} from "../../utils/frontend-cache";
+
+import { findCachedCourse } from "../../utils/course-cache";
+import { readAllCoursesCache } from "../../utils/frontend-cache";
+import { fetchCourseTree } from "../../utils/refresh-course";
+import LoadError from "../../components/ui/load-error";
+import SmallLoader from "../../components/small-loader";
 
 function useIsMobile() {
   const [isMobile, setIsMobile] = useState(window.innerWidth <= 768);
@@ -60,16 +58,31 @@ const BrowseScreen = () => {
   const navigate = useNavigate();
   const isMobile = useIsMobile();
   const user = useSelector((state) => state.user);
-  const folderData = useSelector((state) => state.fileBrowser.currentFolder);
+  const storedFolder = useSelector((state) => state.fileBrowser.currentFolder);
   const folderHistory = useSelector((state) => state.fileBrowser.folderHistory);
   const refreshKey = useSelector((state) => state.fileBrowser.refreshKey);
-  const currCourse = useSelector((state) => state.fileBrowser.currentCourse);
+  const storedCourse = useSelector((state) => state.fileBrowser.currentCourse);
   const currCourseCode = useSelector(
     (state) => state.fileBrowser.currentCourseCode,
   );
   const currYear = useSelector((state) => state.fileBrowser.currentYear);
   const allCourseData = useSelector((state) => state.fileBrowser.allCourseData);
 
+  const { code, folderId } = useParams();
+  const location = useLocation();
+  const activeLocation = useRef(location);
+  useEffect(() => {
+    activeLocation.current = location;
+  }, [location]);
+  const [attempt, setAttempt] = useState(0);
+  const [courseLoad, setCourseLoad] = useState(null);
+  const ready =
+    code &&
+    courseLoad?.code === code &&
+    courseLoad.status === "ready" &&
+    currCourseCode?.toUpperCase() === code.toUpperCase();
+  const currCourse = ready ? storedCourse : null;
+  const folderData = ready ? storedFolder : null;
   const sortFile = (a, b) => {
     if (a?.name > b?.name) return 1;
     else if (a?.name < b?.name) return -1;
@@ -86,7 +99,6 @@ const BrowseScreen = () => {
   };
   const dispatch = useDispatch();
   const [loading, setLoading] = useState(true);
-  const { code, folderId } = useParams();
 
   useEffect(() => {
     if (code) {
@@ -137,120 +149,58 @@ const BrowseScreen = () => {
   }, []);
 
   useEffect(() => {
-    if (loading || !code) {
-      return;
-    }
-    const run = async () => {
-      let sessionStorageCourses = null;
-      let fetchedData = null;
-
-      sessionStorageCourses = readAllCoursesCache();
-
-      let currCourse = null;
-      try {
-        currCourse = findCachedCourse(allCourseData, code);
-      } catch {
-        clearAllCoursesCache();
-        location.reload();
-      }
-      const present = findCachedCourse(sessionStorageCourses, code);
-      if (present || currCourse) {
-        fetchedData = present || currCourse;
-        dispatch(AddNewCourseLocal(fetchedData));
-        dispatch(
-          ChangeCurrentCourse(fetchedData?.children || fetchedData, code),
-        );
-        if (
-          fetchedData?.children &&
-          Array.isArray(fetchedData.children) &&
-          fetchedData.children.length > 0
-        ) {
-          const defaultYearIndex = fetchedData.children.length - 1;
-          let activeFolder = folderId
-            ? findFolderById(fetchedData.children, folderId)
-            : null;
-
-          let activeYearIndex = defaultYearIndex;
-          if (folderId && activeFolder) {
-            const matchedIdx = findYearIndexForFolder(
-              fetchedData.children,
-              activeFolder._id,
-            );
-            if (matchedIdx !== -1) {
-              activeYearIndex = matchedIdx;
-            }
-          }
-
-          const activeYear = fetchedData.children[activeYearIndex];
-          if (activeYear && activeYear.children) {
-            dispatch(
-              ChangeCurrentYearData(activeYearIndex, activeYear.children || []),
-            );
-            dispatch(ClearFolderHistory()); // Clear history when starting with a new course/year
-            dispatch(ChangeFolder(activeFolder || activeYear));
-          }
-        }
-      } else {
-        let fetchingToast = toast.loading("Loading course data...");
-        const response = await getCourse(code.toUpperCase());
-        if (response.data.found) {
-          toast.dismiss(fetchingToast);
-          fetchedData = response.data;
-          if (!hasUsableCourseTree(fetchedData)) {
-            const refetched = await getCourse(code.toUpperCase());
-            if (refetched.data?.found) {
-              fetchedData = refetched.data;
-            }
-          }
-          dispatch(UpdateCourses(fetchedData));
-          dispatch(AddNewCourseLocal(fetchedData));
-          dispatch(
-            ChangeCurrentCourse(
-              fetchedData?.children || fetchedData,
-              code.toUpperCase(),
-            ),
-          );
-          if (
-            fetchedData?.children &&
-            Array.isArray(fetchedData.children) &&
-            fetchedData.children.length > 0
-          ) {
-            const defaultYearIndex = fetchedData.children.length - 1;
-            let activeFolder = folderId
-              ? findFolderById(fetchedData.children, folderId)
-              : null;
-
-            let activeYearIndex = defaultYearIndex;
-            if (folderId && activeFolder) {
-              const matchedIdx = findYearIndexForFolder(
-                fetchedData.children,
-                activeFolder._id,
-              );
-              if (matchedIdx !== -1) {
-                activeYearIndex = matchedIdx;
-              }
-            }
-
-            const activeYear = fetchedData.children[activeYearIndex];
-            if (activeYear && activeYear.children) {
-              dispatch(
-                ChangeCurrentYearData(
-                  activeYearIndex,
-                  activeYear.children || [],
-                ),
-              );
-              dispatch(ClearFolderHistory()); // Clear history when starting with a new course/year
-              dispatch(ChangeFolder(activeFolder || activeYear));
-            }
-          }
-        } else {
-          toast.dismiss(fetchingToast);
-          toast.error("Course not found!");
-        }
-      }
+    if (loading || !code) return;
+    let active = true;
+    const cached =
+      findCachedCourse(allCourseData, code) ||
+      findCachedCourse(readAllCoursesCache(), code);
+    const activate = (data) => {
+      const years = data.children;
+      const match = folderId ? findYearIndexForFolder(years, folderId) : -1;
+      const index = match >= 0 ? match : years.length ? years.length - 1 : null;
+      dispatch(AddNewCourseLocal(data));
+      dispatch(ChangeCurrentCourse(years, code.toUpperCase()));
+      dispatch(ChangeCurrentYearData(index, years[index]?.children || []));
+      dispatch(ClearFolderHistory());
+      dispatch(
+        ChangeFolder(
+          folderId ? findFolderById(years, folderId) : years[index] || null,
+        ),
+      );
+      setCourseLoad({ code, status: "ready" });
     };
-    run();
-  }, [loading, code]);
+    if (cached) activate(cached);
+    else {
+      setCourseLoad({ code, status: "loading" });
+      dispatch(ChangeCurrentCourse(null, null));
+      dispatch(ChangeFolder(null));
+      dispatch(ClearFolderHistory());
+    }
+    if (!cached || location.state?.refreshCourse) {
+      fetchCourseTree(code)
+        .then((data) => {
+          if (!active || (cached && activeLocation.current !== location))
+            return;
+          if (!data) {
+            if (!cached) setCourseLoad({ code, status: "missing" });
+            return;
+          }
+          dispatch(UpdateCourses(data));
+          activate(data);
+        })
+        .catch(() => {
+          if (!active || (cached && activeLocation.current !== location))
+            return;
+          if (cached)
+            toast.error("Couldn’t refresh the course. Showing saved data.");
+          else setCourseLoad({ code, status: "error" });
+        });
+    }
+    return () => {
+      active = false;
+    };
+    // Folder navigation uses the already loaded course. Cache writes must not restart the request.
+  }, [loading, code, attempt]);
 
   useEffect(() => {
     if (
@@ -281,8 +231,10 @@ const BrowseScreen = () => {
         }
         dispatch(ChangeFolder(matched));
       } else {
+        let active = true;
         fetchFolder(folderId, code)
           .then((freshFolder) => {
+            if (!active) return;
             if (freshFolder && freshFolder._id) {
               const matchedYearIndex = findYearIndexForFolder(
                 currCourse,
@@ -303,9 +255,13 @@ const BrowseScreen = () => {
             }
           })
           .catch(() => {
+            if (!active) return;
             toast.error("Folder not found!");
             navigate(`/browse/${code}`, { replace: true });
           });
+        return () => {
+          active = false;
+        };
       }
     } else {
       const defaultYear =
@@ -320,29 +276,25 @@ const BrowseScreen = () => {
     }
   }, [folderId, code, currCourse, currYear, folderData]);
 
+  const lastRefresh = useRef(refreshKey);
   useEffect(() => {
-    const refreshFolderData = async () => {
-      if (!folderData?._id || !currCourseCode) return;
-
-      try {
-        const res = await getCourse(currCourseCode);
-        if (res.data?.found) {
-          const updatedFolder = findFolderById(
-            res.data.children,
-            folderData._id,
-          );
-          if (updatedFolder) {
-            dispatch(ChangeFolder(updatedFolder));
-          }
-        }
-      } catch {
-        toast.error("Could not refresh folder view.");
-      }
+    if (lastRefresh.current === refreshKey) return;
+    lastRefresh.current = refreshKey;
+    if (!folderData?._id || !currCourseCode) return;
+    let active = true;
+    fetchCourseTree(currCourseCode)
+      .then((data) => {
+        if (!active) return;
+        const updated = data && findFolderById(data.children, folderData._id);
+        if (updated) dispatch(ChangeFolder(updated));
+      })
+      .catch(() => {
+        if (active) toast.error("Could not refresh folder view.");
+      });
+    return () => {
+      active = false;
     };
-
-    refreshFolderData();
-  }, [refreshKey]);
-
+  }, [refreshKey, code, folderId, folderData?._id]);
   const HeaderText =
     folderData?.childType === "File"
       ? "Select a file..."
@@ -372,7 +324,8 @@ const BrowseScreen = () => {
     }
   };
 
-  const canGoBack = folderHistory.length > 0 || !!(folderId && folderData?._id);
+  const canGoBack =
+    ready && (folderHistory.length > 0 || !!(folderId && folderData?._id));
   const allCourses = [
     ...(user.user?.courses || []),
     ...(user.localCourses || []),
@@ -380,60 +333,25 @@ const BrowseScreen = () => {
     ...(user.user?.previousCourses?.flatMap((sem) => sem.courses) || []),
   ];
   const allYears = currCourse || [];
-  const handleCourseChange = async (e) => {
-    const selectedCode = e.target.value;
-    if (selectedCode && selectedCode !== currCourseCode) {
-      try {
-        dispatch(ChangeCurrentYearData(null, []));
-        dispatch(ChangeFolder(null));
-        dispatch(ClearFolderHistory());
-        let courseData = allCourseData?.find(
-          (course) =>
-            hasUsableCourseTree(course) &&
-            course.code?.toLowerCase() === selectedCode?.toLowerCase(),
-        );
-        if (!courseData) {
-          try {
-            const sessionStorageCourses = readAllCoursesCache();
-            courseData = findCachedCourse(sessionStorageCourses, selectedCode);
-          } catch {}
-        }
-        if (!courseData) {
-          const fetchingToast = toast.loading("Loading course data...");
-          try {
-            const response = await getCourse(selectedCode.toUpperCase());
-            if (response.data?.found) {
-              courseData = response.data;
-              if (!hasUsableCourseTree(courseData)) {
-                const refetched = await getCourse(selectedCode.toUpperCase());
-                if (refetched.data?.found) {
-                  courseData = refetched.data;
-                }
-              }
-              dispatch(UpdateCourses(courseData));
-              dispatch(AddNewCourseLocal(courseData));
-              toast.dismiss(fetchingToast);
-            } else {
-              toast.dismiss(fetchingToast);
-              toast.error("Course not found!");
-              return;
-            }
-          } catch {
-            toast.dismiss(fetchingToast);
-            toast.error("Failed to load course data!");
-            return;
+
+  const noFolder =
+    code && !ready ? (
+      courseLoad?.code === code &&
+      ["error", "missing"].includes(courseLoad.status) ? (
+        <LoadError
+          message={
+            courseLoad.status === "missing"
+              ? "Course not found."
+              : "Couldn’t load this course."
           }
-        }
-        dispatch(
-          ChangeCurrentCourse(courseData?.children || courseData, selectedCode),
-        );
-        navigate(`/browse/${selectedCode}`);
-      } catch (error) {
-        console.error("Error loading course:", error);
-        toast.error("Failed to load course!");
-      }
-    }
-  };
+          onRetry={() => setAttempt((v) => v + 1)}
+        />
+      ) : (
+        <SmallLoader text="Loading course..." />
+      )
+    ) : (
+      <div className="empty-message">{HeaderText}</div>
+    );
   const handleYearChange = (e) => {
     const selectedYearIndex = parseInt(e.target.value);
     if (selectedYearIndex !== currYear && !isNaN(selectedYearIndex)) {
@@ -466,10 +384,8 @@ const BrowseScreen = () => {
                 <div className="dropdown-group-compact">
                   <Dropdown
                     placeholder="Select Course"
-                    value={currCourseCode || ""}
-                    onValueChange={(value) =>
-                      handleCourseChange({ target: { value } })
-                    }
+                    value={code?.toUpperCase() || ""}
+                    onValueChange={(value) => navigate(`/browse/${value}`)}
                     options={allCourses.map((course) => ({
                       value: course.code,
                       label: `${course.code}: ${course.name || course.code}`,
@@ -480,7 +396,7 @@ const BrowseScreen = () => {
                   <Dropdown
                     placeholder="Select Year"
                     value={
-                      currYear !== null && currYear !== undefined
+                      ready && currYear !== null && currYear !== undefined
                         ? currYear.toString()
                         : ""
                     }
@@ -510,7 +426,7 @@ const BrowseScreen = () => {
                   </button>
                 )}
                 {!folderData ? (
-                  <div className="empty-message">{HeaderText}</div>
+                  noFolder
                 ) : folderData?.childType === "File" ? (
                   folderData?.children?.length === 0 ? (
                     <p
@@ -628,9 +544,7 @@ const BrowseScreen = () => {
               )}
               <div className="files">
                 {!folderData ? (
-                  <div className="empty-message" key="no-folder">
-                    {HeaderText}
-                  </div>
+                  noFolder
                 ) : folderData?.childType === "File" ? (
                   folderData?.children?.length === 0 ? (
                     <p
@@ -667,12 +581,14 @@ const BrowseScreen = () => {
               </div>
             </div>
             <div className="right">
-              <YearInfo
-                isBR={user.user.isBR}
-                courseCode={currCourseCode}
-                course={currCourse}
-                currYear={currYear}
-              />
+              {ready && (
+                <YearInfo
+                  isBR={user.user.isBR}
+                  courseCode={currCourseCode}
+                  course={currCourse}
+                  currYear={currYear}
+                />
+              )}
             </div>
           </>
         )}
