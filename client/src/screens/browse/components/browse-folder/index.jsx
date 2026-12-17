@@ -87,7 +87,6 @@ const BrowseFolder = ({
               ? "Empty"
               : `${fileCount} ${fileCount === 1 ? "file" : "files"}`}
           </span>
-          <span className="subject">{courseCode}</span>
         </button>
         {!isMobileView && isBR && !isReadOnlyCourse && (
           <ItemActions

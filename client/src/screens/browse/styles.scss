@@ -235,12 +235,25 @@
 
 .controller .files:has(> .browse-folder, > .file-display) {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 12rem), 1fr));
+  --column-size: 12rem;
+  &:has(> .browse-folder) {
+    --column-size: 9.75rem;
+  }
+  grid-template-columns: repeat(
+    auto-fill,
+    minmax(min(100%, var(--column-size)), 1fr)
+  );
   gap: var(--ch-space-4);
   padding: var(--ch-space-6);
   align-content: start;
   @media (max-width: 768px) {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+    @media (min-width: 360px) {
+      &:has(> .browse-folder) {
+        grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));
+        justify-items: center;
+      }
+    }
     gap: var(--ch-space-3);
     padding: var(--ch-space-4);
   }
