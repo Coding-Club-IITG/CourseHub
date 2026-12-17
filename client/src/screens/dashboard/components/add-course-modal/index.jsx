@@ -5,8 +5,12 @@ import { ActionDialog } from "../../../../components/ui/dialog";
 import { normalizeCode, userCourses } from "../../../../utils/user-courses";
 import "./styles.scss";
 
-export default function AddCourseModal({ handleAddCourse, onCancel }) {
-  const [query, setQuery] = useState("");
+export default function AddCourseModal({
+  handleAddCourse,
+  onCancel,
+  initialQuery = "",
+}) {
+  const [query, setQuery] = useState(initialQuery);
   const [results, setResults] = useState(null);
   const [error, setError] = useState("");
   const [pending, setPending] = useState("");

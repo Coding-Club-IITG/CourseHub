@@ -15,7 +15,7 @@ import {
   ResetFileBrowserState,
 } from "../../actions/file-browser-actions";
 import { useDispatch, useSelector } from "react-redux";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 
 import formatName from "../../utils/format-name";
 import formatBranch from "../../utils/format-branch";
@@ -51,7 +51,14 @@ const Dashboard = () => {
     }));
   };
 
-  const [adding, setAdding] = useState(false);
+  const { state } = useLocation();
+  const [catalogQuery, setCatalogQuery] = useState(null);
+  useEffect(() => {
+    if (typeof state?.catalogQuery === "string") {
+      setCatalogQuery(state.catalogQuery);
+      navigate("/dashboard", { replace: true, state: null });
+    }
+  }, [state, navigate]);
   const handleAddCourse = async ({ code, name }) => {
     const { data } = await AddNewCourseAPI(code, name);
     const courses = data?.readOnly ?? (await getUser()).data?.readOnly;
@@ -62,7 +69,7 @@ const Dashboard = () => {
     )
       throw new Error("Course missing from response");
     dispatch(UpdateReadOnlyCourses(courses));
-    setAdding(false);
+    setCatalogQuery(null);
     toast.success(`Course ${code.toUpperCase()} added to Others!`);
   };
   const handleCourseRemoved = (removedCode) => {
@@ -192,7 +199,7 @@ const Dashboard = () => {
               />
             ))}
 
-            <CourseCard type="ADD" setClicked={() => setAdding(true)} />
+            <CourseCard type="ADD" setClicked={() => setCatalogQuery("")} />
           </div>
 
           <Space amount={50} />
@@ -249,10 +256,11 @@ const Dashboard = () => {
       <div>
         <Footer />
       </div>
-      {adding && (
+      {catalogQuery !== null && (
         <AddCourseModal
+          initialQuery={catalogQuery}
           handleAddCourse={handleAddCourse}
-          onCancel={() => setAdding(false)}
+          onCancel={() => setCatalogQuery(null)}
         />
       )}
       <ExamSchedulePanel midSemDays={midSem} />

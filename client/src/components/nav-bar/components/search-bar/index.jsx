@@ -49,6 +49,12 @@ export default function SearchBar() {
     input.current.blur();
     navigate("/browse/" + encodeURIComponent(course.code));
   };
+  const openCatalog = () => {
+    setOpen(false);
+    setQuery("");
+    setActive(0);
+    navigate("/dashboard", { state: { catalogQuery: term } });
+  };
   const onKeyDown = (e) => {
     if (e.nativeEvent.isComposing) return;
     if (e.key === "Escape") {
@@ -61,6 +67,7 @@ export default function SearchBar() {
       e.preventDefault();
       if (!open) show();
       else if (matches[selected]) choose(matches[selected]);
+      else openCatalog();
     } else if (e.key === "ArrowDown" || e.key === "ArrowUp") {
       e.preventDefault();
       if (!open) return show();
@@ -153,6 +160,17 @@ export default function SearchBar() {
               </button>
             ))}
           </div>
+          <button
+            className="search-match catalog-search"
+            type="button"
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={openCatalog}
+          >
+            {term
+              ? `Find “${term}” in Add Course`
+              : "Search the course catalog"}
+            <span aria-hidden="true">›</span>
+          </button>
         </div>
       )}
     </div>

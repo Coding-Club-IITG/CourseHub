@@ -102,6 +102,18 @@
       background: var(--ch-warning-bg);
     }
   }
+  .catalog-search {
+    border-top: 1px solid var(--ch-rule);
+    font: var(--ch-meta);
+    font-weight: 700;
+    min-height: var(--ch-touch);
+    margin-top: 6px;
+    span {
+      flex: 0;
+      margin-left: auto;
+      font-size: 20px;
+    }
+  }
   @media (max-width: 980px) {
     kbd {
       display: none;
