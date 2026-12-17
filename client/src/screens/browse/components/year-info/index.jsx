@@ -23,11 +23,12 @@ const YearInfo = ({
   courseCode,
   course, // years list
   currYear,
+  onDeleted,
 }) => {
   const dispatch = useDispatch();
   const navigate = useNavigate();
   const [showConfirm, setShowConfirm] = useState(false);
-  const [showConfirmDel, setShowConfirmDel] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState(null);
   const [newYearName, setNewYearName] = useState("");
   const [isAddingYear, setIsAddingYear] = useState(false);
   const [isDeletingYear, setIsDeletingYear] = useState(false);
@@ -130,70 +131,21 @@ const YearInfo = ({
     setIsAddingYear(false);
   };
 
-  const handleDeleteYear = () => {
-    setShowConfirmDel(true);
-  };
-
   const handleConfirmDeleteYear = async () => {
-    if (isDeletingYear) return;
+    if (!deleteTarget || isDeletingYear) return;
+    setIsDeletingYear(true);
     try {
-      setIsDeletingYear(true);
-      await deleteYear({
-        folder: course[currYear],
-        courseCode: courseCode,
-      });
-
-      const refreshed = await getCourse(courseCode);
-      if (!refreshed.data?.found) {
-        toast.error("Course not found after deleting year.");
-        setShowConfirmDel(false);
-        setIsDeletingYear(false);
-        return;
-      }
-
-      const latestCourse = refreshed.data;
-      const latestYears = Array.isArray(latestCourse.children)
-        ? latestCourse.children
-        : [];
-
-      const nextYearIndex = latestYears.length
-        ? Math.min(currYear, latestYears.length - 1)
-        : null;
-      const nextYearFolder =
-        nextYearIndex !== null && nextYearIndex >= 0
-          ? latestYears[nextYearIndex]
-          : null;
-      const nextYearChildren = Array.isArray(nextYearFolder?.children)
-        ? nextYearFolder.children
-        : [];
-
-      dispatch(UpdateCourses(latestCourse));
-      dispatch(ChangeCurrentCourse(latestYears, latestCourse.code));
-      dispatch(ChangeCurrentYearData(nextYearIndex, nextYearChildren));
-      dispatch(ChangeFolder(nextYearFolder));
-      dispatch(ClearFolderHistory());
-      dispatch(RefreshCurrentFolder());
-
-      if (courseCode && nextYearFolder?._id) {
-        navigate(`/browse/${courseCode}/${nextYearFolder._id}`);
-      } else if (courseCode) {
-        navigate(`/browse/${courseCode}`);
-      }
-
-      toast.success("Year deleted successfully!");
-      setShowConfirmDel(false);
+      const response = await deleteYear({ folder: deleteTarget, courseCode });
+      if (!response?.success) throw new Error("Year removal failed");
+      onDeleted(deleteTarget);
+      toast.success(`Removed ${deleteTarget.name} from ${courseCode}.`);
+      setDeleteTarget(null);
     } catch {
-      toast.error("Failed to delete year.");
+      toast.error("Couldn’t remove the year. Try again.");
     } finally {
       setIsDeletingYear(false);
     }
   };
-
-  const cancelDelete = () => {
-    if (isDeletingYear) return;
-    setShowConfirmDel(false);
-  };
-
   return (
     <>
       <div>
@@ -232,55 +184,62 @@ const YearInfo = ({
                       )}
                     </div>
                     {isBR && !isReadOnlyCourse ? (
-                      <div
+                      <button
+                        type="button"
                         className="delete"
-                        onClick={handleDeleteYear}
+                        aria-label={`Delete year ${year.name}`}
+                        onClick={(event) => {
+                          event.stopPropagation();
+                          setDeleteTarget(year);
+                        }}
                         title="Delete Year"
-                      ></div>
+                      />
                     ) : null}
                   </span>
-                  {isBR && !isReadOnlyCourse ? (
-                    <ConfirmDelDialog
-                      isOpen={showConfirmDel}
-                      type="delete"
-                      onConfirm={handleConfirmDeleteYear}
-                      onCancel={cancelDelete}
-                      isLoading={isDeletingYear}
-                    />
-                  ) : null}
                 </div>
               );
             })}
         </div>
         {isBR && !isReadOnlyCourse ? (
-          <div className="year-content year add-year">
-            {course && (
-              <div>
-                <div className="">
-                  <span
-                    className=""
-                    onClick={handleAddYear}
-                    disabled={isAddingYear}
-                  >
-                    <span className="text">
-                      {isAddingYear ? "Creating..." : "New Year"}
+          <>
+            <ConfirmDelDialog
+              year={deleteTarget}
+              courseCode={courseCode}
+              onConfirm={handleConfirmDeleteYear}
+              onCancel={() => {
+                if (!isDeletingYear) setDeleteTarget(null);
+              }}
+              isLoading={isDeletingYear}
+            />
+            <div className="year-content year add-year">
+              {course && (
+                <div>
+                  <div className="">
+                    <span
+                      className=""
+                      onClick={handleAddYear}
+                      disabled={isAddingYear}
+                    >
+                      <span className="text">
+                        {isAddingYear ? "Creating..." : "New Year"}
+                      </span>
                     </span>
-                  </span>
+                  </div>
+                  <ConfirmDialog
+                    show={showConfirm}
+                    input={true}
+                    yearName={newYearName}
+                    onYearNameChange={setNewYearName}
+                    onConfirm={handleConfirmAddYear}
+                    onCancel={() => setShowConfirm(false)}
+                    confirmText="Create"
+                    cancelText="Cancel"
+                    course={course}
+                  />
                 </div>
-                <ConfirmDialog
-                  show={showConfirm}
-                  input={true}
-                  yearName={newYearName}
-                  onYearNameChange={setNewYearName}
-                  onConfirm={handleConfirmAddYear}
-                  onCancel={() => setShowConfirm(false)}
-                  confirmText="Create"
-                  cancelText="Cancel"
-                  course={course}
-                />
-              </div>
-            )}
-          </div>
+              )}
+            </div>
+          </>
         ) : null}
       </div>
     </>

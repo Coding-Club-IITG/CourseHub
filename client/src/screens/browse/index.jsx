@@ -11,6 +11,7 @@ import Share from "../share";
 import { useEffect, useState, useRef } from "react";
 import {
   ChangeCurrentCourse,
+  RemoveYear,
   ChangeCurrentYearData,
   ChangeFolder,
   LoadCourses,
@@ -69,6 +70,14 @@ const BrowseScreen = () => {
   const allCourseData = useSelector((state) => state.fileBrowser.allCourseData);
 
   const { code, folderId } = useParams();
+
+  const deletedRoutes = useRef(new Set());
+  const onYearDeleted = (year) => {
+    deletedRoutes.current.add(currCourseCode + "/" + year._id);
+    if (currCourse[currYear]?._id === year._id && folderId)
+      deletedRoutes.current.add(currCourseCode + "/" + folderId);
+    dispatch(RemoveYear(currCourseCode, year._id));
+  };
   const location = useLocation();
   const activeLocation = useRef(location);
   useEffect(() => {
@@ -151,6 +160,7 @@ const BrowseScreen = () => {
   useEffect(() => {
     if (loading || !code) return;
     let active = true;
+    const deletionCount = deletedRoutes.current.size;
     const cached =
       findCachedCourse(allCourseData, code) ||
       findCachedCourse(readAllCoursesCache(), code);
@@ -176,11 +186,16 @@ const BrowseScreen = () => {
       dispatch(ChangeFolder(null));
       dispatch(ClearFolderHistory());
     }
+
+    const isStale = () =>
+      !active ||
+      (cached &&
+        (deletionCount !== deletedRoutes.current.size ||
+          activeLocation.current !== location));
     if (!cached || location.state?.refreshCourse) {
       fetchCourseTree(code)
         .then((data) => {
-          if (!active || (cached && activeLocation.current !== location))
-            return;
+          if (isStale()) return;
           if (!data) {
             if (!cached) setCourseLoad({ code, status: "missing" });
             return;
@@ -189,8 +204,7 @@ const BrowseScreen = () => {
           activate(data);
         })
         .catch(() => {
-          if (!active || (cached && activeLocation.current !== location))
-            return;
+          if (isStale()) return;
           if (cached)
             toast.error("Couldn’t refresh the course. Showing saved data.");
           else setCourseLoad({ code, status: "error" });
@@ -203,6 +217,17 @@ const BrowseScreen = () => {
   }, [loading, code, attempt]);
 
   useEffect(() => {
+    if (
+      ready &&
+      folderId &&
+      deletedRoutes.current.has(currCourseCode + "/" + folderId)
+    ) {
+      const next = currCourse[currYear];
+      navigate(`/browse/${code}${next ? "/" + next._id : ""}`, {
+        replace: true,
+      });
+      return;
+    }
     if (
       !code ||
       !currCourse ||
@@ -583,6 +608,8 @@ const BrowseScreen = () => {
             <div className="right">
               {ready && (
                 <YearInfo
+                  key={currCourseCode}
+                  onDeleted={onYearDeleted}
                   isBR={user.user.isBR}
                   courseCode={currCourseCode}
                   course={currCourse}

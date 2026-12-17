@@ -163,27 +163,32 @@
             border: 1px solid rgba(0, 0, 0, 0.2);
             background: rgba(0, 0, 0, 0.05);
           }
-
-          .delete {
-            background: url(../../assets/icons/remove.svg), none;
-
-            position: absolute;
-            top: 50%;
-            right: 10px;
-            transform: translateY(-50%);
-            width: 16px;
-            height: 16px;
-            background-size: contain;
-            background-repeat: no-repeat;
-            background-position: center;
-            cursor: pointer;
-            opacity: 0;
-            transition: opacity 0.2s ease-in-out;
-            z-index: 3;
-            border-radius: 2px;
-          }
         }
-        &.selected:hover .delete {
+        .delete {
+          padding: 0;
+          border: none;
+          background: url(../../assets/icons/remove.svg), none;
+
+          position: absolute;
+          top: 50%;
+          right: 10px;
+          transform: translateY(-50%);
+          width: 16px;
+          height: 16px;
+          background-size: contain;
+          background-repeat: no-repeat;
+          background-position: center;
+          cursor: pointer;
+          opacity: 0;
+          transition: opacity 0.2s ease-in-out;
+          z-index: 3;
+          border-radius: 2px;
+        }
+        &:not(.selected) .delete {
+          filter: invert(1);
+        }
+        &:hover .delete,
+        .delete:focus-visible {
           opacity: 1;
         }
       }

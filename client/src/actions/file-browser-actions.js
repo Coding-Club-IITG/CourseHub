@@ -16,6 +16,10 @@ export const UpdateCourses = (course) => {
   };
 };
 
+export const RemoveYear = (courseCode, yearId) => ({
+  type: "REMOVE_YEAR",
+  payload: { courseCode, yearId },
+});
 export const ChangeFolder = (folder) => {
   return {
     type: "CHANGE_CURRENT_FOLDER",
