@@ -1,5 +1,6 @@
 import "./styles.scss";
 import Container from "../../components/container";
+import { normalizeCode } from "../../utils/user-courses";
 import Dropdown from "../../components/ui/dropdown";
 import Collapsible from "./components/collapsible";
 import FolderInfo from "./components/folder-info";
@@ -338,12 +339,19 @@ const BrowseScreen = () => {
 
   const canGoBack =
     ready && (folderHistory.length > 0 || !!(folderId && folderData?._id));
-  const allCourses = [
+  const courses = [
     ...(user.user?.courses || []),
     ...(user.localCourses || []),
     ...(user.user?.readOnly || []),
     ...(user.user?.previousCourses?.flatMap((sem) => sem.courses) || []),
   ];
+  const allCourses = Array.from(
+    new Map(
+      courses
+        .filter((course) => course?.code)
+        .map((course) => [normalizeCode(course.code), course]),
+    ).values(),
+  );
   const allYears = currCourse || [];
 
   const noFolder =
@@ -395,18 +403,18 @@ const BrowseScreen = () => {
               <div className="mobile-dropdowns-compact">
                 <div className="dropdown-group-compact">
                   <Dropdown
-                    placeholder="Select Course"
-                    value={code?.toUpperCase() || ""}
+                    label="Course"
+                    value={normalizeCode(code) || ""}
                     onValueChange={(value) => navigate(`/browse/${value}`)}
                     options={allCourses.map((course) => ({
-                      value: course.code,
+                      value: normalizeCode(course.code),
                       label: `${course.code}: ${course.name || course.code}`,
                     }))}
                   />
                 </div>
                 <div className="dropdown-group-compact">
                   <Dropdown
-                    placeholder="Select Year"
+                    label="Year"
                     value={
                       ready && currYear !== null && currYear !== undefined
                         ? currYear.toString()
@@ -421,6 +429,7 @@ const BrowseScreen = () => {
                       const isYearEmpty = count === 0;
                       return {
                         value: idx.toString(),
+                        shortLabel: year?.name,
                         label: `${year?.name || `Year ${idx + 1}`}${isYearEmpty ? " (Empty)" : ""}`,
                       };
                     })}
