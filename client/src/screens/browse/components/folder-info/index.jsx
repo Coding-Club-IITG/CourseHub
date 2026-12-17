@@ -54,7 +54,8 @@ const FolderInfo = ({
   contributionHandler,
   folderId,
   courseCode,
-  isMobileView = false, // New prop for mobile view
+  isMobileView = false,
+  onShare,
 }) => {
   const dispatch = useDispatch();
   const currentFolder = useSelector((state) => state.fileBrowser.currentFolder);
@@ -184,6 +185,7 @@ const FolderInfo = ({
     }
   };
 
+  if (!folderId && isMobileView) return null;
   return (
     <>
       <div className="folder-info">
@@ -234,7 +236,7 @@ const FolderInfo = ({
             )}
 
             <p className="folder-name" title={name}>
-              {isMobileView && !parent ? courseCode + " · " : ""}
+              {isMobileView && !parent && folderId ? courseCode + " · " : ""}
               {name}
             </p>
             {currentFolder && (
@@ -252,36 +254,46 @@ const FolderInfo = ({
 
         {!isMobileView && (
           <div className="main-actions">
-            <button
-              className="btn download"
-              onClick={() => downloadAndSaveFolder(folderId, name)}
-              title="Download entire folder as ZIP"
-              disabled={isDownloading}
-            >
-              <span className="icon download-icon"></span>
-              <span className="text" aria-live="polite">
-                {isDownloading ? "Preparing…" : "Download"}
-              </span>
+            <button type="button" className="btn" onClick={onShare}>
+              <span className="icon share-icon" />
+              Share
             </button>
+            {folderId && (
+              <>
+                <button
+                  className="btn download"
+                  onClick={() => downloadAndSaveFolder(folderId, name)}
+                  title="Download entire folder as ZIP"
+                  disabled={isDownloading}
+                >
+                  <span className="icon download-icon"></span>
+                  <span className="text" aria-live="polite">
+                    {isDownloading ? "Preparing…" : "Download"}
+                  </span>
+                </button>
 
-            {!isReadOnlyCourse && canDownload && (
-              <button className="btn primary" onClick={contributionHandler}>
-                <span className="icon plus-icon"></span>
-                <span className="text">{isBR ? "Add File" : "Contribute"}</span>
-              </button>
-            )}
+                {!isReadOnlyCourse && canDownload && (
+                  <button className="btn primary" onClick={contributionHandler}>
+                    <span className="icon plus-icon"></span>
+                    <span className="text">
+                      {isBR ? "Add File" : "Contribute"}
+                    </span>
+                  </button>
+                )}
 
-            {!isReadOnlyCourse && isBR && !canDownload && (
-              <button
-                className="btn primary"
-                onClick={handleCreateFolder}
-                disabled={isAdding}
-              >
-                <span className="icon plus-icon"></span>
-                <span className="text">
-                  {isAdding ? "Creating..." : "Add Folder"}
-                </span>
-              </button>
+                {!isReadOnlyCourse && isBR && !canDownload && (
+                  <button
+                    className="btn primary"
+                    onClick={handleCreateFolder}
+                    disabled={isAdding}
+                  >
+                    <span className="icon plus-icon"></span>
+                    <span className="text">
+                      {isAdding ? "Creating..." : "Add Folder"}
+                    </span>
+                  </button>
+                )}
+              </>
             )}
           </div>
         )}

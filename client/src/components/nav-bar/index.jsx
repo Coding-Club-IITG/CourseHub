@@ -10,7 +10,7 @@ import "./styles.scss";
 import "./course-hub-logo.scss";
 import "./components/nav-link/styles.scss";
 
-export default function NavBar({ browse = false }) {
+export default function NavBar({ browse = false, onShare }) {
   const dispatch = useDispatch();
   const [open, setOpen] = useState(false);
   const menu = useRef(null);
@@ -90,6 +90,19 @@ export default function NavBar({ browse = false }) {
             </span>
           </button>
           <div className="mobile-menu" hidden={!open} id={id}>
+            {open && onShare && (
+              <button
+                className="nav-link"
+                type="button"
+                onClick={() => {
+                  close();
+                  toggle.current.focus();
+                  onShare();
+                }}
+              >
+                Share
+              </button>
+            )}
             {open && links}
           </div>
         </div>

@@ -2,6 +2,8 @@
   min-height: 80px;
   display: flex;
   justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--ch-space-3);
   align-content: center;
   width: 100%;
   background-color: #fecf6f;
@@ -12,7 +14,8 @@
     display: flex;
     flex-direction: column;
     justify-content: space-between;
-    flex: 1; // Allow info section to take available space
+    flex: 1 1 15rem;
+    overflow-wrap: anywhere;
 
     .path {
       font-size: 0.85rem;
@@ -111,99 +114,50 @@
   .main-actions {
     display: flex;
     align-items: center;
-    gap: 8px;
-
+    flex-wrap: wrap;
+    gap: var(--ch-space-2);
     .btn {
-      font-weight: 700;
-      display: flex;
-      flex-direction: column;
+      display: inline-flex;
       align-items: center;
       justify-content: center;
-      padding: 8px 12px;
-      font-size: 0.68rem;
-      color: #fff;
-      background-color: #000;
-      border: none;
+      gap: var(--ch-space-2);
+      padding: 0 var(--ch-space-3);
+      min-height: var(--ch-touch);
+      font: var(--ch-label);
+      color: var(--ch-paper);
+      background: var(--ch-black);
+      border: 0;
+      border-radius: var(--ch-radius-control);
       cursor: pointer;
-      transition:
-        transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1),
-        box-shadow 0.2s ease,
-        background-color 0.2s ease;
-      min-width: 80px;
-
-      .icon {
-        width: 20px;
-        height: 20px;
-        margin-bottom: 4px;
-        transition: transform 0.2s ease;
-
-        &.download-icon {
-          background: url(./assets/download.svg);
-          background-repeat: no-repeat;
-          background-position: center;
-          background-size: contain;
-        }
-
-        &.plus-icon {
-          background: url(./assets/plus.svg);
-          background-repeat: no-repeat;
-          background-position: center;
-          background-size: contain;
-        }
-      }
-
-      .text {
-        line-height: 1.2;
-        text-align: center;
-      }
-
+      transition: background var(--ch-fast) var(--ch-ease);
       &:hover {
-        transform: translateY(-2px);
-        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
-
-        .icon {
-          transform: scale(1.1);
-        }
+        background: #222;
       }
-
       &:active {
-        transform: translateY(0px) scale(0.96);
-        box-shadow: 0 2px 4px rgba(0, 0, 0, 0.15);
+        background: var(--ch-ink);
       }
-
       &:disabled {
-        opacity: 0.6;
-        cursor: not-allowed;
-        transform: none !important;
-        box-shadow: none !important;
-
-        &:hover {
-          transform: none !important;
-          box-shadow: none !important;
-          .icon {
-            transform: none;
-          }
-        }
+        cursor: wait;
+        opacity: 0.65;
       }
-      &.download {
-        background-color: #000; // Black for download
-
-        &:hover {
-          background-color: #222;
-        }
+      .icon {
+        width: 18px;
+        height: 18px;
+        background: center/contain no-repeat;
       }
-
-      &.primary {
-        background-color: #000;
-
-        &:hover {
-          background-color: #222;
-        }
+      .share-icon {
+        background-image: url(./assets/share.svg);
+        filter: brightness(0) invert(1);
+      }
+      .download-icon {
+        background-image: url(./assets/download.svg);
+      }
+      .plus-icon {
+        background-image: url(./assets/plus.svg);
       }
     }
   }
 }
-
 @keyframes folderNameSlideIn {
   0% {
     opacity: 0;

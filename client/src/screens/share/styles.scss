@@ -1,50 +1,37 @@
-.share-heading {
-  width: 100%;
-  text-align: left;
-  font-weight: 700;
-  font-size: 2rem;
-}
-
-.encloser {
-  width: 100%;
-
-  display: flex;
-  flex-direction: row;
-  border: 1px solid black;
-  padding: 0.5rem;
-
-  .shareinput {
+.share-dialog {
+  .close-share {
+    float: right;
+    margin: -10px -10px 0 8px;
+    width: var(--ch-touch);
+    height: var(--ch-touch);
+    border: none;
+    background: none;
+    font-size: 1.6rem;
+    cursor: pointer;
+  }
+  .ch-action,
+  .whole-course {
+    display: flex;
+    align-items: center;
+    gap: var(--ch-space-2);
+    min-height: var(--ch-touch);
+    cursor: pointer;
+  }
+  .whole-course input {
+    width: 18px;
+    min-height: 18px;
+    accent-color: var(--ch-black);
+  }
+  .ch-action {
     width: 100%;
-    text-overflow: ellipsis;
-    border: none;
-    font-weight: 400;
-    font-size: 1rem;
+    margin-top: var(--ch-space-3);
+    justify-content: center;
   }
-
-  .shareinput:focus {
-    border: none;
-    outline: none;
+  .share-art {
+    display: block;
+    width: 100%;
+    max-height: 8rem;
+    object-fit: contain;
+    margin-top: var(--ch-space-5);
   }
-
-  .clip {
-    background: url("./assets/clipboard.svg");
-    background-repeat: no-repeat;
-    background-size: contain;
-    background-position: center;
-    width: 6%;
-    margin-left: 1rem;
-
-    &:hover {
-      scale: 1.2;
-    }
-  }
-}
-
-.bottom-banner {
-  margin-top: 20px;
-  height: 12rem;
-  background: url(./assets/share-banner.svg);
-  background-repeat: no-repeat;
-  background-position: center;
-  background-size: contain;
 }

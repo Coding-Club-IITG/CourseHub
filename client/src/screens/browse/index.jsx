@@ -86,6 +86,8 @@ const BrowseScreen = () => {
     currCourseCode?.toUpperCase() === code.toUpperCase();
   const currCourse = ready ? storedCourse : null;
   const folderData = ready ? storedFolder : null;
+  const [shareOpen, setShareOpen] = useState(false);
+  const openShare = () => setShareOpen(true);
   const [showUpload, setShowUpload] = useState(false);
   const dispatch = useDispatch();
 
@@ -332,8 +334,9 @@ const BrowseScreen = () => {
   const panel = (
     <>
       {" "}
-      {folderData && (
+      {ready && (
         <FolderInfo
+          onShare={openShare}
           isMobileView={isMobile}
           isBR={user.user.isBR}
           path={folderData?.path ? folderData.path : ""}
@@ -343,7 +346,7 @@ const BrowseScreen = () => {
           folderId={folderData?._id}
           courseCode={
             currCourseCode ||
-            (folderData?.courses ? folderData.courses[0] : folderData.course)
+            (folderData?.courses ? folderData.courses[0] : folderData?.course)
           }
         />
       )}
@@ -380,7 +383,7 @@ const BrowseScreen = () => {
   return (
     <Container color={"light"} type={"fluid"}>
       <div className="navbar-browse-screen">
-        <NavBar browse />
+        <NavBar browse onShare={ready ? openShare : undefined} />
       </div>
       <div className="controller">
         {isMobile ? (
@@ -500,9 +503,13 @@ const BrowseScreen = () => {
         )}
       </div>
 
-      {currCourseCode && folderData?._id && (
+      {ready && shareOpen && (
         <Share
-          link={`${window.location.origin}/browse/${currCourseCode}/${folderData._id}`}
+          key={folderData?._id || currCourseCode}
+          courseCode={currCourseCode}
+          folder={folderData}
+          years={allYears}
+          onClose={() => setShareOpen(false)}
         />
       )}
       {showUpload && <Contributions onClose={() => setShowUpload(false)} />}
