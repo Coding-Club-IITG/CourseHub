@@ -1,6 +1,23 @@
 :root {
   --ch-black: #000;
-  --ch-paper: #fff;
+  --ch-inverse: #fff;
+  --ch-paper: var(--ch-inverse);
+  --ch-page: var(--ch-inverse);
+  --ch-surface: var(--ch-inverse);
+  --ch-raised: var(--ch-surface);
+  --ch-subtle: var(--ch-canvas);
+  --ch-selected: var(--ch-gold);
+  --ch-on-selected: var(--ch-black);
+  --ch-selection-edge: none;
+  --ch-on-gold-muted: #624106;
+  --ch-link: var(--ch-black);
+  --ch-danger-solid: var(--ch-danger);
+  --ch-success-solid: var(--ch-success);
+  --ch-primary: var(--ch-black);
+  --ch-on-primary: var(--ch-inverse);
+  --ch-primary-hover: #262626;
+  --ch-primary-pressed: var(--ch-primary-hover);
+  --ch-icon-filter: none;
   --ch-ink: #151515;
   --ch-muted: #555961;
   --ch-canvas: #f5f6f8;
@@ -50,4 +67,50 @@
   --ch-layer-overlay: 40;
   --ch-layer-dialog: 41;
   --ch-layer-notice: 60;
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --ch-page: var(--ch-canvas);
+  --ch-canvas: #191b20;
+  --ch-surface: #24272e;
+  --ch-raised: #30343d;
+  --ch-subtle: var(--ch-raised);
+  --ch-selected: #463922;
+  --ch-on-selected: var(--ch-gold);
+  --ch-selection-edge: inset 3px 0 var(--ch-gold);
+  --ch-ink: #f1f2f5;
+  --ch-muted: #bbc1ce;
+  --ch-link: #aecbff;
+  --ch-rule: #424853;
+  --ch-border: #9099ab;
+  --ch-disabled: #393e48;
+  --ch-focus: var(--ch-gold);
+  --ch-primary: var(--ch-gold);
+  --ch-on-primary: var(--ch-black);
+  --ch-primary-hover: var(--ch-gold-hover);
+  --ch-primary-pressed: var(--ch-gold-pressed);
+  --ch-success: #8ae1bb;
+  --ch-success-bg: #163e34;
+  --ch-success-solid: #186346;
+  --ch-warning: #ffda8a;
+  --ch-warning-bg: #4b381c;
+  --ch-danger: #ffaea9;
+  --ch-danger-bg: #502728;
+  --ch-danger-solid: #b62f32;
+  --ch-info: var(--ch-link);
+  --ch-info-bg: #223c60;
+  --ch-icon-filter: invert(1);
+  --ch-shadow-menu: 0 4px 12px rgb(0 0 0 / 36%);
+  --ch-shadow-dialog: 0 16px 40px rgb(0 0 0 / 48%);
+  --ch-scrim: rgb(0 0 0 / 68%);
+
+  background-color: var(--ch-page);
+  color: var(--ch-ink);
+  accent-color: var(--ch-gold);
+  scrollbar-color: var(--ch-border) var(--ch-canvas);
 }

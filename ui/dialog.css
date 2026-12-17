@@ -11,7 +11,7 @@ body:has(.ch-dialog[open]) {
   max-height: calc(100vh - 2rem);
   max-height: calc(100dvh - 2rem);
   overscroll-behavior: contain;
-  background: var(--ch-paper);
+  background: var(--ch-raised);
   color: var(--ch-ink);
   border-radius: var(--ch-radius-panel);
   box-shadow: var(--ch-shadow-dialog);
@@ -21,4 +21,10 @@ body:has(.ch-dialog[open]) {
   &::backdrop {
     background: var(--ch-scrim);
   }
+}
+
+:root[data-theme="dark"] .ch-dialog {
+  box-shadow:
+    0 0 0 1px var(--ch-rule),
+    var(--ch-shadow-dialog);
 }
