@@ -1,14 +1,13 @@
 .heading {
-  font-family: "Regular";
   font-size: 2.5rem;
   font-weight: normal;
   margin: 0;
 
   &.bold {
-    font-family: "Bold";
+    font-weight: 700;
   }
   &.thin {
-    font-family: "Light";
+    font-weight: 100;
   }
   &.light {
     color: #fff;

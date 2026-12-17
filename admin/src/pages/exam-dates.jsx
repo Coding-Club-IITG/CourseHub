@@ -1,120 +1,166 @@
 import { useState, useEffect } from "react";
-import { toast } from "react-toastify";
+import { toast } from "../feedback";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { fetchExamDates, saveExamDates } from "@/apis/event";
 
-const emptyDates = { midSem: "", endSem: "" };
+import { ListError } from "@/components/ui/list-error";
 
-const DateGroup = ({ title, dates, onChange, disabled }) => (
-  <div className="bg-white/80 backdrop-blur-sm rounded-2xl shadow-lg border border-gray-200/60 p-6 space-y-4">
-    <h2 className="text-lg font-semibold text-gray-900">{title}</h2>
-    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-      <label className="space-y-1.5 text-sm font-medium text-gray-700">
-        <span>Mid-Sem</span>
-        <Input
-          type="date"
-          value={dates.midSem}
-          onChange={(e) => onChange({ ...dates, midSem: e.target.value })}
-          disabled={disabled}
-        />
-      </label>
-      <label className="space-y-1.5 text-sm font-medium text-gray-700">
-        <span>End-Sem</span>
-        <Input
-          type="date"
-          value={dates.endSem}
-          onChange={(e) => onChange({ ...dates, endSem: e.target.value })}
-          disabled={disabled}
-        />
-      </label>
-    </div>
-  </div>
-);
+import { PageHeading, FormFooter } from "@/components/ui/page";
+import { Alert } from "@/components/ui/alert";
+
+const groups = {
+  firstYearDates: "First year",
+  otherDates: "Second year and above",
+};
+const fields = { midSem: "Mid-semester", endSem: "End-semester" };
+const dateLabel = new Intl.DateTimeFormat("en-GB", {
+  dateStyle: "medium",
+  timeZone: "Asia/Kolkata",
+});
+
+function validate({ midSem, endSem }) {
+  if (!midSem || !endSem) return "Choose both exam dates.";
+  if (endSem < midSem)
+    return `End-semester must be on or after ${dateLabel.format(new Date(midSem))}.`;
+  return "";
+}
 
 export default function ExamDates() {
-  const [firstYearDates, setFirstYearDates] = useState(emptyDates);
-  const [otherDates, setOtherDates] = useState(emptyDates);
-  const [loading, setLoading] = useState(true);
+  const [dates, setDates] = useState(null);
+  const [attempt, retry] = useState(0);
+  const [failed, setFailed] = useState(false);
   const [saving, setSaving] = useState(false);
-
+  const [submitted, setSubmitted] = useState(false);
+  const [saveError, setSaveError] = useState(false);
   useEffect(() => {
-    const loadDates = async () => {
-      try {
-        const data = await fetchExamDates();
-        setFirstYearDates(data.firstYearDates);
-        setOtherDates(data.otherDates);
-      } catch (err) {
-        toast.error(err.message || "Failed to load exam dates");
-      } finally {
-        setLoading(false);
-      }
+    let active = true;
+    fetchExamDates()
+      .then((data) => {
+        if (!data.firstYearDates || !data.otherDates) throw Error();
+        if (active) setDates(data);
+      })
+      .catch(() => {
+        if (active) setFailed(true);
+      });
+    return () => {
+      active = false;
     };
-    loadDates();
-  }, []);
-
-  const handleSave = async () => {
-    const groups = [
-      ["1st Year", firstYearDates],
-      ["2nd+ Year", otherDates],
-    ];
-    for (const [label, { midSem, endSem }] of groups) {
-      if (!midSem || !endSem) {
-        toast.error(`Select both dates for ${label}`);
-        return;
-      }
-      if (endSem < midSem) {
-        toast.error(`${label}: End-Sem cannot be before Mid-Sem`);
-        return;
-      }
+  }, [attempt]);
+  const save = async (event) => {
+    event.preventDefault();
+    if (saving || !dates) return;
+    setSubmitted(true);
+    const invalidGroup = Object.keys(groups).find((key) =>
+      validate(dates[key]),
+    );
+    if (invalidGroup) {
+      const field = dates[invalidGroup].midSem ? "endSem" : "midSem";
+      event.currentTarget.elements
+        .namedItem(invalidGroup + "-" + field)
+        .focus();
+      return;
     }
+    setSaveError(false);
+    setSaving(true);
     try {
-      setSaving(true);
-      const data = await saveExamDates(firstYearDates, otherDates);
-      setFirstYearDates(data.firstYearDates);
-      setOtherDates(data.otherDates);
+      const result = await saveExamDates(
+        dates.firstYearDates,
+        dates.otherDates,
+      );
+      setDates(result);
+      setSubmitted(false);
       toast.success("Exam dates saved");
-    } catch (err) {
-      toast.error(err.message || "Failed to save exam dates");
+    } catch {
+      setSaveError(true);
     } finally {
       setSaving(false);
     }
   };
-
   return (
-    <div className="p-6 space-y-6">
-      <div className="bg-white/80 backdrop-blur-sm rounded-2xl shadow-lg border border-gray-200/60 p-6 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold text-gray-900">Exam Dates</h1>
-          <p className="text-gray-600 mt-1">
-            Mid-Sem and End-Sem dates shown to students (IST)
-          </p>
-        </div>
-        <Button onClick={handleSave} disabled={loading || saving}>
-          {saving ? "Saving..." : "Save"}
-        </Button>
+    <div className="admin-page">
+      <div className="max-w-[820px]">
+        <PageHeading
+          title="Exam dates"
+          description="Set the dates used for student countdowns. All dates use India Standard Time (IST)."
+        />
+        {failed ? (
+          <ListError
+            title="Couldn’t load exam dates"
+            onRetry={() => {
+              setFailed(false);
+              retry((v) => v + 1);
+            }}
+          />
+        ) : !dates ? (
+          <p role="status">Loading exam dates…</p>
+        ) : (
+          <form noValidate onSubmit={save} className="rounded-xl border">
+            {Object.entries(groups).map(([key, title]) => {
+              const error = submitted && validate(dates[key]);
+              const errorId = key + "-error";
+              return (
+                <fieldset
+                  key={key}
+                  className="px-4 py-5 sm:p-6 min-w-0 [&+fieldset]:border-t"
+                >
+                  <legend className="float-left w-full text-xl font-bold mb-4">
+                    {title}
+                  </legend>
+                  <div className="clear-both grid sm:grid-cols-2 gap-4">
+                    {Object.entries(fields).map(([field, label]) => {
+                      const value = dates[key][field] || "";
+                      const invalid =
+                        !!error &&
+                        (!value || (field === "endSem" && !!dates[key].midSem));
+                      return (
+                        <label key={field} className="font-bold min-w-0">
+                          {label}
+                          <Input
+                            required
+                            type="date"
+                            name={key + "-" + field}
+                            className="mt-2"
+                            value={value}
+                            disabled={saving}
+                            aria-invalid={invalid}
+                            aria-describedby={invalid ? errorId : undefined}
+                            onChange={(e) => {
+                              setSaveError(false);
+                              setDates({
+                                ...dates,
+                                [key]: {
+                                  ...dates[key],
+                                  [field]: e.target.value,
+                                },
+                              });
+                            }}
+                          />
+                        </label>
+                      );
+                    })}
+                  </div>
+                  {error && (
+                    <Alert id={errorId} variant="destructive" className="mt-4">
+                      {error}
+                    </Alert>
+                  )}
+                </fieldset>
+              );
+            })}
+            {saveError && (
+              <p role="alert" className="mx-4 mb-4 text-danger">
+                Couldn’t save exam dates. Try again.
+              </p>
+            )}
+            <FormFooter note="Both groups are saved together.">
+              <Button disabled={saving} type="submit">
+                {saving ? "Saving…" : "Save dates"}
+              </Button>
+            </FormFooter>
+          </form>
+        )}
       </div>
-
-      {loading ? (
-        <div className="bg-white/80 backdrop-blur-sm rounded-2xl shadow-lg border border-gray-200/60 p-6">
-          <p>Loading...</p>
-        </div>
-      ) : (
-        <>
-          <DateGroup
-            title="1st Year"
-            dates={firstYearDates}
-            onChange={setFirstYearDates}
-            disabled={saving}
-          />
-          <DateGroup
-            title="2nd+ Year"
-            dates={otherDates}
-            onChange={setOtherDates}
-            disabled={saving}
-          />
-        </>
-      )}
     </div>
   );
 }

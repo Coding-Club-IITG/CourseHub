@@ -1,9 +1,10 @@
+import { takeDestination } from "./router-utils/destination";
 import { useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { getUser } from "./api/user";
 import { fetchUserCoursesData } from "./api/course";
-import { toast } from "react-toastify";
-import "./loading.css";
+import { toast } from "./feedback";
+import Loader from "./components/loader";
 import { LoginUser } from "./actions/user-actions";
 import { useDispatch } from "react-redux";
 
@@ -20,12 +21,12 @@ const LoadingPage = () => {
       } catch (err) {
         console.error("Failed to fetch user:", err);
         toast.error("Session expired. Please log in again.");
-        return navigate("/");
+        return navigate("/", { replace: true });
       }
 
       if (!user || !user.rollNumber) {
         toast.error("Invalid user data. Please log in again.");
-        return navigate("/");
+        return navigate("/", { replace: true });
       }
 
       try {
@@ -39,19 +40,23 @@ const LoadingPage = () => {
       }
 
       dispatch(LoginUser(user));
-      navigate("/dashboard");
+      navigate(takeDestination() || "/dashboard", { replace: true });
     }
 
     loadData();
   }, [dispatch, navigate]);
 
   return (
-    <div className="loading-page">
-      <div className="loader"></div>
-      <div className="loading-text">
-        <h2>Fetching your courses</h2>
-        <h2>This may take up to a minute</h2>
-      </div>
+    <div className="loading-page session-loading" role="status">
+      <Loader
+        text={
+          <>
+            Fetching your courses
+            <br />
+            This may take up to a minute
+          </>
+        }
+      />
     </div>
   );
 };

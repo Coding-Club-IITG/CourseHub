@@ -1,63 +1,55 @@
+import { canViewFile } from "../../../../utils/folder-utils";
+import { isReadOnly } from "../../../../utils/user-courses";
+import { FileStatus } from "../../../../components/ui/file-status";
 import "./styles.scss";
-import { useState } from "react";
-import {
-  formatFileName,
-  formatFileSize,
-  formatFileType,
-} from "../../../../utils/format-file";
-import { toast } from "react-toastify";
+import { useState, useId, useRef } from "react";
+import { fileDetails, formatFileSize } from "../../../../utils/format-file";
+import { toast } from "../../../../feedback";
 import { useDispatch, useSelector } from "react-redux";
-import capitalise from "../../../../utils/capitalise.js";
+import downloadIcon from "./assets/download.svg";
 import API_BASE_URL from "../../../../api/server";
 import {
   getThumbnail,
   getFileDownloadLink,
-  verifyFile,
-  unverifyFile,
   renameFile,
 } from "../../../../api/file";
 import {
-  ChangeFolder,
   RemoveFileFromFolder,
   UpdateFileVerificationStatus,
 } from "../../../../actions/file-browser-actions.js";
-import ConfirmDialog from "./components/confirm-dialog.jsx";
-import FileRename from "./components/file-rename.jsx";
-import { fetchFolder } from "../../../../api/folder.js";
+import { FileReviewDialog } from "../../../../components/ui/file-review-dialog";
+import { ItemName, ItemButton, DeleteItem } from "../item-name";
 
-const FileDisplay = ({ file, isMobileView = false, index = 0 }) => {
-  const user = useSelector((state) => state.user?.user);
-  const fileSize = formatFileSize(file.size);
-  const fileType = formatFileType(file.name);
-  const [showDialog, setShowDialog] = useState(false);
-  const [dialogType, setDialogType] = useState("verify");
-  const [onConfirmAction, setOnConfirmAction] = useState(() => () => {});
-  const [isProcessing, setIsProcessing] = useState(false);
-
-  let name = file.name;
-  let _dispName = formatFileName(name);
-  let contributor = file.name;
-  let untruncatedDispName = name;
-  try {
-    const lastTildeIndex = name.lastIndexOf("~");
-    if (lastTildeIndex !== -1) {
-      untruncatedDispName = name.slice(0, lastTildeIndex);
-      _dispName = formatFileName(untruncatedDispName);
-      let contributorPart = name.slice(lastTildeIndex + 1);
-      const dotIdx = contributorPart.indexOf(".");
-      contributor =
-        dotIdx !== -1 ? contributorPart.slice(0, dotIdx) : contributorPart;
-    } else {
-      const dotIdx = name.lastIndexOf(".");
-      untruncatedDispName = dotIdx !== -1 ? name.slice(0, dotIdx) : name;
-      _dispName = formatFileName(untruncatedDispName);
-      contributor = "Anonymous";
+function Thumbnail({ url, fileId, type }) {
+  const [replacement, setReplacement] = useState();
+  const src = replacement === undefined ? url : replacement;
+  const recover = async () => {
+    if (replacement !== undefined || !fileId) {
+      setReplacement(null);
+      return;
     }
-  } catch {
-    _dispName = formatFileName(file.name);
-    untruncatedDispName = file.name;
-    contributor = "Anonymous";
-  }
+    try {
+      const next = await getThumbnail(fileId);
+      setReplacement(typeof next === "string" && next !== url ? next : null);
+    } catch {
+      setReplacement(null);
+    }
+  };
+  return (
+    <div className="img-preview">
+      {src ? (
+        <img loading="lazy" alt="" src={src} onError={recover} />
+      ) : (
+        type || "File"
+      )}
+    </div>
+  );
+}
+const FileDisplay = ({ file, isMobileView = false }) => {
+  const user = useSelector((state) => state.user.user);
+  const [review, setReview] = useState(null);
+  const { stem, extension, contributor } = fileDetails(file.name);
+  const type = extension.slice(1).toUpperCase();
   const isLoggedIn = useSelector((state) => state.user?.loggedIn);
   const currCourseCode = useSelector(
     (state) => state.fileBrowser?.currentCourseCode,
@@ -65,89 +57,40 @@ const FileDisplay = ({ file, isMobileView = false, index = 0 }) => {
   const currFolderId = useSelector(
     (state) => state.fileBrowser?.currentFolder?._id,
   );
-  const isReadOnlyCourse =
-    user?.readOnly?.some(
-      (c) => c.code.toLowerCase() === currCourseCode?.toLowerCase(),
-    ) &&
-    !user?.courses?.some(
-      (c) => c.code.toLowerCase() === currCourseCode?.toLowerCase(),
-    ) &&
-    !user?.previousCourses?.some((sem) =>
-      sem.courses.some(
-        (c) => c.code.toLowerCase() === currCourseCode?.toLowerCase(),
-      ),
-    );
+  const isReadOnlyCourse = isReadOnly(user, currCourseCode);
 
-  const currentFolder = useSelector(
-    (state) => state.fileBrowser?.currentFolder,
-  );
-  const [isEditing, setIsEditing] = useState(false);
+  const canManage = !isMobileView && user?.isBR && !isReadOnlyCourse;
+  const pending = user?.isBR && !file.isVerified;
+  const detailsId = useId();
+  const download = useRef(null);
   const dispatch = useDispatch();
 
-  if (!file.isVerified && !user?.isBR) {
+  if (!canViewFile(file, user?.isBR)) {
     return null;
   }
   const preview_url = file.webUrl;
   const thumbnailUrl =
     typeof file.thumbnail === "string" ? file.thumbnail : file.thumbnail?.url;
 
-  const handleRename = async (newName) => {
-    const trimmed = newName?.trim();
-    if (!trimmed || trimmed === untruncatedDispName) return;
-
-    // Validation for illegal OneDrive characters: \ / : * ? " < > |
-    const illegalChars = /[\\/:*?"<>|]/;
-    if (illegalChars.test(trimmed)) {
-      toast.error(
-        'Filename cannot contain any of the following characters: \\ / : * ? " < > |',
-      );
-      return;
-    }
-
-    if (trimmed.length > 200) {
-      toast.error("Filename is too long (maximum 200 characters).");
-      return;
-    }
-
-    try {
-      const responseData = await renameFile(file._id, trimmed);
-      toast.success("File renamed successfully!");
-      dispatch(
-        ChangeFolder({
-          ...currentFolder,
-          children: (currentFolder?.children || []).map((child) =>
-            child._id === file._id
-              ? { ...child, name: responseData.file.name }
-              : child,
-          ),
-        }),
-      );
-    } catch (err) {
-      console.error("Error renaming file:", err);
-      toast.error(err.response?.data?.message || "Failed to rename file");
-    }
-  };
-
+  const handleRename = async (name) =>
+    (await renameFile(file._id, name)).file.name;
   const handleDownload = async () => {
     if (!isLoggedIn) {
       toast.error("Please login to download.");
       return;
     }
 
-    const downloadLink = await getFileDownloadLink(file.webUrl);
-
-    if (!downloadLink) {
-      toast.error("Failed to generate download link.");
-      return;
+    try {
+      const link = await getFileDownloadLink(file.webUrl);
+      const a = document.createElement("a");
+      a.href = link;
+      a.download = file.name;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+    } catch {
+      toast.error("Couldn’t start the download. Try again.");
     }
-
-    const a = document.createElement("a");
-    a.href = downloadLink;
-    a.download = file.name;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    toast.success("Downloading file...");
   };
 
   const handlePreview = async () => {
@@ -167,141 +110,83 @@ const FileDisplay = ({ file, isMobileView = false, index = 0 }) => {
     }
   };
 
-  const handleVerify = async () => {
-    setDialogType("verify");
-    setOnConfirmAction(() => async () => {
-      if (isProcessing) return;
-
-      try {
-        setIsProcessing(true);
-        await verifyFile(file._id);
-        toast.success("File verified!");
-        dispatch(UpdateFileVerificationStatus(file._id, true));
-      } catch (err) {
-        console.error("Error verifying:", err);
-        toast.error("Failed to verify file.");
-      } finally {
-        setIsProcessing(false);
-        setShowDialog(false);
-      }
-    });
-    setShowDialog(true);
-  };
-
-  const handleUnverify = () => {
-    setDialogType("delete");
-    setOnConfirmAction(() => async () => {
-      if (isProcessing) return;
-
-      try {
-        setIsProcessing(true);
-        await unverifyFile(file._id, file.fileId, currFolderId);
-        toast.success("File deleted!");
-        dispatch(RemoveFileFromFolder(file._id));
-      } catch (err) {
-        console.error("Error deleting:", err);
-        toast.error("Failed to delete file.");
-      } finally {
-        setIsProcessing(false);
-        setShowDialog(false);
-      }
-    });
-    setShowDialog(true);
-  };
-
   return (
-    <div
-      className={`file-display ${
-        user?.isBR ? (file.isVerified ? "verified" : "unverified") : ""
-      }`}
-      style={{ animationDelay: `${Math.min(index * 30, 150)}ms` }}
-    >
-      <img
-        src={thumbnailUrl}
-        style={{ display: "none" }}
-        onError={() => {
-          async function thumbnailrefresh() {
-            await getThumbnail(file.fileId);
-            const updatedFolder = await fetchFolder(
-              currFolderId,
-              currCourseCode,
-            );
-            dispatch(ChangeFolder(updatedFolder));
-          }
-          thumbnailrefresh();
-        }}
-      />
-      <div
-        className="img-preview"
-        style={{
-          background: `url(${thumbnailUrl}) center/cover no-repeat`,
-        }}
-      >
-        <div className="top">
-          {!isMobileView && user?.isBR && !isReadOnlyCourse && (
-            <>
-              {!file.isVerified ? (
-                <span
-                  className="verify"
-                  onClick={handleVerify}
-                  title="Verify"
-                ></span>
-              ) : (
-                <></>
-              )}
-              <span
-                className="unverify"
-                onClick={handleUnverify}
-                title="Delete"
-              ></span>
-            </>
+    <div className="file-display">
+      <div className="file-preview">
+        <Thumbnail
+          key={thumbnailUrl}
+          url={thumbnailUrl}
+          fileId={file.fileId}
+          type={type}
+        />
+        <div className="file-tools">
+          {canManage && (
+            <DeleteItem name={stem} onClick={() => setReview("delete")} />
           )}
-
-          <span className="download" onClick={handleDownload}></span>
+          <ItemButton
+            ref={download}
+            className="download"
+            label={`Download ${stem}`}
+            title="Download"
+            onClick={handleDownload}
+          >
+            <img src={downloadIcon} alt="" width="18" height="18" />
+          </ItemButton>
+          {canManage && pending && (
+            <ItemButton
+              className="verify"
+              label={`Verify ${stem}`}
+              title="Verify"
+              onClick={() => setReview("verify")}
+            >
+              <span aria-hidden="true" />
+            </ItemButton>
+          )}
+          {pending && <FileStatus pill />}
         </div>
-        <div className="view" onClick={handlePreview} title={file.name}>
-          View
-        </div>
+        <button
+          type="button"
+          className="view"
+          onClick={handlePreview}
+          aria-label={`View ${stem}`}
+          aria-describedby={detailsId}
+        >
+          <span>View</span>
+        </button>
       </div>
-      <div className="content">
-        {isEditing ? (
-          <FileRename
-            initialName={untruncatedDispName}
-            onCancel={() => setIsEditing(false)}
-            onSave={(newName) => {
-              handleRename(newName);
-              setIsEditing(false);
-            }}
-          />
-        ) : (
-          <p className="title" title={file.name}>
-            {file?.name ? _dispName : "Quiz 1 Answer Key"}
-            {!isMobileView && user?.isBR && !isReadOnlyCourse && (
-              <span
-                className="rename-tick"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  setIsEditing(true);
-                }}
-                title="Rename"
-              ></span>
-            )}
-          </p>
-        )}
-        <div className="file-metadata">
-          <p className="info">
-            {fileType.toUpperCase()} {fileSize}
-          </p>
-          <p className="contributor">{capitalise(contributor)}</p>
-        </div>
+      <ItemName
+        kind="file"
+        id={file._id}
+        name={stem}
+        title={stem + extension}
+        onRename={canManage ? handleRename : undefined}
+      />
+      <div className="file-details" id={detailsId}>
+        <span className="info">
+          {type || "File"} · {formatFileSize(file.size)}
+        </span>
+        <span className="contributor">{contributor}</span>
       </div>
-      {!isMobileView && (
-        <ConfirmDialog
-          isOpen={showDialog}
-          type={dialogType}
-          onConfirm={onConfirmAction}
-          onCancel={() => setShowDialog(false)}
-          isLoading={isProcessing}
+      {review && canManage && (
+        <FileReviewDialog
+          action={review}
+          file={file}
+          folderId={currFolderId}
+          courseCode={currCourseCode}
+          onReviewed={() => {
+            dispatch(
+              review === "delete"
+                ? RemoveFileFromFolder(file._id)
+                : UpdateFileVerificationStatus(file._id, true),
+            );
+            setReview(null);
+            // The Verify button no longer exists when the dialog closes.
+            if (review === "verify")
+              requestAnimationFrame(() =>
+                download.current?.focus({ preventScroll: true }),
+              );
+          }}
+          onCancel={() => setReview(null)}
         />
       )}
     </div>

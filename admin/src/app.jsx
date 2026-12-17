@@ -1,104 +1,84 @@
-import { BrowserRouter as Router, Route, Routes } from "react-router-dom";
-import Sidebar from "./components/sidebar";
-import CoursesWithoutBR from "./pages/courses-without-br";
+import AccessPage from "./components/access-page";
+import { Button } from "./components/ui/button";
+import { BrowserRouter as Router, Link, Route, Routes } from "react-router-dom";
+import { Navigate } from "react-router-dom";
 import Students from "./pages/students";
 import Courses from "./pages/courses";
 import CourseLinking from "./pages/course-linking";
 import PrivateRoute from "./router-utils/private-routes";
 import Login from "./pages/login";
+import { useSyncExternalStore } from "react";
+import {
+  notificationProps,
+  isPhone,
+  subscribeToWidth,
+} from "../../ui/feedback";
 import { ToastContainer } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
+import "../../ui/feedback.css";
 import CourseDashboard from "./pages/course-dashboard";
 import ExamDates from "./pages/exam-dates";
 import PendingApprovals from "./pages/pending-contributions";
 
+const adminPages = [
+  ["/admin/", Students],
+  ["/admin/students", Students],
+  ["/admin/courses", Courses],
+  ["/admin/courses/:code", CourseDashboard],
+  ["/admin/course-linking", CourseLinking],
+  [
+    "/admin/courses-without-br",
+    () => <Navigate replace to="/admin/courses?br=missing" />,
+  ],
+  ["/admin/exam-dates", ExamDates],
+  ["/admin/pending-approvals", PendingApprovals],
+];
+
 function App() {
+  const mobile = useSyncExternalStore(subscribeToWidth, isPhone);
   return (
     <Router>
-      <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-50">
-        <div className="mx-auto flex">
-          <Sidebar />
-          <main className="flex-1 min-h-screen">
-            <Routes>
+      <div className="min-h-screen bg-(--ch-canvas)">
+        <div className="mx-auto">
+          <Routes>
+            {adminPages.map(([path, Page]) => (
               <Route
-                path="/admin/courses/:code"
+                key={path}
+                path={path}
                 element={
                   <PrivateRoute>
-                    <CourseDashboard />
+                    <Page />
                   </PrivateRoute>
                 }
               />
-              <Route path="/admin/login" element={<Login />} />
-              <Route
-                path="/admin/"
-                element={
-                  <PrivateRoute>
-                    <Students />
-                  </PrivateRoute>
-                }
-              />
-              <Route
-                path="/admin/students"
-                element={
-                  <PrivateRoute>
-                    <Students />
-                  </PrivateRoute>
-                }
-              />
-              <Route
-                path="/admin/courses"
-                element={
-                  <PrivateRoute>
-                    <Courses />
-                  </PrivateRoute>
-                }
-              />
-              <Route
-                path="/admin/course-linking"
-                element={
-                  <PrivateRoute>
-                    <CourseLinking />
-                  </PrivateRoute>
-                }
-              />
-              <Route
-                path="/admin/courses-without-br"
-                element={
-                  <PrivateRoute>
-                    <CoursesWithoutBR />
-                  </PrivateRoute>
-                }
-              />
-              <Route
-                path="/admin/exam-dates"
-                element={
-                  <PrivateRoute>
-                    <ExamDates />
-                  </PrivateRoute>
-                }
-              />
-              <Route
-                path="*"
-                element={
-                  <div className="p-10">
-                    <div className="bg-white/80 backdrop-blur-sm rounded-2xl shadow-lg border border-gray-200/60 p-10">
-                      Page Not Found
-                    </div>
+            ))}
+            <Route path="/admin/login" element={<Login />} />
+            <Route
+              path="*"
+              element={
+                <AccessPage>
+                  <div>
+                    <span className="text-sm text-muted-foreground">
+                      Error 404
+                    </span>
+                    <h1 className="text-3xl font-bold tracking-tight">
+                      Page not found
+                    </h1>
+                    <p className="mt-1 text-muted-foreground">
+                      Check the address or return to the student directory.
+                    </p>
                   </div>
-                }
-              />
-              <Route
-                path="/admin/pending-approvals"
-                element={
-                  <PrivateRoute>
-                    <PendingApprovals />
-                  </PrivateRoute>
-                }
-              />
-            </Routes>
-          </main>
+                  <Button asChild className="w-full">
+                    <Link to="/admin/" replace>
+                      Back to Students
+                    </Link>
+                  </Button>
+                </AccessPage>
+              }
+            />
+          </Routes>
         </div>
-        <ToastContainer position="bottom-right" autoClose={5000} />
+        <ToastContainer {...notificationProps(mobile)} />
       </div>
     </Router>
   );

@@ -1,61 +1,48 @@
-@font-face {
-  font-family: "Light";
-  src:
-    local("ProximaNovaThin"),
-    url("./fonts/proxima-nova-thin.otf") format("opentype");
-}
-@font-face {
-  font-family: "Regular";
-  src:
-    local("ProximaNovaRegular"),
-    url("./fonts/proxima-nova-regular.otf") format("opentype");
-}
-@font-face {
-  font-family: "Black";
-  src:
-    local("ProximaNovaBlack"),
-    url("./fonts/proxima-nova-black.otf") format("opentype");
-}
-@font-face {
-  font-family: "Bold";
-  src:
-    local("ProximaNovaBold"),
-    url("./fonts/proxima-nova-bold.otf") format("opentype");
-}
+@import "../../ui/tokens.css";
+
+@import "../../ui/fonts.css";
+@import "../../ui/controls.css";
 
 * {
   margin: 0;
   padding: 0;
   list-style: none;
   box-sizing: border-box;
-  font-family: "Regular";
 }
 
-.toast-container .Toastify__toast {
-  border-radius: 8px;
-  min-height: 50px;
-  font-family: "Regular", sans-serif;
+:where(nav, .front_banner, .controller .right) {
+  --ch-focus: var(--ch-gold);
 }
 
-.toast-container .Toastify__toast--loading {
-  background-color: #f3f4f6;
-  color: #374151;
-}
-
-@media screen and (max-width: 768px) {
-  .toast-container .Toastify__toast {
-    margin-bottom: 0.5rem;
-    font-size: 14px;
-  }
+/* Keep the desktop course toolbar available while a notice is visible. */
+.App:has(.main-actions) {
+  --ch-notice-top: calc(8vh + 80px + var(--ch-space-4));
 }
 
 @media (prefers-reduced-motion: reduce) {
-  *,
+  *:not(.Toastify__progress-bar),
   *::before,
   *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+}
+
+html:has(.dashboard, .landing, .session-loading) {
+  background-color: var(--ch-black);
+}
+.dashboard,
+.session-loading {
+  background-color: var(--ch-black);
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+.session-loading {
+  display: grid;
+  place-items: center;
+  .loader-text p {
+    color: var(--ch-paper);
   }
 }

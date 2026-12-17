@@ -1,159 +1,158 @@
-import { useParams } from "react-router-dom";
+import { ConfirmDialog } from "@/components/ui/modal";
+import { toast } from "../feedback";
+import { ListError } from "@/components/ui/list-error";
+import ContributionReviews from "@/components/contribution-reviews";
+import { Link, useParams } from "react-router-dom";
 import { useEffect, useState } from "react";
-import {
-  fetchCourseDashboardData,
-  deleteNode,
-  handleContribution,
-  getFileDownloadUrl,
-} from "@/apis/courses";
+import { fetchCourseDashboardData, deleteNode } from "@/apis/courses";
 import {
   FiFolder,
   FiFile,
   FiTrash2,
   FiChevronRight,
   FiChevronDown,
-  FiUsers,
-  FiCheckCircle,
-  FiInbox,
-  FiCheck,
-  FiX,
 } from "react-icons/fi";
+import { PageHeading, EmptyState } from "@/components/ui/page";
+import { Button } from "@/components/ui/button";
+import { visibleFilename } from "../../../ui/filename";
 
-function LoadStructure({ node, onDelete, depth = 0 }) {
-  const isFolder = node.childType === "Folder" || node.children;
-  const nodeType = isFolder ? "folder" : "file";
+function count(n, label) {
+  return `${n} ${label}${n === 1 ? "" : "s"}`;
+}
 
-  const [open, setOpen] = useState(true);
-  const hasChildren = isFolder && node.children && node.children.length > 0;
-
+function CourseTree({
+  nodes,
+  expanded,
+  toggle,
+  onDelete,
+  path,
+  branch = "",
+  depth = 0,
+}) {
   return (
-    <div>
-      <div
-        className="group flex items-center gap-2 rounded-lg px-2.5 py-1.5 hover:bg-slate-100"
-        style={{ paddingLeft: `${10 + depth * 22}px` }}
-      >
-        {isFolder ? (
-          <button
-            type="button"
-            onClick={() => setOpen((v) => !v)}
-            aria-label={open ? "Collapse folder" : "Expand folder"}
-            className="grid h-5 w-5 flex-shrink-0 place-items-center rounded text-slate-400 hover:bg-slate-200 hover:text-slate-700"
-          >
-            {hasChildren ? open ? <FiChevronDown /> : <FiChevronRight /> : null}
-          </button>
-        ) : (
-          <span className="w-5 flex-shrink-0" />
-        )}
-
-        <span
-          className={`grid flex-shrink-0 place-items-center text-base ${isFolder ? "text-blue-600" : "text-slate-500"}`}
-        >
-          {isFolder ? <FiFolder /> : <FiFile />}
-        </span>
-
-        <span className="min-w-0 flex-1 truncate text-sm text-slate-900">
-          {node.name}
-        </span>
-
-        <button
-          type="button"
-          title={`Delete ${node.name}`}
-          aria-label={`Delete ${node.name}`}
-          onClick={() => onDelete(nodeType, node._id, node.name)}
-          className="grid h-7 w-7 flex-shrink-0 place-items-center rounded-md text-red-600 opacity-0 hover:bg-red-50 group-hover:opacity-100"
-        >
-          <FiTrash2 />
-        </button>
-      </div>
-
-      {isFolder &&
-        open &&
-        node.children?.map((child) => (
-          <LoadStructure
-            key={child._id}
-            node={child}
-            onDelete={onDelete}
-            depth={depth + 1}
-          />
-        ))}
-    </div>
+    <ul>
+      {nodes.map((node) => {
+        const folder = Array.isArray(node.children);
+        const size = node.children?.length;
+        const label = folder ? node.name : visibleFilename(node.name);
+        const key = branch + node._id;
+        const fullPath = path + " / " + label;
+        const open = expanded.has(key);
+        const type = folder ? "folder" : "file";
+        return (
+          <li key={key}>
+            <div
+              className="flex items-center gap-2 border-t pr-2 sm:pr-4 py-1 hover:bg-muted"
+              style={{ paddingLeft: `min(16%, ${14 + depth * 16}px)` }}
+            >
+              {size > 0 ? (
+                <button
+                  type="button"
+                  aria-expanded={open}
+                  aria-label={(open ? "Collapse " : "Expand ") + label}
+                  onClick={() => toggle(key)}
+                  className="flex items-center gap-2 min-h-11 text-left grow min-w-0 cursor-pointer font-bold"
+                >
+                  {open ? (
+                    <FiChevronDown className="shrink-0" />
+                  ) : (
+                    <FiChevronRight className="shrink-0" />
+                  )}
+                  <FiFolder className="shrink-0" />
+                  <span>{label}</span>
+                </button>
+              ) : (
+                <span className="flex items-center gap-2 min-h-11 grow min-w-0 text-muted-foreground">
+                  {folder ? (
+                    <FiFolder className="shrink-0" />
+                  ) : (
+                    <FiFile className="shrink-0" />
+                  )}
+                  {label}
+                </span>
+              )}
+              {folder && (
+                <span className="text-muted-foreground text-sm shrink-0">
+                  {size
+                    ? count(size, node.childType === "File" ? "file" : "folder")
+                    : "Empty"}
+                </span>
+              )}
+              <Button
+                variant="ghost"
+                size="icon"
+                aria-label={`Delete ${label}`}
+                className="text-danger"
+                onClick={() => onDelete({ type, id: node._id, path: fullPath })}
+              >
+                <FiTrash2 />
+              </Button>
+            </div>
+            {!!size && open && (
+              <CourseTree
+                nodes={node.children}
+                expanded={expanded}
+                toggle={toggle}
+                onDelete={onDelete}
+                path={fullPath}
+                branch={key + "/"}
+                depth={depth + 1}
+              />
+            )}
+          </li>
+        );
+      })}
+    </ul>
   );
 }
 
 export default function CourseDashboard() {
   const { code } = useParams();
-
-  const [loading, setLoading] = useState(true);
-  const [data, setData] = useState(null);
-
-  const [processingId, setProcessingId] = useState(null);
-
+  return <CourseContent key={code} code={code} />;
+}
+function CourseContent({ code }) {
+  const [opened, setOpened] = useState(null);
+  const [revision, setRevision] = useState(0);
+  const [result, setResult] = useState(null);
+  const loadData = () => setRevision((v) => v + 1);
   useEffect(() => {
-    loadData();
-  }, [code]);
-
-  const loadData = async () => {
-    try {
-      const getDashboard = await fetchCourseDashboardData(code);
-      setData(getDashboard);
-    } catch (error) {
-      console.log(error);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleContributionAction = async (contributionId, action) => {
-    const isApprove = action === "approve";
-    if (processingId) return;
-    if (
-      !window.confirm(`Are you sure you want to ${action} this contribution`)
-    ) {
-      return;
-    }
-
-    try {
-      setProcessingId(contributionId);
-      await handleContribution(contributionId, action);
-      alert(`Contribution ${isApprove ? "Approved" : "Rejected"} succesfully!`);
-      await loadData();
-    } catch (error) {
-      console.log(error);
-      alert("error");
-    } finally {
-      setProcessingId(null);
-    }
-  };
-
-  const handleDelete = async (type, id, name) => {
-    if (
-      !window.confirm(
-        `Are you SURE you want to permanently delete the ${type} "${name}"? This cannot be undone.`,
-      )
-    ) {
-      return;
-    }
-    try {
-      await deleteNode(type, id);
-      loadData();
-    } catch (error) {
-      console.error(error);
-      alert(`Failed to delete the ${type}. Check the console.`);
-    }
-  };
-
-  if (loading) {
+    let active = true;
+    fetchCourseDashboardData(code)
+      .then((data) => {
+        if (
+          !data?.course ||
+          !Number.isFinite(data.studentCount) ||
+          !Array.isArray(data.contributions)
+        )
+          throw new Error("Invalid dashboard");
+        if (active) setResult({ code, revision, data });
+      })
+      .catch(() => {
+        if (active) setResult({ code, revision, error: true });
+      });
+    return () => {
+      active = false;
+    };
+  }, [code, revision]);
+  const loading = result?.code !== code || result.revision !== revision;
+  const [target, setTarget] = useState(null);
+  if (loading)
     return (
-      <div className="flex min-h-[60vh] items-center justify-center gap-3 text-sm text-slate-600">
-        <span className="h-4 w-4 animate-spin rounded-full border-2 border-slate-300 border-t-blue-600" />
-        Loading dashboard…
+      <div className="admin-page" role="status">
+        Loading course…
       </div>
     );
-  }
-
-  const studentCount = data?.studentCount || 0;
-  const allContributions = data?.contributions || [];
-
+  if (result.error)
+    return (
+      <div className="admin-page">
+        <ListError
+          title="Couldn’t load the course dashboard"
+          onRetry={loadData}
+        />
+      </div>
+    );
+  const { data } = result;
+  const { studentCount, contributions: allContributions } = data;
   const verifiedFilesCount = allContributions.reduce(
     (total, contribution) =>
       total +
@@ -165,186 +164,98 @@ export default function CourseDashboard() {
     (contribution.files || []).some((file) => !file.isVerified),
   );
 
-  const handleDownload = async (fileId) => {
-    try {
-      const data = await getFileDownloadUrl(fileId);
-      if (data?.url) {
-        window.location.href = data.url;
-      }
-    } catch (error) {
-      console.log(error);
-      alert("Failed to get download ");
-    }
-  };
-
+  const years = [...(data.course.children ?? [])].sort((a, b) =>
+    b.name.localeCompare(a.name, undefined, { numeric: true }),
+  );
+  const expanded =
+    opened ?? new Set(years[0]?.children?.length ? [years[0]._id] : []);
+  function toggle(key) {
+    const next = new Set(expanded);
+    if (next.has(key)) next.delete(key);
+    else next.add(key);
+    setOpened(next);
+  }
+  const pending = pendingContributions.length;
   return (
-    <div className="min-h-full bg-slate-100 text-slate-900">
-      <header className="flex items-center gap-4 border-b border-slate-200 bg-white px-7 py-4">
-        <h1 className="text-lg font-bold tracking-tight">
-          {data?.course?.code}
-          <span className="font-medium text-slate-600">
-            {" "}
-            · {data?.course?.name}
-          </span>
-        </h1>
-      </header>
-
-      <div className="flex max-w-5xl flex-col gap-6 p-7">
-        <section className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <div className="flex items-center gap-4 rounded-xl border border-slate-200 bg-white px-5 py-4">
-            <span className="grid h-11 w-11 flex-shrink-0 place-items-center rounded-lg bg-blue-50 text-xl text-blue-600">
-              <FiUsers />
-            </span>
-            <div>
-              <div className="text-2xl font-bold leading-tight tracking-tight">
-                {studentCount}
-              </div>
-              <div className="mt-0.5 text-xs text-slate-600">
-                Registered students
-              </div>
-            </div>
-          </div>
-          <div className="flex items-center gap-4 rounded-xl border border-slate-200 bg-white px-5 py-4">
-            <span className="grid h-11 w-11 flex-shrink-0 place-items-center rounded-lg bg-green-50 text-xl text-green-600">
-              <FiCheckCircle />
-            </span>
-            <div>
-              <div className="text-2xl font-bold leading-tight tracking-tight">
-                {verifiedFilesCount}
-              </div>
-              <div className="mt-0.5 text-xs text-slate-600">
-                Verified contributions
-              </div>
-            </div>
-          </div>
-        </section>
-
-        <section className="overflow-hidden rounded-xl border border-slate-200 bg-white">
-          <div className="flex items-center gap-2.5 border-b border-slate-200 px-5 py-4 text-sm font-semibold">
-            <FiFolder className="text-slate-600" /> Course structure
-          </div>
-          <div className="p-2.5">
-            {data?.course?.children?.length ? (
-              data.course.children.map((child) => (
-                <LoadStructure
-                  key={child._id}
-                  node={child}
-                  onDelete={handleDelete}
-                />
-              ))
-            ) : (
-              <div className="px-5 py-9 text-center text-slate-600">
-                <span className="mb-2.5 inline-grid h-11 w-11 place-items-center rounded-full bg-slate-100 text-xl text-slate-400">
-                  <FiFolder />
-                </span>
-                <div className="text-sm font-semibold text-slate-900">
-                  No folders or files yet
-                </div>
-                <div className="mt-0.5 text-sm">
-                  Course content will appear here once added.
-                </div>
-              </div>
-            )}
-          </div>
-        </section>
-
-        <section className="overflow-hidden rounded-xl border border-slate-200 bg-white">
-          <div className="flex items-center gap-2.5 border-b border-slate-200 px-5 py-4 text-sm font-semibold">
-            <FiInbox className="text-slate-600" /> Pending contributions
-            <span className="ml-auto rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-semibold text-slate-600">
-              {pendingContributions.length}
-            </span>
-          </div>
-          <div className="p-2.5">
-            {pendingContributions.length === 0 ? (
-              <div className="px-5 py-9 text-center text-slate-600">
-                <span className="mb-2.5 inline-grid h-11 w-11 place-items-center rounded-full bg-slate-100 text-xl text-slate-400">
-                  <FiCheckCircle />
-                </span>
-                <div className="text-sm font-semibold text-slate-900">
-                  You're all caught up
-                </div>
-                <div className="mt-0.5 text-sm">
-                  New submissions will show up here for review.
-                </div>
-              </div>
-            ) : (
-              pendingContributions.map((contribution) => (
-                <div
-                  key={contribution.contributionId}
-                  className="m-1.5 flex flex-wrap items-center gap-3 rounded-lg border border-slate-200 px-3.5 py-3"
-                >
-                  <span className="grid h-9 w-9 flex-shrink-0 place-items-center rounded-lg bg-amber-50 text-base text-amber-700">
-                    <FiFile />
-                  </span>
-                  <div className="min-w-0 flex-1">
-                    <div className="text-sm font-semibold">
-                      {contribution.files && contribution.files.length > 0 ? (
-                        <div className="flex flex-col gap 1">
-                          {contribution.files.map((file) => (
-                            <div
-                              key={file._id}
-                              className="flex items-center gap-2"
-                            >
-                              <span className="truncate">{file.name}</span>
-                              {file.webUrl && (
-                                <a
-                                  href={file.webUrl}
-                                  target="_blank"
-                                  rel="noopener noreferrer"
-                                  className="text-xs text-blue-600 hover:underline"
-                                >
-                                  View
-                                </a>
-                              )}
-                              {file.downloadUrl && (
-                                <button
-                                  onClick={() => handleDownload(file.fileId)}
-                                  className="text-xs text-blue-600 hover:underline"
-                                >
-                                  Download
-                                </button>
-                              )}
-                            </div>
-                          ))}
-                        </div>
-                      ) : (
-                        contribution.contributionId
-                      )}
-                    </div>
-                  </div>
-                  <div className="flex flex-shrink-0 gap-2">
-                    <button
-                      onClick={() =>
-                        handleContributionAction(
-                          contribution.contributionId,
-                          "approve",
-                        )
-                      }
-                      disabled={processingId === contribution.contributionId}
-                      className="inline-flex items-center gap-1.5 rounded-lg bg-green-600 px-3.5 py-2 text-sm font-semibold text-white hover:bg-green-700 disabled:opacity-60"
-                    >
-                      <FiCheck /> Approve
-                    </button>
-                    <button
-                      onClick={() =>
-                        handleContributionAction(
-                          contribution.contributionId,
-                          "reject",
-                        )
-                      }
-                      disabled={processingId === contribution.contributionId}
-                      className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-sm font-semibold text-red-600 hover:border-red-200 hover:bg-red-50 disabled:opacity-60"
-                    >
-                      <FiX /> Reject
-                    </button>
-                  </div>
-                </div>
-              ))
-            )}
-          </div>
-        </section>
+    <div className="admin-page wrap-anywhere">
+      <Link
+        to="/admin/courses"
+        className="inline-block font-bold mb-4 hover:underline"
+      >
+        ← Courses
+      </Link>
+      <PageHeading title={data.course.code} description={data.course.name}>
+        {pending > 0 && (
+          <Button asChild>
+            <a href="#reviews">Review {count(pending, "submission")}</a>
+          </Button>
+        )}
+      </PageHeading>
+      <div className="flex flex-wrap gap-x-6 gap-y-2 mb-6">
+        <span>
+          <strong>{studentCount}</strong> registered{" "}
+          {studentCount === 1 ? "student" : "students"}
+        </span>
+        <span>
+          <strong>{verifiedFilesCount}</strong> published{" "}
+          {verifiedFilesCount === 1 ? "file" : "files"} in submissions
+        </span>
       </div>
+      <section className="rounded-xl border overflow-hidden">
+        <header className="px-4 sm:px-5 py-3 flex flex-wrap justify-between items-center gap-2">
+          <h2 className="font-bold text-xl">Course content</h2>
+          <Button
+            variant="ghost"
+            size="sm"
+            disabled={!expanded.size}
+            onClick={() => setOpened(new Set())}
+          >
+            Collapse all
+          </Button>
+        </header>
+        {years.length ? (
+          <CourseTree
+            nodes={years}
+            expanded={expanded}
+            toggle={toggle}
+            path={data.course.code}
+            onDelete={setTarget}
+          />
+        ) : (
+          <EmptyState title="No folders or files yet" />
+        )}
+      </section>
+      <section id="reviews" className="mt-6 scroll-mt-24" tabIndex={-1}>
+        {pending ? (
+          <ContributionReviews
+            contributions={pendingContributions}
+            onReviewed={loadData}
+          />
+        ) : (
+          <EmptyState title="All caught up">
+            New submissions will appear here for review.
+          </EmptyState>
+        )}
+      </section>
+      {target && (
+        <ConfirmDialog
+          title={"Delete " + target.type + "?"}
+          confirm={"Delete " + target.type}
+          onCancel={() => setTarget(null)}
+          onConfirm={() => deleteNode(target.type, target.id)}
+          onSuccess={() => {
+            setTarget(null);
+            loadData();
+            toast.success("Item deleted.");
+          }}
+          failure="Couldn’t delete this item. Try again."
+        >
+          <p className="font-bold text-foreground mb-2">{target.path}</p>
+          This permanently deletes the {target.type}
+          {target.type === "folder" ? " and its contents" : ""} everywhere it is
+          referenced, including linked courses. This cannot be undone.
+        </ConfirmDialog>
+      )}
     </div>
   );
 }

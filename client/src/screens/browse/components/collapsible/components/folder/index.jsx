@@ -14,9 +14,10 @@ import { useNavigate } from "react-router-dom";
 const Folder = ({ folder, state }) => {
   const dispatch = useDispatch();
   const navigate = useNavigate();
+  const isBR = useSelector((state) => state.user.user?.isBR);
   const _state = useSelector((state) => state.fileBrowser);
   const [open, setOpen] = useState(state ? state : false);
-  const fileCount = getSubtreeFileCount(folder);
+  const fileCount = getSubtreeFileCount(folder, isBR);
 
   const closeFolder = (e) => {
     e.stopPropagation();
@@ -51,21 +52,26 @@ const Folder = ({ folder, state }) => {
               folder._id === _state?.currentFolder?._id ? "current" : ""
             }`}
           >
-            <span
+            <button
+              type="button"
               className={`text ${folder.childType === "File" && "nobold"}`}
               onClick={() => onClick(folder)}
             >
               {folder.name}
               <span className="tree-file-count">({fileCount})</span>
-            </span>
-            <span
-              className={`${folder.childType !== "File" ? "triangle" : ""}`}
-              onClick={closeFolder}
-            ></span>
+            </button>
+            {open && folder.childType === "Folder" && (
+              <button
+                type="button"
+                aria-label={`Collapse ${folder.name}`}
+                className="triangle"
+                onClick={closeFolder}
+              />
+            )}
           </div>
         </div>
         <div className="children">
-          {folder.childType === "Folder" && (
+          {open && folder.childType === "Folder" && (
             <FolderController folders={folder.children} />
           )}
         </div>

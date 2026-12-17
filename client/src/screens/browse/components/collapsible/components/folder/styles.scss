@@ -1,6 +1,9 @@
 .main-folder {
   max-width: 300px;
-  overflow: hidden;
+  .main-content {
+    min-width: 0;
+    flex: 1;
+  }
   border-left: 2px solid rgba(0, 0, 0);
   margin-left: 20px;
   display: flex;
@@ -16,7 +19,10 @@
       padding-right: 10px;
     }
     .text-content {
-      width: 100%;
+      min-width: 0;
+      flex: 1;
+      display: flex;
+      align-items: center;
       background-color: #fff;
       padding: 0.3em;
       border-radius: 4px;
@@ -39,8 +45,13 @@
       }
 
       .text {
-        font-size: 1rem;
-        font-family: "Bold";
+        min-width: 0;
+        border: 0;
+        background: transparent;
+        text-align: left;
+        font: var(--ch-meta);
+        overflow-wrap: anywhere;
+        font-weight: 700;
         cursor: pointer;
         transition: color 0.15s ease;
 
@@ -49,56 +60,31 @@
         }
 
         &.nobold {
-          font-family: "Regular";
+          font-weight: 400;
         }
         .tree-file-count {
           font-size: 0.8rem;
-          font-family: "Regular", sans-serif;
-          color: #6b7280;
+          font-weight: 400;
+          color: var(--ch-muted);
           margin-left: 5px;
-          font-weight: normal;
         }
       }
       .triangle {
         cursor: pointer;
         display: inline-block;
-        width: 10px;
+        border: none;
+        flex: none;
+        width: 20px;
         margin-left: 5px;
-        height: 10px;
+        height: 20px;
         margin-bottom: 1px;
         background: url(../../assets/triangle.svg), none;
         background-position: center;
         background-repeat: no-repeat;
-        background-size: cover;
+        background-size: 10px;
       }
       &.lastfolder {
         display: none;
-      }
-    }
-  }
-  .children {
-    display: none;
-  }
-  &.true {
-    .children {
-      display: block;
-      padding-left: 15px;
-    }
-  }
-  &.false {
-    .children {
-      display: none;
-    }
-    .text-content {
-      .triangle {
-        display: none;
-      }
-    }
-  }
-  &.selected {
-    .folder {
-      .text {
-        background-color: #fecf6f;
       }
     }
   }

@@ -15,7 +15,7 @@ import {
   ResetFileBrowserState,
 } from "../../actions/file-browser-actions";
 import { useDispatch, useSelector } from "react-redux";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 
 import formatName from "../../utils/format-name";
 import formatBranch from "../../utils/format-branch";
@@ -27,8 +27,9 @@ import {
   UpdateReadOnlyCourses,
 } from "../../actions/user-actions";
 import AddCourseModal from "./components/add-course-modal";
+import { normalizeCode } from "../../utils/user-courses";
 import { AddNewCourseAPI, GetExamDates, getUser } from "../../api/user";
-import { toast } from "react-toastify";
+import { toast } from "../../feedback";
 import {
   clearLegacySessionLocalCoursesCache,
   readAllCoursesCache,
@@ -50,44 +51,27 @@ const Dashboard = () => {
     }));
   };
 
-  const addCourseModalShowHandler = () => {
-    const collection = document.getElementsByClassName("add_modal");
-    const contributionSection = collection[0];
-    if (contributionSection) contributionSection.classList.add("show");
-  };
-  const handleAddCourse = async ({ code, name }) => {
-    try {
-      const found =
-        user.user?.courses?.find(
-          (course) => course.code.toLowerCase() === code.toLowerCase(),
-        ) ||
-        user.user?.readOnly?.find(
-          (course) => course.code.toLowerCase() === code.toLowerCase(),
-        );
-
-      if (found) {
-        toast.info("Course already exists.");
-        return;
-      }
-      const res = await AddNewCourseAPI(code, name);
-      if (res?.data?.readOnly) {
-        dispatch(UpdateReadOnlyCourses(res.data.readOnly));
-      } else {
-        const fresh = await getUser();
-        if (fresh?.data?.readOnly) {
-          dispatch(UpdateReadOnlyCourses(fresh.data.readOnly));
-        }
-      }
-      toast.success(`Course ${code.toUpperCase()} added to Others!`);
-
-      const collection = document.getElementsByClassName("add_modal");
-      const modal = collection[0];
-      if (modal) modal.classList.remove("show");
-    } catch {
-      toast.error("Failed to add course.");
+  const { state } = useLocation();
+  const [catalogQuery, setCatalogQuery] = useState(null);
+  useEffect(() => {
+    if (typeof state?.catalogQuery === "string") {
+      setCatalogQuery(state.catalogQuery);
+      navigate("/dashboard", { replace: true, state: null });
     }
+  }, [state, navigate]);
+  const handleAddCourse = async ({ code, name }) => {
+    const { data } = await AddNewCourseAPI(code, name);
+    const courses = data?.readOnly ?? (await getUser()).data?.readOnly;
+    if (
+      !courses?.some(
+        (course) => normalizeCode(course.code) === normalizeCode(code),
+      )
+    )
+      throw new Error("Course missing from response");
+    dispatch(UpdateReadOnlyCourses(courses));
+    setCatalogQuery(null);
+    toast.success(`Course ${code.toUpperCase()} added to Others!`);
   };
-
   const handleCourseRemoved = (removedCode) => {
     if (!removedCode) return;
     const normalizedRemoved = removedCode.replace(/\s+/g, "").toLowerCase();
@@ -141,7 +125,7 @@ const Dashboard = () => {
   const [showPrevious, setShowPrevious] = useState(false);
 
   return (
-    <div className="App">
+    <div className="App dashboard">
       <div>
         <NavBar />
         <Container color={"dark"}>
@@ -161,14 +145,14 @@ const Dashboard = () => {
             </div>
 
             <div className="exam-card-container">
-              {midSem >= 0 && (
+              {midSem > 0 && (
                 <ExamCard
                   days={midSem}
                   name={"Mid-Sem Exam"}
                   color={"#FECF6F"}
                 />
               )}
-              {endSem >= 0 && (
+              {endSem > 0 && (
                 <ExamCard
                   days={endSem}
                   name={"End-Sem Exam"}
@@ -181,6 +165,12 @@ const Dashboard = () => {
           <SubHeading text={"MY COURSES"} color={"light"} type={"bold"} />
           <Space amount={20} />
           <div className="coursecard-container">
+            {!user.user.courses.length && (
+              <p className="courses-empty">
+                No courses for this semester. Add a course below to browse its
+                materials.
+              </p>
+            )}
             {user.user.courses.map((course, index) => (
               <CourseCard
                 key={course.name}
@@ -209,76 +199,34 @@ const Dashboard = () => {
               />
             ))}
 
-            <CourseCard type="ADD" setClicked={addCourseModalShowHandler} />
+            <CourseCard type="ADD" setClicked={() => setCatalogQuery("")} />
           </div>
 
           <Space amount={50} />
 
           {user.user.previousCourses?.length > 0 && (
             <>
-              <div
+              <button
+                type="button"
+                className="course-toggle subheading bold light"
+                aria-expanded={showPrevious}
                 onClick={() => setShowPrevious(!showPrevious)}
-                style={{
-                  cursor: "pointer",
-                  display: "inline-flex",
-                  alignItems: "center",
-                  gap: "8px",
-                }}
               >
-                <span
-                  style={{
-                    transition: "transform 0.2s",
-                    transform: showPrevious ? "rotate(0deg)" : "rotate(-90deg)",
-                    color: "white",
-                    fontSize: "0.85em",
-                  }}
-                >
-                  ▼
-                </span>
-                <SubHeading
-                  text={
-                    showPrevious
-                      ? "HIDE PREVIOUS COURSES"
-                      : "SHOW PREVIOUS COURSES"
-                  }
-                  color={"light"}
-                  type={"bold"}
-                />
-              </div>
-
+                {showPrevious ? "HIDE" : "SHOW"} PREVIOUS COURSES
+              </button>
               {showPrevious && (
                 <div className="previous-courses-wrapper">
                   {user.user.previousCourses.map((semesterGroup, semIndex) => (
                     <div key={semIndex} style={{ marginLeft: "20px" }}>
                       <Space amount={20} />
-                      <div
-                        style={{
-                          cursor: "pointer",
-                          display: "inline-flex",
-                          alignItems: "center",
-                          gap: "8px",
-                        }}
+                      <button
+                        type="button"
+                        className="course-toggle subheading bold light"
+                        aria-expanded={!!openSemesters[semIndex]}
                         onClick={() => toggleSemester(semIndex)}
                       >
-                        <span
-                          style={{
-                            transition:
-                              "transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1)",
-                            transform: openSemesters[semIndex]
-                              ? "rotate(0deg)"
-                              : "rotate(-90deg)",
-                            color: "white",
-                            fontSize: "0.85em",
-                          }}
-                        >
-                          ▼
-                        </span>
-                        <SubHeading
-                          text={`Semester ${semesterGroup.semester} (${semesterGroup.year})`}
-                          color={"light"}
-                          type={"bold"}
-                        />
-                      </div>
+                        Semester {semesterGroup.semester} ({semesterGroup.year})
+                      </button>
                       {openSemesters[semIndex] && (
                         <div className="previous-courses-wrapper">
                           <Space amount={20} />
@@ -308,7 +256,13 @@ const Dashboard = () => {
       <div>
         <Footer />
       </div>
-      <AddCourseModal handleAddCourse={handleAddCourse} />
+      {catalogQuery !== null && (
+        <AddCourseModal
+          initialQuery={catalogQuery}
+          handleAddCourse={handleAddCourse}
+          onCancel={() => setCatalogQuery(null)}
+        />
+      )}
       <ExamSchedulePanel midSemDays={midSem} />
     </div>
   );

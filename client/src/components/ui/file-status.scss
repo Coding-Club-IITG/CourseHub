@@ -1,0 +1,23 @@
+.state-tag {
+  font: var(--ch-badge);
+  padding: 4px 8px;
+  border-radius: var(--ch-radius-badge);
+  border: 1px solid currentColor;
+  &.approved {
+    color: var(--ch-success);
+    background: var(--ch-success-bg);
+  }
+  &.pending {
+    color: var(--ch-warning);
+    background: var(--ch-warning-bg);
+  }
+  &.pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    border: 0;
+    border-radius: 20px;
+    padding: 4px 7px;
+    white-space: nowrap;
+  }
+}
