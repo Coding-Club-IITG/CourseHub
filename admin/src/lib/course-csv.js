@@ -1,3 +1,5 @@
+import { normalizeCourseCode as normalize } from "./course-code.js";
+
 // One record per line. Reject incomplete quotes and extra fields before any write.
 function fields(line, number) {
   const values = [];
@@ -25,7 +27,6 @@ export function analyzeCourses(text, courses) {
     new Set(headers).size !== headers.length
   )
     throw Error("Use unique column headings including code and name.");
-  const normalize = (code) => code.replace(/\s+/g, "").toUpperCase();
   const catalog = new Map(courses.map((c) => [normalize(c.code), c.name]));
   const seen = new Set();
   const missingCourses = [],

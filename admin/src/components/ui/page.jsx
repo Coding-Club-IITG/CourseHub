@@ -24,6 +24,14 @@ export function PageHeading({ title, count, description, children }) {
   );
 }
 
+export function FormFooter({ note, children }) {
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-3 border-t p-4 sm:px-6">
+      <p className="text-muted-foreground text-sm">{note}</p>
+      {children}
+    </div>
+  );
+}
 export function FilterBar({ label, value, onChange, children }) {
   return (
     <div className="mb-5 flex flex-wrap items-center justify-between gap-3.5 max-[1100px]:flex-col max-[1100px]:items-stretch">

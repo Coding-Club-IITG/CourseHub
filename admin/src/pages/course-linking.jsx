@@ -2,6 +2,8 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { PageHeading, ModeSwitch, FormFooter } from "@/components/ui/page";
+import { normalizeCourseCode } from "@/lib/course-code";
 import { API_BASE_URL } from "@/apis/server";
 
 const CourseLinking = () => {
@@ -68,10 +70,10 @@ const CourseLinking = () => {
     }
   };
 
+  const oldCode = normalizeCourseCode(manualOldCode);
+  const newCode = normalizeCourseCode(manualNewCode);
   const handleManualLink = async () => {
     if (manualLoading) return;
-    const oldCode = manualOldCode.trim().toUpperCase(),
-      newCode = manualNewCode.trim().toUpperCase();
     if (!oldCode || !newCode || oldCode === newCode) {
       setManualSuccess(null);
       setManualError("Enter two different course codes.");
@@ -92,7 +94,7 @@ const CourseLinking = () => {
             Authorization: "Bearer admin-coursehub-cc23-golang",
           },
           body: JSON.stringify({
-            legacyCode: manualOldCode.toUpperCase().trim(),
+            legacyCode: oldCode,
           }),
           credentials: "include",
         },
@@ -115,127 +117,156 @@ const CourseLinking = () => {
   const busy = manualLoading || uploading;
   const problem = manual ? manualError : error;
   return (
-    <div className="p-4 md:p-8 space-y-6 max-w-4xl">
-      <h1 className="text-2xl font-bold">Course Linking</h1>
-      <p className="text-gray-700">
-        Show folders from a legacy course under a new code. Existing years keep
-        their files. Removing a shared folder from one course keeps it in the
-        other.
-      </p>
-      <div className="flex flex-wrap gap-2">
-        {["manual", "bulk"].map((mode) => (
-          <Button
-            key={mode}
-            variant={activeTab === mode ? "default" : "outline"}
-            aria-pressed={activeTab === mode}
-            disabled={busy}
-            onClick={() => {
-              setActiveTab(mode);
-              setFile(null);
-            }}
-          >
-            {mode === "manual" ? "Single Course Link" : "Bulk Link (CSV)"}
-          </Button>
-        ))}
-      </div>
-      <form
-        className="space-y-4 rounded-xl border bg-white p-4 sm:p-6"
-        onSubmit={(e) => {
-          e.preventDefault();
-          if (manual) handleManualLink();
-          else handleUpload();
-        }}
-      >
-        {manual ? (
-          <div className="grid sm:grid-cols-2 gap-4">
-            <label className="text-sm font-medium">
-              Legacy Course Code
-              <Input
-                className="mt-2"
-                required
-                value={manualOldCode}
-                onChange={(e) => {
-                  setManualOldCode(e.target.value);
-                  setManualSuccess(null);
-                  setManualError(null);
-                }}
-                disabled={busy}
-                placeholder="CS101"
-              />
-            </label>
-            <label className="text-sm font-medium">
-              New Course Code
-              <Input
-                className="mt-2"
-                required
-                value={manualNewCode}
-                onChange={(e) => {
-                  setManualNewCode(e.target.value);
-                  setManualSuccess(null);
-                  setManualError(null);
-                }}
-                disabled={busy}
-                placeholder="CSN101"
-              />
-            </label>
-          </div>
-        ) : (
-          <label className="block">
-            Upload a two-column CSV with the legacy code first and the new code
-            second. Headers are optional.
-            <Input
-              className="mt-3"
-              id="csv-upload"
-              type="file"
-              accept=".csv"
-              onChange={handleFileChange}
+    <div className="admin-page">
+      <div className="max-w-[820px]">
+        <PageHeading
+          title="Course linking"
+          description="Show a legacy course’s folders under a new code. Both courses keep their existing years and files."
+        />
+        <form
+          className="rounded-xl border wrap-anywhere"
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (manual) handleManualLink();
+            else handleUpload();
+          }}
+        >
+          <div className="p-4 sm:p-6 space-y-5">
+            <ModeSwitch
+              options={[
+                ["manual", "One link"],
+                ["bulk", "CSV upload"],
+              ]}
               disabled={busy}
-              required
+              value={activeTab}
+              onChange={(mode) => {
+                if (mode === activeTab) return;
+                setActiveTab(mode);
+                setFile(null);
+                setResults(null);
+                setManualSuccess(null);
+                setError(null);
+                setManualError(null);
+              }}
             />
-          </label>
-        )}
-        {problem && <Alert variant="destructive">{problem}</Alert>}
-        {manual && manualSuccess && (
-          <Alert variant="success" role="status">
-            {manualSuccess}
-          </Alert>
-        )}
-        {!manual && results && (
-          <Alert
-            className="wrap-anywhere"
-            variant={
-              results.failed
-                ? results.success
-                  ? "warning"
-                  : "destructive"
-                : results.success
-                  ? "success"
-                  : "warning"
-            }
-          >
-            <AlertTitle>
-              {results.success} linked · {results.failed} failed
-            </AlertTitle>
-            <AlertDescription>
-              {results.failed > 0
-                ? "Check the following pairs and upload only the failed rows."
-                : !results.success
-                  ? "No course pairs were found. Check the column order."
-                  : null}
-              <ul>
-                {results.errors.map(({ oldCode, newCode }, i) => (
-                  <li key={i}>
-                    {oldCode} → {newCode}
-                  </li>
-                ))}
-              </ul>
-            </AlertDescription>
-          </Alert>
-        )}
-        <Button disabled={busy || (!manual && !file)} type="submit">
-          {busy ? "Processing…" : manual ? "Link Course" : "Upload and Link"}
-        </Button>
-      </form>
+            {manual ? (
+              <>
+                <div className="grid sm:grid-cols-2 gap-4">
+                  <label className="font-bold min-w-0">
+                    Legacy course code
+                    <Input
+                      className="mt-2"
+                      required
+                      value={manualOldCode}
+                      onChange={(e) => {
+                        setManualOldCode(e.target.value);
+                        setManualSuccess(null);
+                        setManualError(null);
+                      }}
+                      disabled={busy}
+                      placeholder="CS101"
+                    />
+                  </label>
+                  <label className="font-bold min-w-0">
+                    New course code
+                    <Input
+                      className="mt-2"
+                      required
+                      value={manualNewCode}
+                      onChange={(e) => {
+                        setManualNewCode(e.target.value);
+                        setManualSuccess(null);
+                        setManualError(null);
+                      }}
+                      disabled={busy}
+                      placeholder="CSN101"
+                    />
+                  </label>
+                </div>
+                <Alert variant="info" role="status">
+                  {oldCode && newCode && oldCode !== newCode ? (
+                    <>
+                      Show folders from <strong>{oldCode}</strong> under{" "}
+                      <strong>{newCode}</strong>.
+                    </>
+                  ) : (
+                    "Enter two different codes to check the link direction."
+                  )}
+                </Alert>
+              </>
+            ) : (
+              <>
+                <p>
+                  Put the legacy code first and the new code second. Headers are
+                  optional.
+                </p>
+                <label className="block font-bold">
+                  Links CSV
+                  <Input
+                    className="mt-3"
+                    id="csv-upload"
+                    type="file"
+                    accept=".csv"
+                    onChange={handleFileChange}
+                    disabled={busy}
+                    required
+                  />
+                </label>
+                <Alert variant="info" role="note">
+                  <strong>Example row</strong> &nbsp; CS101,CSN101
+                </Alert>
+              </>
+            )}
+            {problem && <Alert variant="destructive">{problem}</Alert>}
+            {manual && manualSuccess && (
+              <Alert variant="success" role="status">
+                {manualSuccess}
+              </Alert>
+            )}
+            {!manual && results && (
+              <Alert
+                className="wrap-anywhere"
+                variant={
+                  results.failed
+                    ? results.success
+                      ? "warning"
+                      : "destructive"
+                    : results.success
+                      ? "success"
+                      : "warning"
+                }
+              >
+                <AlertTitle>
+                  {results.success} linked · {results.failed} failed
+                </AlertTitle>
+                <AlertDescription>
+                  {results.failed > 0
+                    ? "Check the following pairs and upload only the failed rows."
+                    : !results.success
+                      ? "No course pairs were found. Check the column order."
+                      : null}
+                  <ul>
+                    {results.errors.map(({ oldCode, newCode }, i) => (
+                      <li key={i}>
+                        {oldCode} → {newCode}
+                      </li>
+                    ))}
+                  </ul>
+                </AlertDescription>
+              </Alert>
+            )}
+          </div>
+          <FormFooter note="Shared folders remain accessible from both courses.">
+            <Button disabled={busy || (!manual && !file)} type="submit">
+              {busy
+                ? "Processing…"
+                : manual
+                  ? "Link courses"
+                  : "Upload and link"}
+            </Button>
+          </FormFooter>
+        </form>
+      </div>
     </div>
   );
 };

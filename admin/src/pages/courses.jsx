@@ -12,7 +12,8 @@ import { Badge } from "@/components/ui/badge";
 import { ConfirmDialog } from "@/components/ui/modal";
 import CourseImport from "@/components/course-import";
 import { fetchCourses, updateCourseName, deleteCourse } from "@/apis/courses";
-const normalize = (code) => code.toUpperCase().replace(/\s+/g, "");
+import { normalizeCourseCode as normalize } from "@/lib/course-code";
+
 function duplicateCodes(courses) {
   const seen = new Set(),
     duplicates = new Set();
