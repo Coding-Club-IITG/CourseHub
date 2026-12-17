@@ -1,3 +1,4 @@
+import { takeDestination } from "./router-utils/destination";
 import { useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { getUser } from "./api/user";
@@ -20,12 +21,12 @@ const LoadingPage = () => {
       } catch (err) {
         console.error("Failed to fetch user:", err);
         toast.error("Session expired. Please log in again.");
-        return navigate("/");
+        return navigate("/", { replace: true });
       }
 
       if (!user || !user.rollNumber) {
         toast.error("Invalid user data. Please log in again.");
-        return navigate("/");
+        return navigate("/", { replace: true });
       }
 
       try {
@@ -39,7 +40,7 @@ const LoadingPage = () => {
       }
 
       dispatch(LoginUser(user));
-      navigate("/dashboard");
+      navigate(takeDestination() || "/dashboard", { replace: true });
     }
 
     loadData();

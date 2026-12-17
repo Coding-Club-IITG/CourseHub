@@ -1,61 +1,22 @@
 import MicrosoftSignIn from "./components/microsoft-sign-in";
 import "./styles.scss";
-import { useDispatch } from "react-redux";
-import { useEffect, useState } from "react";
-import { LoginUser, LogoutUser } from "../../actions/user-actions";
-import { useNavigate } from "react-router-dom";
-import { getUser, handleLogin } from "../../api/user";
-import Loader from "../../components/loader";
+import { useEffect } from "react";
+import { useLocation } from "react-router-dom";
+import { handleLogin } from "../../api/user";
+import { rememberDestination } from "../../router-utils/destination";
 import { clearLegacySessionLocalCoursesCache } from "../../utils/frontend-cache";
 
 const LandingPage = () => {
-  const dispatch = useDispatch();
-  const navigate = useNavigate();
-  const [loading, setLoading] = useState(true);
+  const { pathname } = useLocation();
   useEffect(() => {
     document.title = "CourseHub";
-  }, []);
-  useEffect(() => {
     clearLegacySessionLocalCoursesCache();
   }, []);
-
-  useEffect(() => {
-    async function getAuth() {
-      try {
-        const { data } = await getUser();
-        if (!data) {
-          dispatch(LogoutUser());
-          setLoading(false);
-          return;
-        }
-        if (data.needsCourseSync) {
-          setLoading(false);
-          return navigate("/loading");
-        }
-        dispatch(LoginUser(data));
-        setLoading(false);
-        navigate(`/dashboard`);
-      } catch {
-        dispatch(LogoutUser());
-        setLoading(false);
-      }
-    }
-    getAuth();
-  }, []);
-
-  return loading ? (
-    <div
-      style={{
-        display: "flex",
-        justifyContent: "center",
-        alignItems: "center",
-        minHeight: "100vh",
-        backgroundColor: "#f5f5f5",
-      }}
-    >
-      <Loader text="Loading..." />
-    </div>
-  ) : (
+  const signIn = () => {
+    rememberDestination(pathname);
+    handleLogin();
+  };
+  return (
     <section className="landing">
       <div className="top">
         <div className="right"></div>
@@ -70,7 +31,7 @@ const LandingPage = () => {
             </p>
           </div>
           <div className="btn-container">
-            <MicrosoftSignIn setClicked={handleLogin} />
+            <MicrosoftSignIn setClicked={signIn} />
           </div>
         </div>
       </div>

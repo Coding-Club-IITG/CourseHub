@@ -29,3 +29,10 @@
     scroll-behavior: auto !important;
   }
 }
+
+.session-loading {
+  display: grid;
+  place-items: center;
+  min-height: 100vh;
+  background: var(--ch-canvas);
+}

@@ -19,12 +19,8 @@ import {
   UpdateCourses,
 } from "../../actions/file-browser-actions";
 import { getColors } from "../../utils/colors";
-import {
-  AddNewCourseLocal,
-  LoginUser,
-  LogoutUser,
-} from "../../actions/user-actions";
-import { getUser } from "../../api/user";
+import { AddNewCourseLocal } from "../../actions/user-actions";
+
 import { useParams, useLocation } from "react-router-dom";
 
 import { fetchFolder } from "../../api/folder";
@@ -92,7 +88,6 @@ const BrowseScreen = () => {
   const folderData = ready ? storedFolder : null;
   const [showUpload, setShowUpload] = useState(false);
   const dispatch = useDispatch();
-  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     if (code) {
@@ -114,36 +109,7 @@ const BrowseScreen = () => {
   }, []);
 
   useEffect(() => {
-    async function getAuth() {
-      try {
-        const { data } = await getUser();
-        if (!data) {
-          dispatch(LogoutUser());
-          setLoading(false);
-          return;
-        }
-        if (data.needsCourseSync) {
-          setLoading(false);
-          return navigate("/loading");
-        }
-        dispatch(LoginUser(data));
-        setLoading(false);
-      } catch {
-        dispatch(LogoutUser());
-        setLoading(false);
-        navigate("/");
-      }
-    }
-
-    if (!user?.loggedIn) {
-      getAuth();
-    } else {
-      setLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    if (loading || !code) return;
+    if (!code) return;
     let active = true;
     const deletionCount = deletedRoutes.current.size;
     const cached =
@@ -197,7 +163,7 @@ const BrowseScreen = () => {
       active = false;
     };
     // Folder navigation uses the already loaded course. Cache writes must not restart the request.
-  }, [loading, code, attempt]);
+  }, [code, attempt]);
 
   useEffect(() => {
     if (

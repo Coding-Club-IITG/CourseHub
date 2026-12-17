@@ -1,9 +1,14 @@
 import { useState, useEffect } from "react";
 import BrowseScreen from "./screens/browse";
 import Dashboard from "./screens/dashboard";
-import LandingPage from "./screens/landing";
+import { rememberDestination } from "./router-utils/destination";
 import LoadingPage from "./loading.jsx";
-import { BrowserRouter as Router, Routes, Route } from "react-router-dom";
+import {
+  BrowserRouter as Router,
+  Routes,
+  Route,
+  Navigate,
+} from "react-router-dom";
 import PrivateRoutes from "./router-utils/private-routes";
 import ProfilePage from "./screens/profile";
 
@@ -32,7 +37,8 @@ const App = () => {
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     if (params.get("fresh")) {
-      window.location.href = "/loading";
+      rememberDestination(window.location.pathname);
+      window.location.replace("/loading");
       return;
     }
 
@@ -66,11 +72,11 @@ const App = () => {
           <Route element={<PrivateRoutes />}>
             <Route element={<Dashboard />} path="dashboard" exact />
             <Route element={<ProfilePage />} path="profile" exact />
+            <Route element={<BrowseScreen />} path="browse" />
+            <Route element={<BrowseScreen />} path="browse/:code" />
+            <Route element={<BrowseScreen />} path="browse/:code/:folderId" />
+            <Route path="/" element={<Navigate to="/dashboard" replace />} />
           </Route>
-          <Route element={<BrowseScreen />} path="browse" />
-          <Route element={<BrowseScreen />} path="browse/:code" />
-          <Route element={<BrowseScreen />} path="browse/:code/:folderId" />
-          <Route element={<LandingPage />} path="/" />
           <Route element={<ErrorScreen />} path="*" />
         </Routes>
       </Router>

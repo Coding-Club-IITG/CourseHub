@@ -1,3 +1,4 @@
+import { takeDestination } from "../../router-utils/destination";
 import { useState, useEffect, useRef, useId } from "react";
 import { Link } from "react-router-dom";
 import { useDispatch } from "react-redux";
@@ -32,6 +33,7 @@ export default function NavBar({ browse = false }) {
 
   const logout = () => {
     close();
+    takeDestination();
     dispatch(LogoutUser());
     window.location.href = `${server}/api/auth/logout`;
   };
