@@ -1,11 +1,8 @@
+import { ListError } from "@/components/ui/list-error";
+import ContributionReviews from "@/components/contribution-reviews";
 import { useParams } from "react-router-dom";
 import { useEffect, useState } from "react";
-import {
-  fetchCourseDashboardData,
-  deleteNode,
-  handleContribution,
-  getFileDownloadUrl,
-} from "@/apis/courses";
+import { fetchCourseDashboardData, deleteNode } from "@/apis/courses";
 import {
   FiFolder,
   FiFile,
@@ -15,8 +12,6 @@ import {
   FiUsers,
   FiCheckCircle,
   FiInbox,
-  FiCheck,
-  FiX,
 } from "react-icons/fi";
 
 function LoadStructure({ node, onDelete, depth = 0 }) {
@@ -30,19 +25,20 @@ function LoadStructure({ node, onDelete, depth = 0 }) {
     <div>
       <div
         className="group flex items-center gap-2 rounded-lg px-2.5 py-1.5 hover:bg-slate-100"
-        style={{ paddingLeft: `${10 + depth * 22}px` }}
+        style={{ paddingLeft: `min(20%, ${10 + depth * 22}px)` }}
       >
-        {isFolder ? (
+        {hasChildren ? (
           <button
             type="button"
             onClick={() => setOpen((v) => !v)}
-            aria-label={open ? "Collapse folder" : "Expand folder"}
-            className="grid h-5 w-5 flex-shrink-0 place-items-center rounded text-slate-400 hover:bg-slate-200 hover:text-slate-700"
+            aria-expanded={open}
+            aria-label={(open ? "Collapse " : "Expand ") + node.name}
+            className="grid size-8 flex-shrink-0 place-items-center rounded text-slate-400 hover:bg-slate-200 hover:text-slate-700"
           >
-            {hasChildren ? open ? <FiChevronDown /> : <FiChevronRight /> : null}
+            {open ? <FiChevronDown /> : <FiChevronRight />}
           </button>
         ) : (
-          <span className="w-5 flex-shrink-0" />
+          <span className="w-8 flex-shrink-0" />
         )}
 
         <span
@@ -51,7 +47,7 @@ function LoadStructure({ node, onDelete, depth = 0 }) {
           {isFolder ? <FiFolder /> : <FiFile />}
         </span>
 
-        <span className="min-w-0 flex-1 truncate text-sm text-slate-900">
+        <span className="min-w-0 flex-1 wrap-anywhere text-sm text-slate-900">
           {node.name}
         </span>
 
@@ -60,7 +56,7 @@ function LoadStructure({ node, onDelete, depth = 0 }) {
           title={`Delete ${node.name}`}
           aria-label={`Delete ${node.name}`}
           onClick={() => onDelete(nodeType, node._id, node.name)}
-          className="grid h-7 w-7 flex-shrink-0 place-items-center rounded-md text-red-600 opacity-0 hover:bg-red-50 group-hover:opacity-100"
+          className="grid size-10 sm:size-8 flex-shrink-0 place-items-center rounded-md text-red-600 pointer-fine:opacity-0 focus-visible:opacity-100 hover:bg-red-50 group-hover:opacity-100"
         >
           <FiTrash2 />
         </button>
@@ -83,48 +79,29 @@ function LoadStructure({ node, onDelete, depth = 0 }) {
 export default function CourseDashboard() {
   const { code } = useParams();
 
-  const [loading, setLoading] = useState(true);
-  const [data, setData] = useState(null);
-
-  const [processingId, setProcessingId] = useState(null);
-
+  const [revision, setRevision] = useState(0);
+  const [result, setResult] = useState(null);
+  const loadData = () => setRevision((v) => v + 1);
   useEffect(() => {
-    loadData();
-  }, [code]);
-
-  const loadData = async () => {
-    try {
-      const getDashboard = await fetchCourseDashboardData(code);
-      setData(getDashboard);
-    } catch (error) {
-      console.log(error);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleContributionAction = async (contributionId, action) => {
-    const isApprove = action === "approve";
-    if (processingId) return;
-    if (
-      !window.confirm(`Are you sure you want to ${action} this contribution`)
-    ) {
-      return;
-    }
-
-    try {
-      setProcessingId(contributionId);
-      await handleContribution(contributionId, action);
-      alert(`Contribution ${isApprove ? "Approved" : "Rejected"} succesfully!`);
-      await loadData();
-    } catch (error) {
-      console.log(error);
-      alert("error");
-    } finally {
-      setProcessingId(null);
-    }
-  };
-
+    let active = true;
+    fetchCourseDashboardData(code)
+      .then((data) => {
+        if (
+          !data?.course ||
+          !Number.isFinite(data.studentCount) ||
+          !Array.isArray(data.contributions)
+        )
+          throw new Error("Invalid dashboard");
+        if (active) setResult({ code, revision, data });
+      })
+      .catch(() => {
+        if (active) setResult({ code, revision, error: true });
+      });
+    return () => {
+      active = false;
+    };
+  }, [code, revision]);
+  const loading = result?.code !== code || result.revision !== revision;
   const handleDelete = async (type, id, name) => {
     if (
       !window.confirm(
@@ -151,9 +128,17 @@ export default function CourseDashboard() {
     );
   }
 
-  const studentCount = data?.studentCount || 0;
-  const allContributions = data?.contributions || [];
-
+  if (result.error)
+    return (
+      <div className="p-6">
+        <ListError
+          title="Couldn’t load the course dashboard"
+          onRetry={loadData}
+        />
+      </div>
+    );
+  const { data } = result;
+  const { studentCount, contributions: allContributions } = data;
   const verifiedFilesCount = allContributions.reduce(
     (total, contribution) =>
       total +
@@ -165,21 +150,9 @@ export default function CourseDashboard() {
     (contribution.files || []).some((file) => !file.isVerified),
   );
 
-  const handleDownload = async (fileId) => {
-    try {
-      const data = await getFileDownloadUrl(fileId);
-      if (data?.url) {
-        window.location.href = data.url;
-      }
-    } catch (error) {
-      console.log(error);
-      alert("Failed to get download ");
-    }
-  };
-
   return (
-    <div className="min-h-full bg-slate-100 text-slate-900">
-      <header className="flex items-center gap-4 border-b border-slate-200 bg-white px-7 py-4">
+    <div className="min-h-full wrap-anywhere bg-slate-100 text-slate-900">
+      <header className="flex items-center gap-4 border-b border-slate-200 bg-white px-3 sm:px-7 py-4">
         <h1 className="text-lg font-bold tracking-tight">
           {data?.course?.code}
           <span className="font-medium text-slate-600">
@@ -189,7 +162,7 @@ export default function CourseDashboard() {
         </h1>
       </header>
 
-      <div className="flex max-w-5xl flex-col gap-6 p-7">
+      <div className="flex max-w-5xl flex-col gap-6 p-3 sm:p-7">
         <section className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div className="flex items-center gap-4 rounded-xl border border-slate-200 bg-white px-5 py-4">
             <span className="grid h-11 w-11 flex-shrink-0 place-items-center rounded-lg bg-blue-50 text-xl text-blue-600">
@@ -269,78 +242,10 @@ export default function CourseDashboard() {
                 </div>
               </div>
             ) : (
-              pendingContributions.map((contribution) => (
-                <div
-                  key={contribution.contributionId}
-                  className="m-1.5 flex flex-wrap items-center gap-3 rounded-lg border border-slate-200 px-3.5 py-3"
-                >
-                  <span className="grid h-9 w-9 flex-shrink-0 place-items-center rounded-lg bg-amber-50 text-base text-amber-700">
-                    <FiFile />
-                  </span>
-                  <div className="min-w-0 flex-1">
-                    <div className="text-sm font-semibold">
-                      {contribution.files && contribution.files.length > 0 ? (
-                        <div className="flex flex-col gap 1">
-                          {contribution.files.map((file) => (
-                            <div
-                              key={file._id}
-                              className="flex items-center gap-2"
-                            >
-                              <span className="truncate">{file.name}</span>
-                              {file.webUrl && (
-                                <a
-                                  href={file.webUrl}
-                                  target="_blank"
-                                  rel="noopener noreferrer"
-                                  className="text-xs text-blue-600 hover:underline"
-                                >
-                                  View
-                                </a>
-                              )}
-                              {file.downloadUrl && (
-                                <button
-                                  onClick={() => handleDownload(file.fileId)}
-                                  className="text-xs text-blue-600 hover:underline"
-                                >
-                                  Download
-                                </button>
-                              )}
-                            </div>
-                          ))}
-                        </div>
-                      ) : (
-                        contribution.contributionId
-                      )}
-                    </div>
-                  </div>
-                  <div className="flex flex-shrink-0 gap-2">
-                    <button
-                      onClick={() =>
-                        handleContributionAction(
-                          contribution.contributionId,
-                          "approve",
-                        )
-                      }
-                      disabled={processingId === contribution.contributionId}
-                      className="inline-flex items-center gap-1.5 rounded-lg bg-green-600 px-3.5 py-2 text-sm font-semibold text-white hover:bg-green-700 disabled:opacity-60"
-                    >
-                      <FiCheck /> Approve
-                    </button>
-                    <button
-                      onClick={() =>
-                        handleContributionAction(
-                          contribution.contributionId,
-                          "reject",
-                        )
-                      }
-                      disabled={processingId === contribution.contributionId}
-                      className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-sm font-semibold text-red-600 hover:border-red-200 hover:bg-red-50 disabled:opacity-60"
-                    >
-                      <FiX /> Reject
-                    </button>
-                  </div>
-                </div>
-              ))
+              <ContributionReviews
+                contributions={pendingContributions}
+                onReviewed={loadData}
+              />
             )}
           </div>
         </section>
