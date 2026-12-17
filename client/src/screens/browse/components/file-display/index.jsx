@@ -1,3 +1,4 @@
+import { FileStatus } from "../../../../components/ui/file-status";
 import "./styles.scss";
 import { useState } from "react";
 import { fileDetails, formatFileSize } from "../../../../utils/format-file";
@@ -138,13 +139,7 @@ const FileDisplay = ({ file, isMobileView = false }) => {
         fileId={file.fileId}
         type={type}
       />
-      {user?.isBR && (
-        <span
-          className={`state-tag ${file.isVerified ? "approved" : "pending"}`}
-        >
-          {file.isVerified ? "Verified" : "Pending"}
-        </span>
-      )}
+      {user?.isBR && <FileStatus verified={file.isVerified} />}
       <button
         type="button"
         className="file-details"

@@ -1,3 +1,4 @@
+import { visibleFilename } from "../../utils/format-file";
 import { useState } from "react";
 import { verifyFile, unverifyFile } from "../../api/file";
 import { toast } from "../../feedback";
@@ -32,7 +33,7 @@ export function FileReviewDialog({
   return (
     <ActionDialog
       context={courseCode}
-      title={`${verb} “${file.name}”?`}
+      title={`${verb} “${visibleFilename(file.name)}”?`}
       description={
         deleting
           ? "This permanently deletes the file. This cannot be undone."

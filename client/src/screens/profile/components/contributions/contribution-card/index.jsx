@@ -1,3 +1,5 @@
+import { FileStatus } from "../../../../../components/ui/file-status";
+import { fileDetails } from "../../../../../utils/format-file";
 import "./styles.scss";
 import { FileReviewDialog } from "../../../../../components/ui/file-review-dialog";
 import * as date from "date-and-time";
@@ -5,6 +7,7 @@ import { useState } from "react";
 
 export default function ContributionCard(props) {
   const [review, setReview] = useState(null);
+  const { stem, extension, contributor } = fileDetails(props.file.name);
   const now = new Date(props.uploadDate);
   const pattern = date.compile(`DD MMM YYYY   hh:mm A`);
   const finalDate = date.format(now, pattern);
@@ -14,33 +17,37 @@ export default function ContributionCard(props) {
         <p>{finalDate}</p>
         <p>{props.courseCode}</p>
       </div>
-      <p className="content">
-        <a className="file-link" href={props?.file?.webUrl} target="_blank">
-          {props?.file?.name}
+      <div className="content">
+        <a
+          className="file-link"
+          href={props.file.webUrl}
+          target="_blank"
+          rel="noreferrer"
+        >
+          {stem}
+          {extension}
         </a>
-      </p>
-
+        <p>By {contributor}</p>
+      </div>
       {props.isBR ? (
         <div className="br_btn">
           <button
             type="button"
-            className="btn"
+            className="ch-action success"
             onClick={() => setReview("verify")}
           >
-            APPROVE
+            Approve
           </button>
           <button
             type="button"
-            className="btn"
+            className="ch-action danger"
             onClick={() => setReview("delete")}
           >
-            DELETE
+            Delete
           </button>
         </div>
       ) : (
-        <span className="btn">
-          {props.file.isVerified ? "APPROVED" : "PENDING"}
-        </span>
+        <FileStatus verified={props.file.isVerified} />
       )}
       {review && (
         <FileReviewDialog

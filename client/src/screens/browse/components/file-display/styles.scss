@@ -28,18 +28,6 @@
     position: absolute;
     right: 8px;
     top: 8px;
-    font: var(--ch-badge);
-    padding: 4px 8px;
-    border-radius: var(--ch-radius-badge);
-    border: 1px solid currentColor;
-    &.approved {
-      color: var(--ch-success);
-      background: var(--ch-success-bg);
-    }
-    &.pending {
-      color: var(--ch-warning);
-      background: var(--ch-warning-bg);
-    }
   }
   button {
     background: none;
