@@ -12,8 +12,6 @@ import API_BASE_URL from "../../../../api/server";
 import {
   getThumbnail,
   getFileDownloadLink,
-  verifyFile,
-  unverifyFile,
   renameFile,
 } from "../../../../api/file";
 import {
@@ -21,7 +19,7 @@ import {
   RemoveFileFromFolder,
   UpdateFileVerificationStatus,
 } from "../../../../actions/file-browser-actions.js";
-import ConfirmDialog from "./components/confirm-dialog.jsx";
+import { FileReviewDialog } from "../../../../components/ui/file-review-dialog";
 import FileRename from "./components/file-rename.jsx";
 import { fetchFolder } from "../../../../api/folder.js";
 
@@ -29,10 +27,7 @@ const FileDisplay = ({ file, isMobileView = false, index = 0 }) => {
   const user = useSelector((state) => state.user?.user);
   const fileSize = formatFileSize(file.size);
   const fileType = formatFileType(file.name);
-  const [showDialog, setShowDialog] = useState(false);
-  const [dialogType, setDialogType] = useState("verify");
-  const [onConfirmAction, setOnConfirmAction] = useState(() => () => {});
-  const [isProcessing, setIsProcessing] = useState(false);
+  const [review, setReview] = useState(null);
 
   let name = file.name;
   let _dispName = formatFileName(name);
@@ -164,48 +159,6 @@ const FileDisplay = ({ file, isMobileView = false, index = 0 }) => {
     }
   };
 
-  const handleVerify = async () => {
-    setDialogType("verify");
-    setOnConfirmAction(() => async () => {
-      if (isProcessing) return;
-
-      try {
-        setIsProcessing(true);
-        await verifyFile(file._id);
-        toast.success("File verified!");
-        dispatch(UpdateFileVerificationStatus(file._id, true));
-      } catch (err) {
-        console.error("Error verifying:", err);
-        toast.error("Failed to verify file.");
-      } finally {
-        setIsProcessing(false);
-        setShowDialog(false);
-      }
-    });
-    setShowDialog(true);
-  };
-
-  const handleUnverify = () => {
-    setDialogType("delete");
-    setOnConfirmAction(() => async () => {
-      if (isProcessing) return;
-
-      try {
-        setIsProcessing(true);
-        await unverifyFile(file._id, file.fileId, currFolderId);
-        toast.success("File deleted!");
-        dispatch(RemoveFileFromFolder(file._id));
-      } catch (err) {
-        console.error("Error deleting:", err);
-        toast.error("Failed to delete file.");
-      } finally {
-        setIsProcessing(false);
-        setShowDialog(false);
-      }
-    });
-    setShowDialog(true);
-  };
-
   return (
     <div
       className={`file-display ${
@@ -237,20 +190,22 @@ const FileDisplay = ({ file, isMobileView = false, index = 0 }) => {
         <div className="top">
           {!isMobileView && user?.isBR && !isReadOnlyCourse && (
             <>
-              {!file.isVerified ? (
-                <span
+              {!file.isVerified && (
+                <button
+                  type="button"
                   className="verify"
-                  onClick={handleVerify}
+                  onClick={() => setReview("verify")}
                   title="Verify"
-                ></span>
-              ) : (
-                <></>
+                  aria-label={`Verify ${file.name}`}
+                />
               )}
-              <span
+              <button
+                type="button"
                 className="unverify"
-                onClick={handleUnverify}
+                onClick={() => setReview("delete")}
                 title="Delete"
-              ></span>
+                aria-label={`Delete ${file.name}`}
+              />
             </>
           )}
 
@@ -292,13 +247,21 @@ const FileDisplay = ({ file, isMobileView = false, index = 0 }) => {
           <p className="contributor">{capitalise(contributor)}</p>
         </div>
       </div>
-      {!isMobileView && (
-        <ConfirmDialog
-          isOpen={showDialog}
-          type={dialogType}
-          onConfirm={onConfirmAction}
-          onCancel={() => setShowDialog(false)}
-          isLoading={isProcessing}
+      {review && (
+        <FileReviewDialog
+          action={review}
+          file={file}
+          folderId={currFolderId}
+          courseCode={currCourseCode}
+          onReviewed={() => {
+            dispatch(
+              review === "delete"
+                ? RemoveFileFromFolder(file._id)
+                : UpdateFileVerificationStatus(file._id, true),
+            );
+            setReview(null);
+          }}
+          onCancel={() => setReview(null)}
         />
       )}
     </div>

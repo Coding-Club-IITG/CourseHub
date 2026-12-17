@@ -32,6 +32,13 @@
       opacity: 0;
     }
     .top {
+      &:focus-within {
+        opacity: 1;
+      }
+      button {
+        border: 0;
+        padding: 0;
+      }
       .verify {
         background: url(./assets/verify.svg), none;
       }

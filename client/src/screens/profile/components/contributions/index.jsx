@@ -122,8 +122,7 @@ const Contrisection = () => {
               file={file}
               key={file._id}
               parentFolder={entry.parentFolder}
-              verify={() => removeReviewed(file)}
-              unverify={() => removeReviewed(file)}
+              onReviewed={() => removeReviewed(file)}
               isBR={isBR}
             />
           ))

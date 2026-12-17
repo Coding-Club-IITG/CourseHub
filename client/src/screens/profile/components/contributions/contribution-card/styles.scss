@@ -7,7 +7,24 @@
   align-items: center;
   margin-bottom: 20px;
 
+  .btn {
+    border: 0;
+    padding: 10px 20px;
+    background: var(--ch-black);
+    color: var(--ch-paper);
+    font: var(--ch-label);
+  }
+  button.btn {
+    min-height: var(--ch-touch);
+    cursor: pointer;
+    &:hover {
+      background: var(--ch-quiet-on-dark);
+    }
+  }
   .br_btn {
+    flex-wrap: wrap;
+    justify-content: center;
+
     display: flex;
     flex-direction: row;
     gap: 10px;
