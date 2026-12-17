@@ -1,4 +1,5 @@
-import { BrowserRouter as Router, Route, Routes } from "react-router-dom";
+import "../../ui/missing-page.css";
+import { BrowserRouter as Router, Link, Route, Routes } from "react-router-dom";
 import CoursesWithoutBR from "./pages/courses-without-br";
 import Students from "./pages/students";
 import Courses from "./pages/courses";
@@ -58,11 +59,14 @@ function App() {
             <Route
               path="*"
               element={
-                <div className="p-10">
-                  <div className="bg-white/80 backdrop-blur-sm rounded-2xl shadow-lg border border-gray-200/60 p-10">
-                    Page Not Found
-                  </div>
-                </div>
+                <main className="missing-page">
+                  <strong>CourseHub Admin · 404</strong>
+                  <h1>Page not found</h1>
+                  <p>Check the link or return to the admin panel.</p>
+                  <Link to="/admin/" replace>
+                    Admin home
+                  </Link>
+                </main>
               }
             />
           </Routes>

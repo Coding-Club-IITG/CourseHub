@@ -1,3 +1,5 @@
+import { Link } from "react-router-dom";
+import "../../../../ui/missing-page.css";
 import { useEffect } from "react";
 
 const ErrorScreen = () => {
@@ -9,15 +11,14 @@ const ErrorScreen = () => {
   }, []);
 
   return (
-    <div
-      style={{
-        fontSize: "5rem",
-        textAlign: "center",
-        margin: "2rem",
-      }}
-    >
-      404: Not Found
-    </div>
+    <main className="missing-page">
+      <strong>CourseHub · 404</strong>
+      <h1>Page not found</h1>
+      <p>Check the link or return to CourseHub.</p>
+      <Link to="/" replace>
+        Go home
+      </Link>
+    </main>
   );
 };
 
