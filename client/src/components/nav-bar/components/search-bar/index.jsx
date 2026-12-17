@@ -20,7 +20,7 @@ const SearchBar = () => {
   };
   return (
     <div
-      className="course-search"
+      className={`course-search ${open ? "open" : ""}`}
       onBlur={(event) => {
         if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false);
       }}
@@ -28,6 +28,16 @@ const SearchBar = () => {
         if (event.key === "Escape") dismiss();
       }}
     >
+      <button
+        type="button"
+        className="phone-search"
+        aria-label="Find course"
+        aria-expanded={open}
+        onClick={() => {
+          setOpen(!open);
+          if (!open) requestAnimationFrame(() => input.current?.focus());
+        }}
+      />
       <form
         role="search"
         onSubmit={(event) => {

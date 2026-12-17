@@ -1,11 +1,7 @@
-.navbar-browse-screen {
-  height: max(8vh, 4rem);
-  background: var(--ch-black);
-}
 .controller {
   display: flex;
-  height: calc(100vh - max(8vh, 4rem));
-  height: calc(100dvh - max(8vh, 4rem));
+  height: calc(100vh - var(--ch-nav-height));
+  height: calc(100dvh - var(--ch-nav-height));
   overflow: hidden;
   .left {
     flex: 3;

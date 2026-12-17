@@ -1,9 +1,25 @@
-.navbar,
-.nav-browse {
+:root {
+  --ch-nav-height: 72px;
+  @media (max-width: 768px) {
+    --ch-nav-height: 64px;
+  }
+}
+.navbar {
+  height: var(--ch-nav-height);
+  z-index: var(--ch-layer-header);
   background: var(--ch-black);
   color: var(--ch-paper);
   position: relative;
   .nav-content {
+    padding-inline: clamp(24px, 4.7vw, 64px);
+    gap: 24px;
+    @media (max-width: 980px) {
+      gap: 18px;
+    }
+    @media (max-width: 768px) {
+      padding-inline: 16px;
+      gap: 0;
+    }
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -15,6 +31,11 @@
   }
   .navlinks {
     display: flex;
+    align-items: center;
+    gap: var(--ch-space-8);
+    @media (max-width: 980px) {
+      gap: var(--ch-space-5);
+    }
   }
   .phone-nav {
     display: none;
@@ -96,31 +117,4 @@
       }
     }
   }
-}
-.navbar {
-  margin-bottom: -2px;
-  .nav-content {
-    padding: 20px 64px;
-  }
-  @media (max-width: 980px) {
-    .nav-content {
-      flex-wrap: wrap;
-      row-gap: var(--ch-space-3);
-    }
-    .course-search {
-      order: 1;
-      flex-basis: 100%;
-      max-width: none;
-      margin: 0;
-    }
-  }
-  @media (max-width: 768px) {
-    .nav-content {
-      padding: 16px 20px;
-    }
-  }
-}
-.nav-browse {
-  height: 100%;
-  padding: 0 15px;
 }

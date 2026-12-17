@@ -361,9 +361,7 @@ const BrowseScreen = ({ isMobile }) => {
   );
   return (
     <Container color={"light"} type={"fluid"}>
-      <div className="navbar-browse-screen">
-        <NavBar browse onShare={ready ? openShare : undefined} />
-      </div>
+      <NavBar onShare={ready ? openShare : undefined} />
       <div className="controller">
         {isMobile ? (
           <>

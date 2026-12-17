@@ -10,7 +10,7 @@ import "./styles.scss";
 import "./course-hub-logo.scss";
 import "./components/nav-link/styles.scss";
 
-export default function NavBar({ browse = false, onShare }) {
+export default function NavBar({ onShare }) {
   const dispatch = useDispatch();
   const [open, setOpen] = useState(false);
   const menu = useRef(null);
@@ -51,12 +51,12 @@ export default function NavBar({ browse = false, onShare }) {
     </>
   );
   return (
-    <nav className={browse ? "nav-browse" : "navbar"} aria-label="Main">
+    <nav className="navbar" aria-label="Main">
       <div className="nav-content">
         <Link to="/dashboard" className="home-link" aria-label="CourseHub home">
           <Logo />
         </Link>
-        {!browse && <SearchBar />}
+        <SearchBar />
         <div className="navlinks desktop-nav">{links}</div>
         <div
           className="phone-nav"

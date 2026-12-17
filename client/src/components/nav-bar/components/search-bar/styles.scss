@@ -3,7 +3,35 @@
   flex: 1;
   min-width: 0;
   max-width: 32rem;
-  margin: 0 var(--ch-space-5);
+  .phone-search {
+    display: none;
+  }
+  @media (max-width: 768px) {
+    position: static;
+    flex: 0 0 var(--ch-touch);
+    margin-left: auto;
+    .phone-search {
+      display: block;
+      background: transparent url(./search.svg) center/20px no-repeat;
+      filter: invert(1);
+      height: var(--ch-touch);
+      width: var(--ch-touch);
+      border: none;
+    }
+    &:not(.open) form {
+      display: none;
+    }
+    form {
+      position: absolute;
+      top: 100%;
+      left: 12px;
+      right: 12px;
+      box-shadow: 0 0 0 12px black;
+    }
+    .search-results {
+      top: calc(100% + 56px);
+    }
+  }
   form {
     display: flex;
     background: var(--ch-paper);
@@ -18,6 +46,7 @@
     font: var(--ch-body);
   }
   input {
+    min-width: 0;
     flex: 1;
     min-width: 0;
     padding-left: var(--ch-space-3);
