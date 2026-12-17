@@ -1,3 +1,4 @@
+import Masthead from "@/components/masthead";
 import { useState } from "react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -11,55 +12,82 @@ export default function Login() {
 
   const onSubmit = async (e) => {
     e.preventDefault();
+    if (loading) return;
     setError("");
     setLoading(true);
     try {
       await adminLogin({ userId, password });
       window.location.href = "/admin/"; // redirect to admin home
-    } catch {
-      setError("Invalid credentials");
-    } finally {
+    } catch (error) {
+      setError(
+        [401, 403].includes(error.status)
+          ? "Check your user ID and password."
+          : "Couldn’t reach the sign-in service. Try again.",
+      );
       setLoading(false);
     }
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-50 flex items-center justify-center p-6">
-      <div className="bg-white/80 backdrop-blur-sm rounded-2xl shadow-lg border border-gray-200/60 p-8 w-full max-w-md">
-        <h1 className="text-2xl font-bold text-gray-900 mb-2">Admin Login</h1>
-        <p className="text-gray-600 mb-6">
-          Enter your credentials to access the admin panel.
-        </p>
-        {error && <div className="mb-4 text-sm text-red-600">{error}</div>}
-        <form onSubmit={onSubmit} className="space-y-4">
-          <div>
-            <label className="block text-sm text-gray-700 mb-1">User ID</label>
-            <Input
-              value={userId}
-              onChange={(e) => setUserId(e.target.value)}
-              placeholder="admin id"
-              required
-            />
-          </div>
-          <div>
-            <label className="block text-sm text-gray-700 mb-1">Password</label>
-            <Input
-              type="password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder="••••••••"
-              required
-            />
-          </div>
-          <Button
-            type="submit"
-            className="w-full bg-blue-600 hover:bg-blue-700"
-            disabled={loading}
-          >
-            {loading ? "Signing in..." : "Sign In"}
-          </Button>
-        </form>
+    <>
+      <Masthead />
+      <div className="py-[12vh] px-4">
+        <div className="mx-auto max-w-md bg-white border rounded-xl p-5 sm:p-6 shadow-sm">
+          <h1 className="text-2xl font-bold mb-2">Admin sign in</h1>
+          <p className="text-gray-600 mb-6">
+            Use your administrator account to continue.
+          </p>
+          {error && (
+            <p role="alert" className="text-danger mb-4">
+              {error}
+            </p>
+          )}
+          <form onSubmit={onSubmit} className="space-y-4">
+            <div>
+              <label
+                htmlFor="user-id"
+                className="block text-sm text-gray-700 mb-1"
+              >
+                User ID
+              </label>
+              <Input
+                value={userId}
+                onChange={(e) => setUserId(e.target.value)}
+                id="user-id"
+                name="username"
+                autoComplete="username"
+                disabled={loading}
+                required
+              />
+            </div>
+            <div>
+              <label
+                htmlFor="password"
+                className="block text-sm text-gray-700 mb-1"
+              >
+                Password
+              </label>
+              <Input
+                type="password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                id="password"
+                name="password"
+                autoComplete="current-password"
+                disabled={loading}
+                required
+              />
+            </div>
+            <Button
+              type="submit"
+              className="w-full bg-brand text-black hover:bg-brand/90"
+              disabled={loading}
+            >
+              {loading ? "Signing in..." : "Sign in"}
+            </Button>
+          </form>
+        </div>
       </div>
-    </div>
+    </>
   );
 }

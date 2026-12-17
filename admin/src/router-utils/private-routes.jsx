@@ -1,3 +1,4 @@
+import Masthead from "@/components/masthead";
 import { useEffect, useState } from "react";
 import { Navigate } from "react-router-dom";
 import Sidebar from "@/components/sidebar";
@@ -26,9 +27,12 @@ export default function PrivateRoute({ children }) {
 
   if (loading)
     return (
-      <p className="p-6 text-slate-600" role="status">
-        Checking session…
-      </p>
+      <div className="w-full">
+        <Masthead />
+        <p className="p-6 text-slate-600" role="status">
+          Checking session…
+        </p>
+      </div>
     );
   if (!ok) return <Navigate to="/admin/login" replace />;
   return (
