@@ -264,6 +264,14 @@ function Courses() {
                 {missing
                   ? "These courses have no enrolled branch representative."
                   : "Checking BR coverage…"}
+                {missing && (
+                  <Link
+                    to="/admin/students?br=only"
+                    className="font-bold hover:underline py-2"
+                  >
+                    Manage BRs →
+                  </Link>
+                )}
               </div>
             )
           )}

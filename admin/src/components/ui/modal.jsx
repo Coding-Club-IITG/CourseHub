@@ -143,20 +143,4 @@ function ModalFooter({ children, className, ...props }) {
   );
 }
 
-function ModalCloseButton({ onClose, className, ...props }) {
-  return (
-    <button
-      onClick={onClose}
-      aria-label="Close"
-      className={cn(
-        "absolute top-3 right-3 text-gray-600 hover:text-gray-900 text-xl font-bold w-11 h-11 flex items-center justify-center rounded-full hover:bg-gray-100 transition-colors",
-        className,
-      )}
-      {...props}
-    >
-      ✕
-    </button>
-  );
-}
-
-export { Modal, ModalHeader, ModalBody, ModalFooter, ModalCloseButton };
+export { Modal, ModalHeader, ModalBody, ModalFooter };

@@ -7,6 +7,7 @@ import {
 import { Table } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { useLocation, useNavigate } from "react-router-dom";
 import { useState, useEffect } from "react";
 import {
   fetchStudents,
@@ -150,7 +151,9 @@ export default function Students() {
   const [revision, setRevision] = useState(0);
   const [searchQuery, setSearchQuery] = useState("");
   const [expandedId, setExpandedId] = useState(null);
-  const [showBROnly, setShowBROnly] = useState(false);
+  const location = useLocation();
+  const navigate = useNavigate();
+  const showBROnly = new URLSearchParams(location.search).get("br") === "only";
   const [showAddModal, setShowAddModal] = useState(false);
 
   const [rowConfirm, setRowConfirm] = useState(null);
@@ -239,7 +242,9 @@ export default function Students() {
             [true, "BRs only"],
           ]}
           onChange={(br) => {
-            setShowBROnly(br);
+            navigate(br ? "/admin/students?br=only" : "/admin/students", {
+              replace: true,
+            });
             setSearchQuery("");
             setExpandedId(null);
           }}
