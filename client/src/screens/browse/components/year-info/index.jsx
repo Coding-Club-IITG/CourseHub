@@ -89,7 +89,7 @@ const YearInfo = ({
         <div className="year-content">
           {course &&
             course.map((year, idx) => {
-              const fileCount = getSubtreeFileCount(year);
+              const fileCount = getSubtreeFileCount(year, isBR);
               const isEmpty = fileCount === 0;
 
               return (

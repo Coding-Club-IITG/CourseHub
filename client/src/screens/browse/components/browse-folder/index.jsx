@@ -31,7 +31,7 @@ const BrowseFolder = ({
   const courseCode =
     subject ||
     (folderData?.courses ? folderData.courses[0] : folderData?.course);
-  const fileCount = getSubtreeFileCount(folderData);
+  const fileCount = getSubtreeFileCount(folderData, isBR);
   const isReadOnlyCourse =
     user?.readOnly?.some(
       (c) => c.code.toLowerCase() === courseCode?.toLowerCase(),

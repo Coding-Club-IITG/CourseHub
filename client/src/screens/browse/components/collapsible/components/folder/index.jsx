@@ -14,9 +14,10 @@ import { useNavigate } from "react-router-dom";
 const Folder = ({ folder, state }) => {
   const dispatch = useDispatch();
   const navigate = useNavigate();
+  const isBR = useSelector((state) => state.user.user?.isBR);
   const _state = useSelector((state) => state.fileBrowser);
   const [open, setOpen] = useState(state ? state : false);
-  const fileCount = getSubtreeFileCount(folder);
+  const fileCount = getSubtreeFileCount(folder, isBR);
 
   const closeFolder = (e) => {
     e.stopPropagation();

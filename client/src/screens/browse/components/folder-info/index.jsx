@@ -10,12 +10,13 @@ import JSZip from "jszip";
 import { saveAs } from "file-saver";
 import { fetchFolder } from "../../../../api/folder";
 import {
+  canViewFile,
   getSubtreeFileCount,
   findParentFolder,
 } from "../../../../utils/folder-utils";
 import { useLocation, useNavigate } from "react-router-dom";
 
-async function buildArchive(folderId, courseCode) {
+async function buildArchive(folderId, courseCode, isBR) {
   const zip = new JSZip();
   let saved = 0;
   let failed = 0;
@@ -28,6 +29,7 @@ async function buildArchive(folderId, courseCode) {
         if (folder.childType === "Folder") {
           await addFolder(child._id, entry + "/");
         } else {
+          if (!canViewFile(child, isBR)) continue;
           if (zip.file(entry)) throw new Error("Duplicate file path");
           const link = await getFileDownloadLink(child.webUrl);
           const response = await fetch(link);
@@ -56,7 +58,7 @@ const FolderInfo = ({
 }) => {
   const dispatch = useDispatch();
   const currentFolder = useSelector((state) => state.fileBrowser.currentFolder);
-  const totalSubtreeFiles = getSubtreeFileCount(currentFolder);
+  const totalSubtreeFiles = getSubtreeFileCount(currentFolder, isBR);
   const [showConfirm, setShowConfirm] = useState(false);
   const [newFolderName, setNewFolderName] = useState("");
   const [childType, setChildType] = useState("File");
@@ -149,13 +151,17 @@ const FolderInfo = ({
     if (isDownloading) return;
 
     if (totalSubtreeFiles === 0) {
-      toast.info("Folder is empty. Nothing to download.");
+      toast.info("No available files to download.");
       return;
     }
 
     try {
       setIsDownloading(true);
-      const { zip, saved, failed } = await buildArchive(folderId, courseCode);
+      const { zip, saved, failed } = await buildArchive(
+        folderId,
+        courseCode,
+        isBR,
+      );
       if (!saved) {
         if (failed) toast.error("No files could be downloaded. Try again.");
         else toast.info("Folder is empty. Nothing to download.");

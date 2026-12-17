@@ -417,7 +417,7 @@ const BrowseScreen = () => {
                     }
                     disabled={!currCourse || !allYears.length}
                     options={allYears.map((year, idx) => {
-                      const count = getSubtreeFileCount(year);
+                      const count = getSubtreeFileCount(year, user.user?.isBR);
                       const isYearEmpty = count === 0;
                       return {
                         value: idx.toString(),
@@ -440,19 +440,10 @@ const BrowseScreen = () => {
                 {!folderData ? (
                   noFolder
                 ) : folderData?.childType === "File" ? (
-                  folderData?.children?.length === 0 ? (
-                    <p
-                      className="empty-message"
-                      key={folderData?._id || "empty-files"}
-                    >
-                      No files available.
-                    </p>
-                  ) : (
-                    <FileController
-                      files={folderData?.children}
-                      isMobileView={isMobile}
-                    />
-                  )
+                  <FileController
+                    files={folderData.children}
+                    isMobileView={isMobile}
+                  />
                 ) : folderData?.children?.length === 0 ? (
                   <div
                     className="empty-folder"
@@ -558,16 +549,10 @@ const BrowseScreen = () => {
                 {!folderData ? (
                   noFolder
                 ) : folderData?.childType === "File" ? (
-                  folderData?.children?.length === 0 ? (
-                    <p
-                      className="empty-message"
-                      key={folderData?._id || "empty-files"}
-                    >
-                      No files available.
-                    </p>
-                  ) : (
-                    <FileController files={folderData?.children} />
-                  )
+                  <FileController
+                    files={folderData.children}
+                    isMobileView={isMobile}
+                  />
                 ) : folderData?.children?.length === 0 ? (
                   <div
                     className="empty-folder"
