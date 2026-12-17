@@ -6,12 +6,23 @@ import { fetchExamDates, saveExamDates } from "@/apis/event";
 
 import { ListError } from "@/components/ui/list-error";
 
-const groups = { firstYearDates: "1st Year", otherDates: "2nd+ Year" };
-const fields = { midSem: "Mid-Sem", endSem: "End-Sem" };
+import { PageHeading, FormFooter } from "@/components/ui/page";
+import { Alert } from "@/components/ui/alert";
+
+const groups = {
+  firstYearDates: "First year",
+  otherDates: "Second year and above",
+};
+const fields = { midSem: "Mid-semester", endSem: "End-semester" };
+const dateLabel = new Intl.DateTimeFormat("en-GB", {
+  dateStyle: "medium",
+  timeZone: "Asia/Kolkata",
+});
 
 function validate({ midSem, endSem }) {
   if (!midSem || !endSem) return "Choose both exam dates.";
-  if (endSem < midSem) return "End-Sem must be on or after Mid-Sem.";
+  if (endSem < midSem)
+    return `End-semester must be on or after ${dateLabel.format(new Date(midSem))}.`;
   return "";
 }
 
@@ -40,7 +51,16 @@ export default function ExamDates() {
     event.preventDefault();
     if (saving || !dates) return;
     setSubmitted(true);
-    if (Object.keys(groups).some((key) => validate(dates[key]))) return;
+    const invalidGroup = Object.keys(groups).find((key) =>
+      validate(dates[key]),
+    );
+    if (invalidGroup) {
+      const field = dates[invalidGroup].midSem ? "endSem" : "midSem";
+      event.currentTarget.elements
+        .namedItem(invalidGroup + "-" + field)
+        .focus();
+      return;
+    }
     setSaveError(false);
     setSaving(true);
     try {
@@ -58,84 +78,89 @@ export default function ExamDates() {
     }
   };
   return (
-    <form noValidate onSubmit={save} className="space-y-6 p-4 md:p-8 max-w-4xl">
-      <div>
-        <h1 className="text-2xl font-bold">Exam Dates</h1>
-        <p className="text-gray-600 mt-1">
-          Mid-Sem and End-Sem dates shown to students (IST)
-        </p>
-      </div>
-      {failed ? (
-        <ListError
-          title="Couldn’t load exam dates"
-          onRetry={() => {
-            setFailed(false);
-            retry((v) => v + 1);
-          }}
+    <div className="admin-page">
+      <div className="max-w-[820px]">
+        <PageHeading
+          title="Exam dates"
+          description="Set the dates used for student countdowns. All dates use India Standard Time (IST)."
         />
-      ) : !dates ? (
-        <p role="status">Loading exam dates…</p>
-      ) : (
-        <>
-          {Object.entries(groups).map(([key, title]) => {
-            const error = submitted && validate(dates[key]);
-            const errorId = key + "-error";
-            return (
-              <fieldset
-                key={key}
-                className="bg-white border rounded-xl px-4 py-5 sm:p-6 min-w-0"
-              >
-                <legend className="text-lg font-bold px-1">{title}</legend>
-                <div className="grid sm:grid-cols-2 gap-4">
-                  {Object.entries(fields).map(([field, label]) => {
-                    const value = dates[key][field] || "";
-                    const invalid =
-                      !!error &&
-                      (!value || (field === "endSem" && !!dates[key].midSem));
-                    return (
-                      <label
-                        key={field}
-                        className="text-sm font-medium min-w-0"
-                      >
-                        {label}
-                        <Input
-                          required
-                          type="date"
-                          className="mt-2"
-                          value={value}
-                          disabled={saving}
-                          aria-invalid={invalid}
-                          aria-describedby={invalid ? errorId : undefined}
-                          onChange={(e) => {
-                            setSaveError(false);
-                            setDates({
-                              ...dates,
-                              [key]: { ...dates[key], [field]: e.target.value },
-                            });
-                          }}
-                        />
-                      </label>
-                    );
-                  })}
-                </div>
-                {error && (
-                  <p id={errorId} role="alert" className="mt-3 text-danger">
-                    {error}
-                  </p>
-                )}
-              </fieldset>
-            );
-          })}
-          {saveError && (
-            <p role="alert" className="text-danger">
-              Couldn’t save exam dates. Try again.
-            </p>
-          )}
-          <Button disabled={saving} type="submit">
-            {saving ? "Saving…" : "Save"}
-          </Button>
-        </>
-      )}
-    </form>
+        {failed ? (
+          <ListError
+            title="Couldn’t load exam dates"
+            onRetry={() => {
+              setFailed(false);
+              retry((v) => v + 1);
+            }}
+          />
+        ) : !dates ? (
+          <p role="status">Loading exam dates…</p>
+        ) : (
+          <form noValidate onSubmit={save} className="rounded-xl border">
+            {Object.entries(groups).map(([key, title]) => {
+              const error = submitted && validate(dates[key]);
+              const errorId = key + "-error";
+              return (
+                <fieldset
+                  key={key}
+                  className="px-4 py-5 sm:p-6 min-w-0 [&+fieldset]:border-t"
+                >
+                  <legend className="float-left w-full text-xl font-bold mb-4">
+                    {title}
+                  </legend>
+                  <div className="clear-both grid sm:grid-cols-2 gap-4">
+                    {Object.entries(fields).map(([field, label]) => {
+                      const value = dates[key][field] || "";
+                      const invalid =
+                        !!error &&
+                        (!value || (field === "endSem" && !!dates[key].midSem));
+                      return (
+                        <label key={field} className="font-bold min-w-0">
+                          {label}
+                          <Input
+                            required
+                            type="date"
+                            name={key + "-" + field}
+                            className="mt-2"
+                            value={value}
+                            disabled={saving}
+                            aria-invalid={invalid}
+                            aria-describedby={invalid ? errorId : undefined}
+                            onChange={(e) => {
+                              setSaveError(false);
+                              setDates({
+                                ...dates,
+                                [key]: {
+                                  ...dates[key],
+                                  [field]: e.target.value,
+                                },
+                              });
+                            }}
+                          />
+                        </label>
+                      );
+                    })}
+                  </div>
+                  {error && (
+                    <Alert id={errorId} variant="destructive" className="mt-4">
+                      {error}
+                    </Alert>
+                  )}
+                </fieldset>
+              );
+            })}
+            {saveError && (
+              <p role="alert" className="mx-4 mb-4 text-danger">
+                Couldn’t save exam dates. Try again.
+              </p>
+            )}
+            <FormFooter note="Both groups are saved together.">
+              <Button disabled={saving} type="submit">
+                {saving ? "Saving…" : "Save dates"}
+              </Button>
+            </FormFooter>
+          </form>
+        )}
+      </div>
+    </div>
   );
 }
