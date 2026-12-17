@@ -1,25 +1,9 @@
 import { toast } from "../feedback";
-import { useState, useEffect } from "react";
-import {
-  FaEye,
-  FaSearch,
-  FaBook,
-  FaPlus,
-  FaEdit,
-  FaTimes,
-  FaExclamationTriangle,
-  FaCopy,
-  FaCheck,
-  FaTrash,
-} from "react-icons/fa";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
+import { useEffect, useState, useMemo } from "react";
+import { FiEdit2, FiUpload, FiTrash2, FiX, FiCheck } from "react-icons/fi";
+import { Link } from "react-router-dom";
+import { Table } from "@/components/ui/table";
+import { PageHeading, FilterBar, EmptyState } from "@/components/ui/page";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ListError } from "@/components/ui/list-error";
@@ -27,21 +11,24 @@ import { Badge } from "@/components/ui/badge";
 import { ConfirmDialog } from "@/components/ui/modal";
 import CourseImport from "@/components/course-import";
 import { fetchCourses, updateCourseName, deleteCourse } from "@/apis/courses";
-import { useNavigate } from "react-router-dom";
-
-const pageClassName =
-  "min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-50";
-const headerClassName =
-  "bg-white/80 backdrop-blur-sm rounded-2xl shadow-lg border border-gray-200/50 p-6 transition-all duration-300 hover:shadow-xl";
+const normalize = (code) => code.toUpperCase().replace(/\s+/g, "");
+function duplicateCodes(courses) {
+  const seen = new Set(),
+    duplicates = new Set();
+  for (const course of courses) {
+    const code = normalize(course.code);
+    if (seen.has(code)) duplicates.add(code);
+    seen.add(code);
+  }
+  return duplicates;
+}
 
 function Courses() {
-  const navigate = useNavigate();
   const [courses, setCourses] = useState([]);
   const [search, setSearch] = useState("");
   const [listStatus, setListStatus] = useState("loading");
   const loading = listStatus === "loading";
   const [requestedPage, setCurrentPage] = useState(1);
-  const [hoveredRow, setHoveredRow] = useState(null);
   const [showOnlyNameless, setShowOnlyNameless] = useState(false);
   const [showOnlyDuplicates, setShowOnlyDuplicates] = useState(false);
   const [editingCode, setEditingCode] = useState(null);
@@ -130,348 +117,152 @@ function Courses() {
     setCourseToDelete(null);
   };
 
-  const handlePageChange = (page) => {
+  const duplicates = useMemo(() => duplicateCodes(courses), [courses]);
+  const term = search.trim().toLowerCase();
+  const filtered = courses.filter(
+    ({ code, name }) =>
+      (normalize(code).includes(normalize(term)) ||
+        name.toLowerCase().includes(term)) &&
+      (!showOnlyNameless || name === "Name Unavailable" || !name.trim()) &&
+      (!showOnlyDuplicates || duplicates.has(normalize(code))),
+  );
+  const pages = Math.max(1, Math.ceil(filtered.length / itemsPerPage));
+  const page = Math.min(pages, requestedPage);
+  const start = (page - 1) * itemsPerPage;
+  const rows = filtered.slice(start, start + itemsPerPage);
+  const changePage = (page) => {
+    cancelEdit();
     setCurrentPage(page);
   };
-
-  // Function to detect duplicate courses
-  const getDuplicateCourses = () => {
-    const codeCount = {};
-    const duplicates = [];
-
-    courses.forEach((course) => {
-      const normalizedCode = course.code.replace(/\s+/g, "").toUpperCase();
-      if (codeCount[normalizedCode]) {
-        codeCount[normalizedCode].push(course);
-      } else {
-        codeCount[normalizedCode] = [course];
-      }
-    });
-
-    Object.values(codeCount).forEach((coursesWithSameCode) => {
-      if (coursesWithSameCode.length > 1) {
-        duplicates.push(...coursesWithSameCode);
-      }
-    });
-
-    return duplicates;
+  const clear = () => {
+    setSearch("");
+    setShowOnlyDuplicates(false);
+    setShowOnlyNameless(false);
+    changePage(1);
   };
-
-  const filteredCourses = courses.filter((course) => {
-    const matchesSearch = course.code
-      ?.toLowerCase()
-      .includes(search.toLowerCase());
-    const matchesNamelessFilter = showOnlyNameless
-      ? course.name == "Name Unavailable"
-      : true;
-
-    let matchesDuplicateFilter = true;
-    if (showOnlyDuplicates) {
-      const duplicates = getDuplicateCourses();
-      matchesDuplicateFilter = duplicates.some((dup) => dup._id === course._id);
-    }
-
-    return matchesSearch && matchesNamelessFilter && matchesDuplicateFilter;
-  });
-
-  const totalPages = Math.max(
-    1,
-    Math.ceil(filteredCourses.length / itemsPerPage),
+  const filter = (value, setValue, label) => (
+    <Button
+      size="sm"
+      variant="outline"
+      disabled={saving}
+      className="border-border font-normal aria-pressed:bg-(--ch-warning-bg) aria-pressed:border-brand aria-pressed:font-bold"
+      aria-pressed={value}
+      onClick={() => {
+        setValue(!value);
+        changePage(1);
+      }}
+    >
+      {label}
+    </Button>
   );
-  const currentPage = requestedPage > totalPages ? 1 : requestedPage;
-  const paginatedCourses = filteredCourses.slice(
-    (currentPage - 1) * itemsPerPage,
-    currentPage * itemsPerPage,
-  );
-
-  const heading = (
-    <div className="flex items-center space-x-4">
-      <div className="p-3 bg-gradient-to-br from-blue-500 to-blue-600 rounded-xl shadow-lg">
-        <FaBook className="h-7 w-7 text-white" />
-      </div>
-      <div>
-        <h1 className="text-4xl font-bold bg-gradient-to-r from-gray-900 to-gray-700 bg-clip-text text-transparent">
-          Courses
-        </h1>
-        {listStatus !== "error" && (
-          <p className="text-gray-600 mt-2 text-lg">
-            Manage and view all courses in the system
-          </p>
-        )}
-      </div>
-    </div>
-  );
-
-  if (listStatus === "error") {
-    return (
-      <div className={pageClassName}>
-        <div className="p-6">
-          <div className={`${headerClassName} space-y-6`}>
-            {heading}
-            <ListError
-              title="Couldn’t load the course list"
-              onRetry={() => setListStatus("loading")}
-            />
-          </div>
-        </div>
-      </div>
-    );
-  }
 
   return (
-    <div className={pageClassName}>
-      <div className="p-3 sm:p-6 space-y-6">
-        {/* Header Section */}
-        <div className={headerClassName}>
-          <div className="flex items-center justify-between flex-wrap gap-4 mb-6">
-            {heading}
-            <div className="flex items-center flex-wrap gap-4">
-              <div className="text-right space-y-1">
-                <Badge
-                  variant="secondary"
-                  className="text-sm px-3 py-1 bg-blue-100 text-blue-800 border border-blue-200"
-                >
-                  {filteredCourses.length} courses
-                </Badge>
-                {(() => {
-                  const duplicates = getDuplicateCourses();
-                  return (
-                    duplicates.length > 0 && (
-                      <Badge
-                        variant="secondary"
-                        className="text-xs px-2 py-1 bg-red-100 text-red-800 border border-red-200 block"
-                      >
-                        {duplicates.length} duplicates
-                      </Badge>
-                    )
-                  );
-                })()}
-              </div>
-              <Button
-                variant="primary"
-                className="duration-200 transform hover:scale-105"
-                disabled={listStatus !== "ready" || saving}
-                onClick={() => setShowUploadModal(true)}
-              >
-                <FaPlus className="mr-2 h-4 w-4" />
-                Add Courses
+    <div className="admin-page">
+      <PageHeading
+        title="Courses"
+        count={listStatus === "ready" ? filtered.length : null}
+      >
+        <Button
+          disabled={listStatus !== "ready" || saving}
+          className="max-sm:w-full"
+          onClick={() => setShowUploadModal(true)}
+        >
+          <FiUpload />
+          Import CSV
+        </Button>
+      </PageHeading>
+      {loading ? (
+        <p role="status">Loading courses…</p>
+      ) : listStatus === "error" ? (
+        <ListError
+          title="Couldn’t load courses"
+          onRetry={() => setListStatus("loading")}
+        />
+      ) : (
+        <>
+          <FilterBar
+            label="Search code or course name"
+            value={search}
+            onChange={(value) => {
+              setSearch(value);
+              changePage(1);
+            }}
+          >
+            {filter(
+              showOnlyDuplicates,
+              setShowOnlyDuplicates,
+              "Duplicate code",
+            )}
+            {filter(showOnlyNameless, setShowOnlyNameless, "Missing name")}
+          </FilterBar>
+          {!rows.length ? (
+            <EmptyState title="No matching courses">
+              <p>Try a shorter search or remove a filter.</p>
+              <Button variant="outline" onClick={clear}>
+                Clear filters
               </Button>
-            </div>
-          </div>
-
-          {/* Search Section */}
-          <div className="flex flex-wrap items-center gap-4">
-            <div className="relative w-full lg:w-auto max-w-md">
-              <FaSearch className="absolute left-4 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4" />
-              <Input
-                type="text"
-                value={search}
-                aria-label="Search courses by code"
-                onChange={(e) => {
-                  setSearch(e.target.value);
-                  setCurrentPage(1);
-                }}
-                placeholder="Search courses by code..."
-                className="pl-12 bg-white/80 border-gray-200 focus:bg-white focus:border-blue-500 focus:ring-2 focus:ring-blue-200 transition-all duration-200"
-              />
-            </div>
-            <Button
-              variant={showOnlyNameless ? "default" : "outline"}
-              onClick={() => {
-                setShowOnlyNameless(!showOnlyNameless);
-                setCurrentPage(1);
-              }}
-              className={`transition-all duration-200 ${
-                showOnlyNameless
-                  ? "bg-gradient-to-r from-yellow-500 to-yellow-600 text-white border-0 shadow-md"
-                  : "bg-white/80 border-gray-200 hover:bg-yellow-50/80 hover:border-yellow-300"
-              }`}
-            >
-              {showOnlyNameless ? "Show All" : "Show Nameless Only"}
-            </Button>
-            <Button
-              variant={showOnlyDuplicates ? "default" : "outline"}
-              onClick={() => {
-                setShowOnlyDuplicates(!showOnlyDuplicates);
-                setCurrentPage(1);
-              }}
-              className={`transition-all duration-200 ${
-                showOnlyDuplicates
-                  ? "bg-gradient-to-r from-red-500 to-red-600 text-white border-0 shadow-md"
-                  : "bg-white/80 border-gray-200 hover:bg-red-50/80 hover:border-red-300"
-              }`}
-            >
-              <FaCopy className="mr-2 h-4 w-4" />
-              {showOnlyDuplicates ? "Show All" : "Show Duplicates"}
-            </Button>
-          </div>
-        </div>
-
-        {/* Content Section */}
-        {loading ? (
-          <div className="bg-white/80 backdrop-blur-sm rounded-2xl shadow-lg border border-gray-200/50 p-12">
-            <div className="flex items-center justify-center">
-              <div className="text-center space-y-6">
-                <div className="relative">
-                  <div className="animate-spin rounded-full h-16 w-16 border-4 border-blue-200 border-t-blue-600 mx-auto"></div>
-                  <div className="absolute inset-0 flex items-center justify-center">
-                    <FaBook className="h-8 w-8 text-blue-600" />
-                  </div>
-                </div>
-                <div>
-                  <p className="text-xl font-semibold text-gray-900">
-                    Loading courses...
-                  </p>
-                  <p className="text-gray-500 mt-2">
-                    Please wait while we fetch the data
-                  </p>
-                </div>
-              </div>
-            </div>
-          </div>
-        ) : (
-          <div className="bg-white/80 backdrop-blur-sm rounded-2xl shadow-lg border border-gray-200/50 overflow-hidden transition-all duration-300 hover:shadow-xl">
-            <div className="p-6 border-b border-gray-200/50 bg-gradient-to-r from-gray-50 to-gray-100/50">
-              <div className="flex items-center justify-between flex-wrap gap-3">
-                <h2 className="text-xl font-semibold text-gray-900">
-                  Course List
-                </h2>
-                <div className="flex items-center flex-wrap gap-4">
-                  <div className="text-sm text-gray-600 bg-white/60 px-3 py-1 rounded-full border border-gray-200">
-                    Showing{" "}
-                    {filteredCourses.length
-                      ? (currentPage - 1) * itemsPerPage + 1
-                      : 0}{" "}
-                    to{" "}
-                    {Math.min(
-                      currentPage * itemsPerPage,
-                      filteredCourses.length,
-                    )}{" "}
-                    of {filteredCourses.length} results
-                  </div>
-                  {totalPages > 1 && (
-                    <div className="flex items-center space-x-2">
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={() =>
-                          handlePageChange(Math.max(1, currentPage - 1))
-                        }
-                        disabled={currentPage === 1}
-                        className="h-8 w-8 p-0 hover:bg-gray-100 transition-all duration-200"
-                        title="Previous page"
-                      >
-                        <span className="text-sm font-bold">‹</span>
-                      </Button>
-                      <div className="px-3 py-1 bg-blue-600 text-white rounded-md text-sm font-semibold min-w-[40px] text-center">
-                        {currentPage}
-                      </div>
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={() =>
-                          handlePageChange(
-                            Math.min(totalPages, currentPage + 1),
-                          )
-                        }
-                        disabled={currentPage === totalPages}
-                        className="h-8 w-8 p-0 hover:bg-gray-100 transition-all duration-200"
-                        title="Next page"
-                      >
-                        <span className="text-sm font-bold">›</span>
-                      </Button>
-                    </div>
-                  )}
-                </div>
-              </div>
-            </div>
-
-            <div className="overflow-hidden">
-              <Table className="max-lg:block">
-                <TableHeader className="max-lg:sr-only">
-                  <TableRow className="bg-gradient-to-r from-gray-50 to-gray-100/50 hover:from-gray-100 hover:to-gray-200/50 transition-all duration-200">
-                    <TableHead className="w-[200px] font-semibold text-gray-700 py-4 pl-6">
-                      Course Code
-                    </TableHead>
-                    <TableHead className="font-semibold text-gray-700 py-4 pl-6">
-                      Course Name
-                    </TableHead>
-                    <TableHead className="w-[120px] font-semibold text-gray-700 py-4 pl-6">
-                      Children
-                    </TableHead>
-                    <TableHead className="w-[120px] font-semibold text-gray-700 py-4 pl-6">
-                      Actions
-                    </TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody className="max-lg:block">
-                  {paginatedCourses.map((course, index) => {
-                    const duplicates = getDuplicateCourses();
-                    const isDuplicate = duplicates.some(
-                      (dup) => dup._id === course._id,
-                    );
-
+            </EmptyState>
+          ) : (
+            <>
+              <Table className="directory">
+                <thead>
+                  <tr>
+                    <th className="w-[14%]">Code</th>
+                    <th>Course name</th>
+                    <th className="w-[10%]">Folders</th>
+                    <th className="w-[100px]">Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {rows.map((course) => {
+                    const { code, name } = course;
+                    const editing = editingCode === code;
+                    const count = course.children?.length ?? 0;
                     return (
-                      <TableRow
-                        key={course._id || course.code}
-                        className={`max-lg:flex max-lg:flex-wrap max-lg:items-center max-lg:p-3 max-lg:[&_td]:p-1 transition-all duration-200 ${
-                          isDuplicate
-                            ? "bg-red-50/80 border-l-4 border-red-400"
-                            : hoveredRow === course.code
-                              ? "bg-blue-50/80 shadow-sm"
-                              : index % 2 === 0
-                                ? "bg-white/60"
-                                : "bg-gray-50/40"
-                        } hover:bg-blue-50/80 hover:shadow-sm`}
-                        onMouseEnter={() => setHoveredRow(course.code)}
-                        onMouseLeave={() => setHoveredRow(null)}
+                      <tr
+                        key={course._id || code}
+                        className={editing ? "editing" : ""}
+                        onKeyDown={(e) => {
+                          if (!editing || saving || e.nativeEvent.isComposing)
+                            return;
+                          if (e.key === "Escape") cancelEdit();
+                          if (e.key === "Enter" && e.target.tagName === "INPUT")
+                            saveEdit();
+                        }}
                       >
-                        <TableCell className="max-lg:w-full font-mono font-semibold text-gray-900 py-4 pl-6">
-                          <div className="flex items-center space-x-2">
-                            {isDuplicate && (
-                              <FaExclamationTriangle
-                                className="h-4 w-4 text-red-500"
-                                title="Duplicate course code"
-                              />
-                            )}
-                            {editingCode === course.code ? (
-                              <Input
-                                disabled={saving}
-                                value={editedCode}
-                                onChange={(e) => setEditedCode(e.target.value)}
-                                placeholder="Enter course code"
-                                aria-label="Course code"
-                                className="h-9 max-w-xs font-mono"
-                                onKeyDown={(e) => {
-                                  if (e.key === "Enter") saveEdit();
-                                  if (e.key === "Escape") cancelEdit();
-                                }}
-                              />
-                            ) : (
-                              <span>{course.code}</span>
-                            )}
-                          </div>
-                        </TableCell>
-                        <TableCell className="max-lg:w-full py-4 pl-6">
-                          {editingCode === course.code ? (
+                        <td>
+                          {editing ? (
+                            <Input
+                              aria-label="Code"
+                              autoFocus
+                              disabled={saving}
+                              value={editedCode}
+                              onChange={(e) => setEditedCode(e.target.value)}
+                            />
+                          ) : (
+                            <Link
+                              className="font-bold hover:underline"
+                              to={`/admin/courses/${encodeURIComponent(code)}`}
+                            >
+                              {code}
+                            </Link>
+                          )}
+                          {duplicates.has(normalize(code)) && (
+                            <Badge variant="warning">Duplicate</Badge>
+                          )}
+                        </td>
+                        <td className="wide">
+                          {editing ? (
                             <>
-                              {" "}
                               <Input
+                                aria-label="Course name"
                                 disabled={saving}
                                 value={editedName}
                                 onChange={(e) => setEditedName(e.target.value)}
-                                placeholder="Enter course name"
-                                aria-invalid={!!editError}
-                                aria-label="Course name"
-                                className="h-9 max-w-md"
-                                onKeyDown={(e) => {
-                                  if (e.key === "Enter") saveEdit();
-                                  if (e.key === "Escape") cancelEdit();
-                                }}
                               />
                               {editError && (
                                 <p
-                                  className="mt-2 text-sm text-danger whitespace-normal"
+                                  className="text-sm text-danger mt-1"
                                   role="alert"
                                 >
                                   {editError}
@@ -479,133 +270,113 @@ function Courses() {
                               )}
                             </>
                           ) : (
-                            <span className="text-gray-900 font-medium">
-                              {course.name}
-                            </span>
+                            name
                           )}
-                        </TableCell>
-                        <TableCell className="py-4 pl-6">
-                          <div className="flex items-center space-x-2">
-                            <Badge
-                              variant="secondary"
-                              className="text-xs px-2.5 py-1 bg-blue-50 text-blue-700 border border-blue-200 font-medium"
-                            >
-                              {course.children ? course.children.length : 0}{" "}
-                              {course.children?.length === 1
-                                ? "folder"
-                                : "folders"}
-                            </Badge>
-                          </div>
-                        </TableCell>
-                        <TableCell className="py-4 pl-6">
-                          <div className="flex items-center space-x-2">
-                            {editingCode === course.code ? null : (
+                        </td>
+                        <td className="wide folder-count">
+                          {count}
+                          <span className="min-[901px]:hidden">
+                            {" "}
+                            {count === 1 ? "folder" : "folders"}
+                          </span>
+                        </td>
+                        <td>
+                          <div className="flex justify-end">
+                            {editing ? (
                               <>
                                 <Button
+                                  size="icon"
                                   variant="ghost"
-                                  size="sm"
-                                  className="h-8 w-8 p-0 hover:bg-blue-100/80 transition-all duration-200 transform hover:scale-110"
-                                  title="View Course Dashboard"
-                                  onClick={() =>
-                                    navigate(`/admin/courses/${course.code}`)
-                                  }
-                                >
-                                  <FaEye className="h-4 w-4 text-blue-600" />
-                                </Button>
-                                <Button
-                                  variant="ghost"
-                                  size="sm"
-                                  className="h-8 w-8 p-0 hover:bg-blue-100/80 transition-all duration-200 transform hover:scale-110"
-                                  disabled={saving}
-                                  title="Edit course code and name"
-                                  onClick={() =>
-                                    startEdit(course.code, course.name)
-                                  }
-                                >
-                                  <FaEdit className="h-4 w-4" />
-                                </Button>
-                                <Button
-                                  variant="ghost"
-                                  size="sm"
-                                  className="h-8 w-8 p-0 hover:bg-red-100/80 transition-all duration-200 transform hover:scale-110"
-                                  disabled={saving}
-                                  title="Delete course"
-                                  onClick={() => setCourseToDelete(course)}
-                                >
-                                  <FaTrash className="h-4 w-4 text-red-600" />
-                                </Button>
-                              </>
-                            )}
-                            {editingCode === course.code && (
-                              <>
-                                <Button
-                                  variant="ghost"
-                                  size="sm"
-                                  className="h-8 w-8 p-0 hover:bg-green-100/80 transition-all duration-200 transform hover:scale-110"
-                                  onClick={saveEdit}
                                   disabled={saving}
                                   title="Save"
+                                  onClick={saveEdit}
                                 >
-                                  {saving ? (
-                                    <span role="status" aria-label="Saving">
-                                      …
-                                    </span>
-                                  ) : (
-                                    <FaCheck className="h-4 w-4 text-green-700" />
-                                  )}
+                                  <FiCheck />
+                                </Button>
+                                <Button
+                                  size="icon"
+                                  variant="ghost"
+                                  disabled={saving}
+                                  title="Cancel"
+                                  onClick={cancelEdit}
+                                >
+                                  <FiX />
+                                </Button>
+                              </>
+                            ) : (
+                              <>
+                                <Button
+                                  variant="ghost"
+                                  size="icon"
+                                  disabled={saving}
+                                  title="Edit course code and name"
+                                  onClick={() => startEdit(code, name)}
+                                >
+                                  <FiEdit2 />
                                 </Button>
                                 <Button
                                   variant="ghost"
-                                  size="sm"
-                                  className="h-8 w-8 p-0 hover:bg-red-100/80 transition-all duration-200 transform hover:scale-110"
-                                  onClick={cancelEdit}
+                                  size="icon"
                                   disabled={saving}
-                                  title="Cancel"
+                                  title="Delete course"
+                                  className="text-danger"
+                                  onClick={() => setCourseToDelete(course)}
                                 >
-                                  <FaTimes className="h-4 w-4 text-red-700" />
+                                  <FiTrash2 />
                                 </Button>
                               </>
                             )}
                           </div>
-                        </TableCell>
-                      </TableRow>
+                        </td>
+                      </tr>
                     );
                   })}
-                  {paginatedCourses.length === 0 && (
-                    <TableRow>
-                      <TableCell
-                        colSpan={4}
-                        className="max-lg:w-full h-40 text-center"
-                      >
-                        <div className="text-center space-y-4">
-                          <div className="mx-auto w-16 h-16 bg-gradient-to-br from-gray-100 to-gray-200 rounded-full flex items-center justify-center shadow-inner">
-                            <FaBook className="h-8 w-8 text-gray-400" />
-                          </div>
-                          <div>
-                            <p className="text-lg font-semibold text-gray-900">
-                              {showOnlyDuplicates
-                                ? "No duplicate courses found"
-                                : "No courses found"}
-                            </p>
-                            <p className="text-gray-500 mt-2">
-                              {showOnlyDuplicates
-                                ? "No courses with duplicate codes were found"
-                                : search
-                                  ? "Try adjusting your search terms"
-                                  : "No courses available"}
-                            </p>
-                          </div>
-                        </div>
-                      </TableCell>
-                    </TableRow>
-                  )}
-                </TableBody>
+                </tbody>
               </Table>
-            </div>
-          </div>
-        )}
-      </div>
-
+              <div className="mt-3 flex justify-between flex-wrap items-center gap-3 text-sm text-muted-foreground">
+                <span role="status">
+                  {start + 1}–{start + rows.length} of {filtered.length} courses
+                </span>
+                {pages > 1 && (
+                  <div className="flex items-center gap-2">
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      disabled={saving || page === 1}
+                      onClick={() => changePage(page - 1)}
+                    >
+                      Previous
+                    </Button>
+                    <span>
+                      {page} / {pages}
+                    </span>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      disabled={saving || page === pages}
+                      onClick={() => changePage(page + 1)}
+                    >
+                      Next
+                    </Button>
+                  </div>
+                )}
+                {term || showOnlyDuplicates || showOnlyNameless ? (
+                  <Button size="sm" variant="link" onClick={clear}>
+                    Clear filters
+                  </Button>
+                ) : (
+                  <Link
+                    className="font-bold hover:underline"
+                    to="/admin/course-linking"
+                  >
+                    Link course codes →
+                  </Link>
+                )}
+              </div>
+            </>
+          )}
+        </>
+      )}
       {showUploadModal && (
         <CourseImport
           courses={courses}

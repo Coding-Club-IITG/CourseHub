@@ -1,3 +1,4 @@
+import "./table.css";
 import { cn } from "@/lib/utils";
 
 function Table({ className, ...props }) {
