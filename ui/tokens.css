@@ -3,6 +3,11 @@
   --ch-inverse: #fff;
   --ch-paper: var(--ch-inverse);
   --ch-page: var(--ch-inverse);
+  --ch-hero: var(--ch-black);
+  --ch-on-hero: var(--ch-inverse);
+  --ch-banner: var(--ch-gold);
+  --ch-banner-edge: none;
+  --ch-quiet-text: #666;
   --ch-surface: var(--ch-inverse);
   --ch-raised: var(--ch-surface);
   --ch-subtle: var(--ch-canvas);
@@ -76,6 +81,11 @@
 :root[data-theme="dark"] {
   color-scheme: dark;
   --ch-page: var(--ch-canvas);
+  --ch-hero: var(--ch-canvas);
+  --ch-on-hero: var(--ch-ink);
+  --ch-banner: var(--ch-surface);
+  --ch-banner-edge: inset 0 3px var(--ch-gold);
+  --ch-quiet-text: var(--ch-muted);
   --ch-canvas: #191b20;
   --ch-surface: #24272e;
   --ch-raised: #30343d;

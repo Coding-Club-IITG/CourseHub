@@ -476,3 +476,27 @@
     }
   }
 }
+
+[data-theme="dark"] .exam-schedule-panel {
+  background: var(--ch-surface);
+  border-color: var(--ch-rule);
+  &__exam-card {
+    background: var(--ch-raised);
+    border-color: var(--ch-rule);
+    &.is-next {
+      background: var(--ch-selected);
+      border-color: var(--ch-gold);
+    }
+  }
+  &__tabs {
+    background: var(--ch-canvas);
+  }
+  &__course-name {
+    color: var(--ch-ink);
+  }
+  &__tabs button:not(.is-active),
+  &__time,
+  &__preparation-note {
+    color: var(--ch-muted);
+  }
+}

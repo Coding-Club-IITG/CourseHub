@@ -1,5 +1,6 @@
 .main_card {
-  background: var(--ch-gold);
+  background: var(--ch-banner);
+  box-shadow: var(--ch-selection-edge);
   color: var(--ch-ink);
   padding: var(--ch-space-5);
   display: flex;
@@ -22,7 +23,7 @@
     min-width: 0;
   }
   .file-link {
-    color: var(--ch-black);
+    color: var(--ch-link);
     text-underline-offset: 3px;
     &:hover {
       text-decoration-thickness: 2px;

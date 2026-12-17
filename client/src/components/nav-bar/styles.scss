@@ -8,7 +8,7 @@
   height: var(--ch-nav-height);
   z-index: var(--ch-layer-header);
   background: var(--ch-black);
-  color: var(--ch-paper);
+  color: var(--ch-inverse);
   position: relative;
   .nav-content {
     padding-inline: clamp(24px, 4.7vw, 64px);
@@ -90,7 +90,7 @@
     position: absolute;
     right: 0;
     top: 100%;
-    background: var(--ch-paper);
+    background: var(--ch-raised);
     padding: var(--ch-space-2);
     border-radius: var(--ch-radius-control);
     box-shadow: var(--ch-shadow-menu);
@@ -113,7 +113,9 @@
         display: none;
       }
       &:hover {
-        background: var(--ch-gold);
+        background: var(--ch-selected);
+        color: var(--ch-on-selected);
+        box-shadow: var(--ch-selection-edge);
       }
     }
   }

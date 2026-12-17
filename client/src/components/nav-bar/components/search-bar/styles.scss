@@ -18,14 +18,19 @@
     display: flex;
     align-items: center;
     gap: 10px;
-    background: var(--ch-paper);
+    background: var(--ch-surface);
     border-radius: var(--ch-radius-control);
+    [data-theme="dark"] & {
+      outline: 1px solid var(--ch-border);
+      outline-offset: -1px;
+    }
     padding: 0 12px;
     &::before {
       content: "";
       width: 18px;
       height: 18px;
       background: url(./search.svg) center/contain no-repeat;
+      filter: var(--ch-icon-filter);
     }
     &:focus-within {
       box-shadow: 0 0 0 2px var(--ch-gold);
@@ -35,6 +40,7 @@
       flex: 1;
       height: var(--ch-touch);
       font: inherit;
+      color: inherit;
       border: none;
       background: transparent;
       padding: 0;
@@ -63,7 +69,7 @@
     overflow: auto;
     overscroll-behavior: contain;
     z-index: var(--ch-layer-menu);
-    background: var(--ch-paper);
+    background: var(--ch-raised);
     border: 1px solid var(--ch-rule);
     border-radius: var(--ch-radius-panel);
     box-shadow: var(--ch-shadow-dialog);
@@ -100,6 +106,11 @@
     &[aria-selected="true"],
     &:hover {
       background: var(--ch-warning-bg);
+      [data-theme="dark"] & {
+        background: var(--ch-selected);
+        color: var(--ch-on-selected);
+        box-shadow: var(--ch-selection-edge);
+      }
     }
   }
   .catalog-search {
@@ -132,6 +143,7 @@
       filter: invert(1);
     }
     .close-search {
+      color: inherit;
       display: block;
       font-size: 24px;
       margin-right: -10px;

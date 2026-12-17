@@ -3,6 +3,9 @@
   font-weight: 700;
   font-size: 1.2rem;
   color: var(--ch-black);
+  [data-theme="dark"] & {
+    color: var(--ch-muted);
+  }
 }
 .catalog-results {
   display: grid;
@@ -12,7 +15,7 @@
   overflow: auto;
   button {
     background: var(--ch-black);
-    color: var(--ch-paper);
+    color: var(--ch-inverse);
     font: var(--ch-body);
     text-align: left;
     cursor: pointer;
@@ -25,6 +28,10 @@
     }
     &:hover {
       color: var(--ch-gold);
+      [data-theme="dark"] & {
+        background: var(--ch-gold-hover);
+        color: var(--ch-black);
+      }
     }
   }
 }

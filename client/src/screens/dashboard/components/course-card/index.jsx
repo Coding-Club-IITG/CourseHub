@@ -43,7 +43,7 @@ const CourseCard = ({
     </button>
   ) : (
     <>
-      <div className="coursecard" style={{ backgroundColor: color }}>
+      <div className="coursecard" style={{ "--course": color }}>
         <button type="button" className="card-content" onClick={setClicked}>
           <span className="code">{code}</span>
           <span className="name">

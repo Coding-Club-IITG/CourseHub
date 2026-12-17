@@ -1,7 +1,8 @@
 $small: 1000px;
 
 .contributionbanner {
-  background-color: #fecf6f;
+  background: var(--ch-banner);
+  box-shadow: var(--ch-banner-edge);
 
   .content {
     max-width: 1400px;

@@ -30,12 +30,15 @@
   }
 }
 
+html {
+  background-color: var(--ch-page);
+}
 html:has(.dashboard, .landing, .session-loading) {
-  background-color: var(--ch-black);
+  background-color: var(--ch-hero);
 }
 .dashboard,
 .session-loading {
-  background-color: var(--ch-black);
+  background-color: var(--ch-hero);
   min-height: 100vh;
   min-height: 100dvh;
 }
@@ -43,6 +46,6 @@ html:has(.dashboard, .landing, .session-loading) {
   display: grid;
   place-items: center;
   .loader-text p {
-    color: var(--ch-paper);
+    color: var(--ch-inverse);
   }
 }
