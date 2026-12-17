@@ -1,7 +1,6 @@
 :root {
   --ch-black: #000;
   --ch-inverse: #fff;
-  --ch-paper: var(--ch-inverse);
   --ch-page: var(--ch-inverse);
   --ch-hero: var(--ch-black);
   --ch-on-hero: var(--ch-inverse);
