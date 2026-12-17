@@ -1,5 +1,6 @@
 @import "tailwindcss";
 @import "tw-animate-css";
+@import "../../ui/tokens.css";
 
 @custom-variant dark (&:is(.dark *));
 
@@ -8,6 +9,11 @@
 @tailwind utilities;
 
 @theme inline {
+  --color-brand: var(--ch-gold);
+  --color-success: var(--ch-success);
+  --color-warning: var(--ch-warning);
+  --color-danger: var(--ch-danger);
+  --color-info: var(--ch-info);
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);

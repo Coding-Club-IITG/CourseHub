@@ -1,0 +1,53 @@
+:root {
+  --ch-black: #000;
+  --ch-paper: #fff;
+  --ch-ink: #151515;
+  --ch-muted: #555961;
+  --ch-canvas: #f5f6f8;
+  --ch-rule: #d6d8dc;
+  --ch-border: #81858d;
+  --ch-disabled: #e6e8eb;
+  --ch-gold: #fecf6f;
+  --ch-gold-hover: #ffd985;
+  --ch-gold-pressed: #f2be50;
+  --ch-muted-on-dark: #c8cbd0;
+  --ch-quiet-on-dark: #262626;
+  --ch-success: #12633f;
+  --ch-success-bg: #e7f6ee;
+  --ch-warning: #794400;
+  --ch-warning-bg: #fff3d6;
+  --ch-danger: #b42318;
+  --ch-danger-bg: #fff1f0;
+  --ch-info: #2456c4;
+  --ch-info-bg: #eef4ff;
+  --ch-focus: var(--ch-info);
+
+  --ch-space-1: 0.25rem;
+  --ch-space-2: 0.5rem;
+  --ch-space-3: 0.75rem;
+  --ch-space-4: 1rem;
+  --ch-space-5: 1.25rem;
+  --ch-space-6: 1.5rem;
+  --ch-space-8: 2rem;
+  --ch-space-10: 2.5rem;
+  --ch-space-12: 3rem;
+  --ch-space-16: 4rem;
+  --ch-touch: 2.75rem;
+  --ch-compact: 2.25rem;
+  --ch-radius-badge: 0.25rem;
+  --ch-radius-control: 0.5rem;
+  --ch-radius-panel: 0.75rem;
+  --ch-shadow-menu: 0 4px 12px rgb(0 0 0 / 12%);
+  --ch-shadow-dialog: 0 16px 40px rgb(0 0 0 / 20%);
+  --ch-scrim: rgb(0 0 0 / 56%);
+
+  --ch-fast: 120ms;
+  --ch-transition: 180ms;
+  --ch-drawer: 240ms;
+  --ch-ease: cubic-bezier(0.2, 0, 0, 1);
+  --ch-layer-header: 10;
+  --ch-layer-menu: 20;
+  --ch-layer-overlay: 40;
+  --ch-layer-dialog: 41;
+  --ch-layer-notice: 60;
+}
