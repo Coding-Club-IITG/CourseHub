@@ -7,91 +7,62 @@ import {
   GetBrContribution,
 } from "../../../../api/contribution";
 import { useSelector } from "react-redux";
+import LoadError from "../../../../components/ui/load-error";
 import Loader from "../../../../components/loader";
 
 import { useEffect, useState } from "react";
 import emptyContributions from "./empty-contributions.png";
 
 const Contrisection = () => {
-  const user = useSelector((state) => state.user);
-  const [isLoading, setIsLoading] = useState(true);
-  const [myContributions, setMyContributions] = useState([]);
-  const isBR = useSelector((state) => state.user.user.isBR);
-  const [brContributions, setBrContributions] = useState([]);
+  const { isBR, courses, previousCourses } = useSelector(
+    (state) => state.user.user,
+  );
+  const [result, setResult] = useState(null);
+  const [attempt, setAttempt] = useState(0);
   useEffect(() => {
-    const callBack = async () => {
-      const resp = await GetMyContributions();
-      setMyContributions(resp.data);
-      setIsLoading(false);
+    let active = true;
+    async function load() {
+      try {
+        const response = isBR
+          ? await GetBrContribution([
+              ...(courses || []),
+              ...(previousCourses?.flatMap((sem) => sem.courses) || []),
+            ])
+          : await GetMyContributions();
+        const entries = isBR
+          ? response.data?.unverifiedContributions
+          : response.data;
+        if (
+          !Array.isArray(entries) ||
+          entries.some((entry) => !Array.isArray(entry?.files))
+        )
+          throw new Error("Invalid contributions");
+        const items = entries.flatMap((entry) =>
+          entry.files
+            .filter((file) => !isBR || !file.isVerified)
+            .map((file) => ({ entry, file })),
+        );
+        if (active) setResult({ isBR, items });
+      } catch {
+        if (active) setResult({ isBR, error: true });
+      }
+    }
+    load();
+    return () => {
+      active = false;
     };
-    callBack();
-  }, []);
-  useEffect(() => {
-    const callBack = async () => {
-      const courses = [
-        ...user.user.courses,
-        ...(user.user.previousCourses?.flatMap((sem) => sem.courses) || []),
-      ];
-
-      const resp = await GetBrContribution(courses);
-      setBrContributions(resp.data.unverifiedContributions);
-      setIsLoading(false);
-    };
-    if (isBR) callBack();
-  }, []);
-
-  const verifyBRContributions = (key, file) => {
-    const index = brContributions.indexOf(key);
-    const updatedKey = {
-      ...key,
-      files: key.files.map((f) =>
-        f === file ? { ...f, isVerified: true } : f,
-      ),
-    };
-    let removekey = 1;
-    for (const file of updatedKey.files) if (!file.isVerified) removekey = 0;
-    const newContributions = [...brContributions];
-    if (!removekey) newContributions[index] = updatedKey;
-    else newContributions.splice(index, 1);
-    setBrContributions(newContributions);
+  }, [isBR, courses, previousCourses, attempt]);
+  const retry = () => {
+    setResult(null);
+    setAttempt((n) => n + 1);
   };
-  const unverifyBRContributions = (key, file) => {
-    const index = brContributions.indexOf(key);
-    const updatedKey = {
-      ...key,
-      files: key.files.filter((f) => f !== file),
-    };
-    let removekey = 1;
-    for (const file of updatedKey.files) if (!file.isVerified) removekey = 0;
-    const newContributions = [...brContributions];
-    if (!removekey) newContributions[index] = updatedKey;
-    else newContributions.splice(index, 1);
-    setBrContributions(newContributions);
-  };
-
-  let ContriCard = [];
-  for (const key of isBR ? brContributions : myContributions) {
-    ContriCard.push(
-      key.files.map((file) =>
-        !isBR || (isBR && !file.isVerified) ? (
-          <Contribution_card
-            courseCode={key.courseCode}
-            uploadDate={key.updatedAt}
-            file={file}
-            key={file._id}
-            parentFolder={key.parentFolder}
-            verify={() => verifyBRContributions(key, file)}
-            unverify={() => unverifyBRContributions(key, file)}
-            isBR={isBR}
-          />
-        ) : (
-          <></>
-        ),
-      ),
-    );
-  }
-
-  const isEmpty = (isBR ? brContributions : myContributions).length === 0;
+  const removeReviewed = (file) =>
+    setResult((current) => ({
+      ...current,
+      items: current.items.filter((item) => item.file !== file),
+    }));
+  const isLoading = !result || result.isBR !== isBR;
+  const isEmpty = !isLoading && result.items?.length === 0;
   const heading = isBR
     ? isEmpty
       ? "NO PENDING CONTRIBUTIONS"
@@ -101,7 +72,7 @@ const Contrisection = () => {
     ? "When someone contributes a file, it will appear here for verification."
     : "You can view a file by clicking on its name.";
 
-  return isLoading ? (
+  return (
     <Container color={"light"}>
       <div className="c_content">
         <div className="sub_head">
@@ -111,27 +82,7 @@ const Contrisection = () => {
             color={"black"}
             algn={"center"}
           />
-        </div>
-        <Loader
-          text={
-            isBR
-              ? "Loading pending contributions"
-              : "Loading your contributions..."
-          }
-        />
-      </div>
-    </Container>
-  ) : (
-    <Container color={"light"}>
-      <div className="c_content">
-        <div className="sub_head">
-          <SubHeading
-            text={heading}
-            type={"bold"}
-            color={"black"}
-            algn={"center"}
-          />
-          {(isBR || isEmpty) && (
+          {!isLoading && !result.error && (isBR || isEmpty) && (
             <p className="contribution-hint">
               {isBR
                 ? reviewHint
@@ -140,14 +91,42 @@ const Contrisection = () => {
           )}
         </div>
 
-        {isEmpty ? (
+        {isLoading ? (
+          <Loader
+            text={
+              isBR
+                ? "Loading pending contributions"
+                : "Loading your contributions..."
+            }
+          />
+        ) : result.error ? (
+          <LoadError
+            message={
+              isBR
+                ? "Couldn’t load pending contributions."
+                : "Couldn’t load your contributions."
+            }
+            onRetry={retry}
+          />
+        ) : isEmpty ? (
           <img
             className="empty-contributions"
             src={emptyContributions}
             alt={isBR ? "" : "No contributions yet"}
           />
         ) : (
-          ContriCard
+          result.items.map(({ entry, file }) => (
+            <Contribution_card
+              courseCode={entry.courseCode}
+              uploadDate={entry.updatedAt}
+              file={file}
+              key={file._id}
+              parentFolder={entry.parentFolder}
+              verify={() => removeReviewed(file)}
+              unverify={() => removeReviewed(file)}
+              isBR={isBR}
+            />
+          ))
         )}
       </div>
     </Container>
