@@ -5,27 +5,71 @@
   justify-content: space-between;
 }
 
+.dashboard .container.dark .container-content {
+  padding-top: var(--ch-space-4);
+}
 .split {
   display: flex;
   justify-content: space-between;
-  align-items: flex-start;
+  align-items: center;
+  gap: var(--ch-space-4);
 }
-
+.welcome-container {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  .heading {
+    font-size: 2rem;
+    line-height: 1.1875;
+  }
+}
+.dashboard .subheading {
+  font-size: 1.125rem;
+  line-height: 1.5rem;
+}
 .exam-card-container {
   display: flex;
   flex-wrap: wrap;
   justify-content: flex-end;
-  gap: 0;
 }
-
 .coursecard-container {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: flex-start;
-  gap: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(184px, 1fr));
+  gap: var(--ch-space-4);
 }
-
+.courses-empty {
+  grid-column: 1/-1;
+  font: var(--ch-body);
+  color: #ddd;
+}
+@media (max-width: 768px) {
+  .dashboard .container.dark .container-content {
+    padding: 4px var(--ch-space-4);
+  }
+  .split {
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .welcome-container .heading {
+    font-size: 1.5rem;
+    line-height: 1.75rem;
+  }
+  .welcome-container .subheading {
+    font-size: 1rem;
+    line-height: 1.25rem;
+  }
+  .coursecard-container {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--ch-space-3);
+  }
+  .exam-card-container {
+    justify-content: space-between;
+  }
+}
+@media (max-width: 680px) {
+  .split {
+    flex-direction: column;
+  }
+}
 .previous-courses-wrapper {
   animation: fadeInSlide 0.25s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
@@ -38,102 +82,6 @@
   to {
     opacity: 1;
     transform: translateY(0);
-  }
-}
-
-@media screen and (max-width: 680px) {
-  .split {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 25px;
-  }
-
-  .exam-card-container {
-    justify-content: space-between;
-    padding: 0 5px;
-  }
-}
-@media screen and (max-width: 768px) {
-  .App {
-    overflow-x: hidden;
-  }
-
-  .split {
-    gap: 25px;
-  }
-  .split > div:first-child {
-    .heading {
-      margin-bottom: 8px;
-      line-height: 1.2;
-    }
-
-    .subheading {
-      margin-top: 12px;
-      line-height: 1.3;
-    }
-  }
-
-  .exam-card-container,
-  .coursecard-container {
-    gap: 0;
-  }
-
-  .exam-card-container {
-    justify-content: space-between;
-    padding: 0 5px;
-  }
-
-  .coursecard-container {
-    justify-content: space-between;
-    padding: 0 5px;
-  }
-}
-
-@media screen and (max-width: 480px) {
-  .split {
-    gap: 20px;
-  }
-  .split > div:first-child {
-    .heading {
-      margin-bottom: 6px;
-      line-height: 1.1;
-    }
-
-    .subheading {
-      margin-top: 10px;
-      line-height: 1.2;
-    }
-  }
-
-  .exam-card-container,
-  .coursecard-container {
-    gap: 0;
-  }
-
-  .exam-card-container {
-    justify-content: space-between;
-    padding: 0 8px;
-  }
-
-  .coursecard-container {
-    justify-content: space-between;
-    padding: 0 8px;
-  }
-}
-
-@media screen and (max-width: 360px) {
-  .exam-card-container {
-    padding: 0 5px;
-  }
-
-  .coursecard-container {
-    padding: 0 5px;
-  }
-}
-
-.welcome-container {
-  @media screen and (max-width: 768px) {
-    padding: 8px;
   }
 }
 

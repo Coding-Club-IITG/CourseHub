@@ -118,7 +118,7 @@ const Dashboard = () => {
   const [showPrevious, setShowPrevious] = useState(false);
 
   return (
-    <div className="App">
+    <div className="App dashboard">
       <div>
         <NavBar />
         <Container color={"dark"}>
@@ -158,6 +158,12 @@ const Dashboard = () => {
           <SubHeading text={"MY COURSES"} color={"light"} type={"bold"} />
           <Space amount={20} />
           <div className="coursecard-container">
+            {!user.user.courses.length && (
+              <p className="courses-empty">
+                No courses for this semester. Add a course below to browse its
+                materials.
+              </p>
+            )}
             {user.user.courses.map((course, index) => (
               <CourseCard
                 key={course.name}

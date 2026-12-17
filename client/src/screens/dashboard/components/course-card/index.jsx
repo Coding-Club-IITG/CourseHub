@@ -1,4 +1,3 @@
-import formatLongText from "../../../../utils/format-long-text";
 import { capitalise } from "../../../../utils/capitalise";
 import "./styles.scss";
 import { useState } from "react";
@@ -53,7 +52,7 @@ const CourseCard = ({
         >
           <span className="code">{code}</span>
           <span className="name">
-            {name ? formatLongText(capitalise(name), 39) : "Name unavailable"}
+            {name ? capitalise(name) : "Name unavailable"}
           </span>
         </button>
         {isReadOnly && (
