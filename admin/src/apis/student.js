@@ -1,36 +1,29 @@
 import { API_BASE_URL } from "./server.js";
 
-// Fetch all students sorted by rollNumber descending.
-// Pass brOnly=true to fetch only Branch Representatives.
-export const fetchStudents = async (brOnly = false) => {
-  try {
-    const url = brOnly
-      ? `${API_BASE_URL}api/br/allBRs`
-      : `${API_BASE_URL}api/student/all`;
-    const response = await fetch(url, { credentials: "include" });
-    const data = await response.json();
-    return { students: data.students || data.brs || [] };
-  } catch (error) {
-    console.error("Error fetching students :", error);
-    throw error;
-  }
-};
+async function readStudents(url, key) {
+  const response = await fetch(url, { credentials: "include" });
+  if (!response.ok) throw new Error("Failed to load students");
 
-// Search students by name or roll number.
-// Pass brOnly=true to restrict results to Branch Representatives.
-export const searchStudents = async (query, brOnly = false) => {
-  try {
-    const params = new URLSearchParams({ q: query });
-    if (brOnly) params.set("isBR", "true");
-    const response = await fetch(
-      `${API_BASE_URL}api/student/search?${params.toString()}`,
-      { credentials: "include" },
-    );
-    return await response.json();
-  } catch (error) {
-    console.error("Error searching students:", error);
-    throw error;
+  const data = await response.json();
+  const students = data?.[key];
+  if (!Array.isArray(students) || students.some((student) => !student?._id)) {
+    throw new Error("Invalid student list");
   }
+  return { students };
+}
+
+export const fetchStudents = (brOnly = false) =>
+  brOnly
+    ? readStudents(API_BASE_URL + "api/br/allBRs", "brs")
+    : readStudents(API_BASE_URL + "api/student/all", "students");
+
+export const searchStudents = (query, brOnly = false) => {
+  const params = new URLSearchParams({ q: query });
+  if (brOnly) params.set("isBR", "true");
+  return readStudents(
+    API_BASE_URL + "api/student/search?" + params,
+    "students",
+  );
 };
 
 // Refresh a single student's courses by deleting their UserUpdate record.

@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState, useEffect } from "react";
 import {
   fetchStudents,
   searchStudents,
@@ -7,6 +7,7 @@ import {
   semesterReset,
 } from "@/apis/student";
 import { deleteBR } from "@/apis/br";
+import { ListError } from "@/components/ui/list-error";
 import AddBRs from "../components/add-brs";
 import {
   FaRedo,
@@ -58,12 +59,8 @@ const ConfirmDialog = ({ message, onConfirm, onCancel, loading }) => (
 );
 
 export default function Students() {
-  const [students, setStudents] = useState([]);
-  const [allBRs, setallBRs] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [searching, setSearching] = useState(false);
-  const [error, setError] = useState(null);
-
+  const [result, setResult] = useState(null);
+  const [revision, setRevision] = useState(0);
   const [searchQuery, setSearchQuery] = useState("");
   const [expandedId, setExpandedId] = useState(null);
   const [showBROnly, setShowBROnly] = useState(false);
@@ -77,55 +74,50 @@ export default function Students() {
   const [resetSuccess, setResetSuccess] = useState(null);
   const [resetError, setResetError] = useState(null);
 
-  const loadStudents = useCallback(async () => {
-    try {
-      setLoading(true);
-      setError(null);
-      const response = await fetchStudents(showBROnly);
-      const data = response.students || [];
-      setStudents(data);
-      if (showBROnly) setallBRs(data);
-    } catch (err) {
-      setError(err.message || "An error occurred while fetching students.");
-    } finally {
-      setLoading(false);
-    }
-  }, [showBROnly]);
+  // BR searches include pending registrations and stay local to the BR list.
+  const query = showBROnly ? "" : searchQuery.trim();
+  const loadStudents = () => setRevision((value) => value + 1);
 
   useEffect(() => {
-    loadStudents();
-  }, [loadStudents]);
-
-  useEffect(() => {
-    if (!searchQuery.trim()) {
-      loadStudents();
-      return;
-    }
-    setSearching(true);
-    const timer = setTimeout(async () => {
-      try {
-        setError(null);
-        if (showBROnly) {
-          const q = searchQuery.trim().toLowerCase();
-          const filtered = allBRs.filter(
-            (br) =>
-              br.email?.toLowerCase().includes(q) ||
-              br.name?.toLowerCase().includes(q) ||
-              br.rollNumber?.toString().toLowerCase().includes(q),
-          );
-          setStudents(filtered);
-        } else {
-          const response = await searchStudents(searchQuery.trim(), false);
-          setStudents(response.students || []);
+    let active = true;
+    const timer = setTimeout(
+      async () => {
+        const request = { query, showBROnly, revision };
+        try {
+          const { students } = query
+            ? await searchStudents(query)
+            : await fetchStudents(showBROnly);
+          if (active) setResult({ ...request, students });
+        } catch {
+          if (active) setResult({ ...request, error: true });
         }
-      } catch (err) {
-        setError(err.message || "Search failed.");
-      } finally {
-        setSearching(false);
-      }
-    }, 500);
-    return () => clearTimeout(timer);
-  }, [searchQuery, showBROnly, loadStudents]);
+      },
+      query ? 500 : 0,
+    );
+    return () => {
+      active = false;
+      clearTimeout(timer);
+    };
+  }, [query, showBROnly, revision]);
+
+  const isLoading =
+    result?.query !== query ||
+    result.showBROnly !== showBROnly ||
+    result.revision !== revision;
+  const searching = isLoading && !!query;
+  const error = result?.error;
+  const rows = result?.students ?? [];
+  const term = searchQuery.trim().toLowerCase();
+  const students =
+    showBROnly && term
+      ? rows.filter((br) =>
+          [br.email, br.name, br.rollNumber].some((value) =>
+            String(value ?? "")
+              .toLowerCase()
+              .includes(term),
+          ),
+        )
+      : rows;
 
   const handleToggleExpand = (id) =>
     setExpandedId((prev) => (prev === id ? null : id));
@@ -136,7 +128,7 @@ export default function Students() {
       await refreshStudentCourses(id);
       loadStudents();
     } catch (err) {
-      setError(err.message || "Failed to refresh courses.");
+      toast.error(err.message || "Failed to refresh courses.");
     } finally {
       setRowLoadingId(null);
       setRowConfirm(null);
@@ -149,7 +141,7 @@ export default function Students() {
       await deleteStudent(id);
       loadStudents();
     } catch (err) {
-      setError(err.message || "Failed to delete student.");
+      toast.error(err.message || "Failed to delete student.");
     } finally {
       setRowLoadingId(null);
       setRowConfirm(null);
@@ -188,8 +180,6 @@ export default function Students() {
       setResetLoading(false);
     }
   };
-
-  const isLoading = loading || searching;
 
   return (
     <div className="p-6 space-y-6">
@@ -295,7 +285,7 @@ export default function Students() {
           <h2 className="text-base font-semibold text-gray-800">
             {showBROnly ? "Branch Representatives" : "Student Table"}
           </h2>
-          {!isLoading && (
+          {!isLoading && !error && (
             <span className="text-xs text-gray-400">
               {students.length} result{students.length !== 1 ? "s" : ""}
             </span>
@@ -309,9 +299,14 @@ export default function Students() {
           </div>
         )}
         {!isLoading && error && (
-          <p className="text-sm text-red-600 bg-red-50 border border-red-100 px-4 py-3 rounded-lg">
-            {error}
-          </p>
+          <ListError
+            title={
+              showBROnly
+                ? "Couldn’t load branch representatives"
+                : "Couldn’t load students"
+            }
+            onRetry={loadStudents}
+          />
         )}
         {!isLoading && !error && students.length === 0 && (
           <div className="text-center py-16 text-gray-400 text-sm">
