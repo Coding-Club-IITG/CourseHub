@@ -51,8 +51,8 @@ export default function CourseImport({ courses, onSync, onClose }) {
         : "Some courses failed"
       : "Sync complete"
     : plan
-      ? "Confirm Course Sync"
-      : "Upload Courses CSV";
+      ? "Review course import"
+      : "Import courses";
   return (
     <Modal label={title} busy={busy} onClose={onClose}>
       <ModalHeader>{title}</ModalHeader>
@@ -61,7 +61,9 @@ export default function CourseImport({ courses, onSync, onClose }) {
         {!plan ? (
           <>
             <label htmlFor="course-csv">
-              Choose a CSV with code and name columns. Use one line per course.
+              Include <strong>code</strong> and <strong>name</strong> columns.
+              Use one row per course. Review new courses and changed names
+              before saving.
             </label>
             <Input
               id="course-csv"
@@ -101,6 +103,9 @@ export default function CourseImport({ courses, onSync, onClose }) {
               {plan.missingCourses.length} new · {plan.nameConflicts.length} to
               rename · {plan.skipped} unchanged
             </p>
+            {plan.missingCourses.length > 0 && (
+              <h3 className="font-bold text-foreground">New courses</h3>
+            )}
             <ul>
               {plan.missingCourses.map((c) => (
                 <li key={c.code}>
@@ -129,7 +134,9 @@ export default function CourseImport({ courses, onSync, onClose }) {
         </Button>
         {total > 0 && !results && !error && (
           <Button disabled={busy} onClick={sync} aria-live="polite">
-            {busy ? progress + "/" + total + " processed" : "Confirm Sync"}
+            {busy
+              ? progress + "/" + total + " processed"
+              : `Apply ${total} ${total === 1 ? "change" : "changes"}`}
           </Button>
         )}
       </ModalFooter>

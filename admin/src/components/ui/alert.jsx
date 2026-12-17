@@ -8,11 +8,14 @@ const Alert = React.forwardRef(({ className, variant, ...props }, ref) => (
     className={cn(
       "relative w-full rounded-lg border p-4 max-h-64 overflow-y-auto",
       {
-        "border-gray-200 text-gray-950": variant === "default",
-        "border-red-200 text-red-800 bg-red-50": variant === "destructive",
-        "border-yellow-200 text-yellow-800 bg-yellow-50": variant === "warning",
-        "border-green-200 text-green-800 bg-green-50": variant === "success",
-        "border-blue-200 text-blue-800 bg-blue-50": variant === "info",
+        "border-border text-foreground": variant === "default",
+        "border-transparent text-danger bg-(--ch-danger-bg)":
+          variant === "destructive",
+        "border-transparent text-warning bg-(--ch-warning-bg)":
+          variant === "warning",
+        "border-transparent text-success bg-(--ch-success-bg)":
+          variant === "success",
+        "border-border text-foreground bg-muted": variant === "info",
       },
       className,
     )}

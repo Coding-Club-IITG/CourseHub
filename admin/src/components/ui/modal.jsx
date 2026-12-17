@@ -1,3 +1,4 @@
+import { FiX } from "react-icons/fi";
 import { cn } from "@/lib/utils";
 
 import { useLayoutEffect, useRef, useState } from "react";
@@ -29,7 +30,20 @@ function Modal({ onClose, busy, children, label }) {
         if (!busy && outside.current && e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="relative p-5 sm:p-6">{children}</div>
+      <div className="relative">
+        <Button
+          type="button"
+          size="icon"
+          variant="ghost"
+          className="absolute right-3 top-3"
+          aria-label="Close"
+          disabled={busy}
+          onClick={onClose}
+        >
+          <FiX />
+        </Button>
+        {children}
+      </div>
     </dialog>
   );
 }
@@ -90,7 +104,10 @@ export function ConfirmDialog({
 function ModalHeader({ children, className, ...props }) {
   return (
     <div
-      className={cn("text-2xl font-bold text-gray-900 mb-4", className)}
+      className={cn(
+        "text-xl sm:text-2xl font-bold text-foreground ps-4 sm:ps-6 pe-16 py-5 border-b wrap-anywhere",
+        className,
+      )}
       {...props}
     >
       {children}
@@ -100,7 +117,13 @@ function ModalHeader({ children, className, ...props }) {
 
 function ModalBody({ children, className, ...props }) {
   return (
-    <div className={cn("text-sm text-gray-600", className)} {...props}>
+    <div
+      className={cn(
+        "text-base text-muted-foreground p-4 sm:px-6 sm:py-5 wrap-anywhere",
+        className,
+      )}
+      {...props}
+    >
       {children}
     </div>
   );
@@ -109,7 +132,10 @@ function ModalBody({ children, className, ...props }) {
 function ModalFooter({ children, className, ...props }) {
   return (
     <div
-      className={cn("mt-4 flex flex-wrap justify-end gap-2", className)}
+      className={cn(
+        "border-t p-4 sm:px-6 flex flex-wrap justify-end gap-2",
+        className,
+      )}
       {...props}
     >
       {children}

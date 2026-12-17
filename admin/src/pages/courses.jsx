@@ -66,7 +66,7 @@ function Courses() {
   const [requestedPage, setCurrentPage] = useState(1);
   const [showOnlyNameless, setShowOnlyNameless] = useState(false);
   const [showOnlyDuplicates, setShowOnlyDuplicates] = useState(false);
-  const [editingCode, setEditingCode] = useState(null);
+  const [editingCourse, setEditingCourse] = useState(null);
   const [editedCode, setEditedCode] = useState("");
   const [editedName, setEditedName] = useState("");
 
@@ -97,21 +97,20 @@ function Courses() {
     };
   }, [loading]);
 
-  const startEdit = (code, currentName) => {
+  const startEdit = (course) => {
     setEditError("");
-    setEditingCode(code);
-    setEditedCode(code);
-    setEditedName(currentName || "");
+    setEditingCourse(course);
+    setEditedCode(course.code);
+    setEditedName(course.name);
   };
-
   const cancelEdit = () => {
-    setEditingCode(null);
+    setEditingCourse(null);
     setEditedCode("");
     setEditedName("");
   };
 
   const saveEdit = async () => {
-    if (!editingCode || saving) return;
+    if (!editingCourse || saving) return;
     const code = editedCode.trim().toUpperCase(),
       name = editedName.trim();
     if (!code || !name) {
@@ -121,15 +120,18 @@ function Courses() {
     setSaving(true);
     setEditError("");
     try {
-      const updated = await updateCourseName(editingCode, name, code);
+      const updated = await updateCourseName(editingCourse.code, name, code);
       if (!updated?.code) throw new Error();
-      setCourses((rows) =>
-        rows.map((c) =>
-          c.code === editingCode
-            ? { ...c, code: updated.code, name: updated.name }
-            : c,
-        ),
-      );
+      if (duplicates.has(normalize(editingCourse.code)))
+        setListStatus("loading");
+      else
+        setCourses((rows) =>
+          rows.map((c) =>
+            c === editingCourse
+              ? { ...c, code: updated.code, name: updated.name }
+              : c,
+          ),
+        );
       cancelEdit();
       toast.success(updated.code + " updated.");
     } catch {
@@ -139,7 +141,9 @@ function Courses() {
     }
   };
   const deleted = ({ affectedUsers }) => {
-    setCourses((rows) => rows.filter((c) => c.code !== courseToDelete.code));
+    if (duplicates.has(normalize(courseToDelete.code)))
+      setListStatus("loading");
+    else setCourses((rows) => rows.filter((c) => c !== courseToDelete));
     toast.success(
       courseToDelete.code +
         " deleted." +
@@ -182,7 +186,7 @@ function Courses() {
       size="sm"
       variant="outline"
       disabled={saving}
-      className="border-border font-normal aria-pressed:bg-(--ch-warning-bg) aria-pressed:border-brand aria-pressed:font-bold"
+      className="max-sm:px-2 border-border font-normal aria-pressed:bg-(--ch-warning-bg) aria-pressed:border-brand aria-pressed:font-bold"
       aria-pressed={value}
       onClick={() => {
         setValue(!value);
@@ -288,7 +292,7 @@ function Courses() {
                 <tbody>
                   {rows.map((course) => {
                     const { code, name } = course;
-                    const editing = editingCode === code;
+                    const editing = editingCourse === course;
                     const count = course.children?.length ?? 0;
                     return (
                       <tr
@@ -304,13 +308,17 @@ function Courses() {
                       >
                         <td>
                           {editing ? (
-                            <Input
-                              aria-label="Code"
-                              autoFocus
-                              disabled={saving}
-                              value={editedCode}
-                              onChange={(e) => setEditedCode(e.target.value)}
-                            />
+                            <label className="block font-bold text-sm">
+                              Code
+                              <Input
+                                className="mt-1 font-normal"
+                                aria-label="Code"
+                                autoFocus
+                                disabled={saving}
+                                value={editedCode}
+                                onChange={(e) => setEditedCode(e.target.value)}
+                              />
+                            </label>
                           ) : (
                             <Link
                               className="font-bold hover:underline"
@@ -326,12 +334,18 @@ function Courses() {
                         <td className="wide">
                           {editing ? (
                             <>
-                              <Input
-                                aria-label="Course name"
-                                disabled={saving}
-                                value={editedName}
-                                onChange={(e) => setEditedName(e.target.value)}
-                              />
+                              <label className="block font-bold text-sm">
+                                Course name
+                                <Input
+                                  className="mt-1 font-normal"
+                                  aria-label="Course name"
+                                  disabled={saving}
+                                  value={editedName}
+                                  onChange={(e) =>
+                                    setEditedName(e.target.value)
+                                  }
+                                />
+                              </label>
                               {editError && (
                                 <p
                                   className="text-sm text-danger mt-1"
@@ -371,7 +385,7 @@ function Courses() {
                                   size="icon"
                                   variant="ghost"
                                   disabled={saving}
-                                  title="Save"
+                                  title="Save changes"
                                   onClick={saveEdit}
                                 >
                                   <FiCheck />
@@ -380,7 +394,7 @@ function Courses() {
                                   size="icon"
                                   variant="ghost"
                                   disabled={saving}
-                                  title="Cancel"
+                                  title="Cancel edit"
                                   onClick={cancelEdit}
                                 >
                                   <FiX />
@@ -392,8 +406,8 @@ function Courses() {
                                   variant="ghost"
                                   size="icon"
                                   disabled={saving}
-                                  title="Edit course code and name"
-                                  onClick={() => startEdit(code, name)}
+                                  title={`Edit ${code}`}
+                                  onClick={() => startEdit(course)}
                                 >
                                   <FiEdit2 />
                                 </Button>
@@ -401,7 +415,7 @@ function Courses() {
                                   variant="ghost"
                                   size="icon"
                                   disabled={saving}
-                                  title="Delete course"
+                                  title={`Delete ${code}`}
                                   className="text-danger"
                                   onClick={() => setCourseToDelete(course)}
                                 >
@@ -469,8 +483,8 @@ function Courses() {
       )}
       {courseToDelete && (
         <ConfirmDialog
-          title="Delete course?"
-          confirm="Delete Course"
+          title={`Delete ${courseToDelete.code}?`}
+          confirm="Delete course"
           onConfirm={() => deleteCourse(courseToDelete.code)}
           onCancel={() => setCourseToDelete(null)}
           onSuccess={deleted}
