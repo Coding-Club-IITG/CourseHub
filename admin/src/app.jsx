@@ -1,4 +1,5 @@
-import "../../ui/missing-page.css";
+import AccessPage from "./components/access-page";
+import { Button } from "./components/ui/button";
 import { BrowserRouter as Router, Link, Route, Routes } from "react-router-dom";
 import CoursesWithoutBR from "./pages/courses-without-br";
 import Students from "./pages/students";
@@ -48,25 +49,28 @@ function App() {
                 }
               />
             ))}
-            <Route
-              path="/admin/login"
-              element={
-                <main className="flex-1">
-                  <Login />
-                </main>
-              }
-            />
+            <Route path="/admin/login" element={<Login />} />
             <Route
               path="*"
               element={
-                <main className="missing-page">
-                  <strong>CourseHub Admin · 404</strong>
-                  <h1>Page not found</h1>
-                  <p>Check the link or return to the admin panel.</p>
-                  <Link to="/admin/" replace>
-                    Admin home
-                  </Link>
-                </main>
+                <AccessPage>
+                  <div>
+                    <span className="text-sm text-muted-foreground">
+                      Error 404
+                    </span>
+                    <h1 className="text-3xl font-bold tracking-tight">
+                      Page not found
+                    </h1>
+                    <p className="mt-1 text-muted-foreground">
+                      Check the address or return to the student directory.
+                    </p>
+                  </div>
+                  <Button asChild className="w-full">
+                    <Link to="/admin/" replace>
+                      Back to Students
+                    </Link>
+                  </Button>
+                </AccessPage>
               }
             />
           </Routes>

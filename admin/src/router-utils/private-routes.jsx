@@ -1,4 +1,4 @@
-import Masthead from "@/components/masthead";
+import AccessPage from "@/components/access-page";
 import { useEffect, useState } from "react";
 import { Navigate } from "react-router-dom";
 import Sidebar from "@/components/sidebar";
@@ -27,12 +27,12 @@ export default function PrivateRoute({ children }) {
 
   if (loading)
     return (
-      <div className="w-full">
-        <Masthead />
-        <p className="p-6 text-slate-600" role="status">
-          Checking session…
-        </p>
-      </div>
+      <AccessPage>
+        <div role="status">
+          <h1 className="font-bold text-2xl">Checking your session…</h1>
+          <p className="mt-1 text-muted-foreground">Opening the admin panel.</p>
+        </div>
+      </AccessPage>
     );
   if (!ok) return <Navigate to="/admin/login" replace />;
   return (
