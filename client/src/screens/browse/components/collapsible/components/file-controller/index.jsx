@@ -10,14 +10,11 @@ const FileController = ({ files, isMobileView = false }) => {
     return file.isVerified;
   });
 
-  return visibleFiles.map((file, idx) => (
-    <FileDisplay
-      file={file}
-      key={file._id}
-      isMobileView={isMobileView}
-      index={idx}
-    />
-  ));
+  return visibleFiles
+    .sort((a, b) => a.name.localeCompare(b.name))
+    .map((file) => (
+      <FileDisplay file={file} key={file._id} isMobileView={isMobileView} />
+    ));
 };
 
 export default FileController;

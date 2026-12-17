@@ -595,7 +595,7 @@
   }
 }
 
-.controller .files:has(> .browse-folder) {
+.controller .files:has(> .browse-folder, > .file-display) {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 12rem), 1fr));
   gap: var(--ch-space-4);

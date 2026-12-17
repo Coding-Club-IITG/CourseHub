@@ -92,15 +92,6 @@ const BrowseScreen = () => {
     currCourseCode?.toUpperCase() === code.toUpperCase();
   const currCourse = ready ? storedCourse : null;
   const folderData = ready ? storedFolder : null;
-  const sortFile = (a, b) => {
-    if (a?.name > b?.name) return 1;
-    else if (a?.name < b?.name) return -1;
-    else return 1;
-  };
-
-  if (folderData?.childType == "File" && folderData?.children?.length > 1)
-    folderData?.children.sort(sortFile); //sorting current folder files by name
-
   const [showUpload, setShowUpload] = useState(false);
   const dispatch = useDispatch();
   const [loading, setLoading] = useState(true);

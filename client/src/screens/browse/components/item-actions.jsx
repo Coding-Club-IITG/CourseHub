@@ -71,6 +71,11 @@ export function RenameDialog({ kind, initialName, onSave, onCancel }) {
     setBusy(true);
     setError("");
     try {
+      if (kind === "file" && /[\\/:*?"<>|]/.test(name)) {
+        setError("Use a file name without slashes or reserved punctuation.");
+        setBusy(false);
+        return;
+      }
       await onSave(name.trim());
       onCancel();
     } catch (error) {

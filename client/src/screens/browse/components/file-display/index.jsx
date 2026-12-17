@@ -1,13 +1,9 @@
 import "./styles.scss";
 import { useState } from "react";
-import {
-  formatFileName,
-  formatFileSize,
-  formatFileType,
-} from "../../../../utils/format-file";
+import { fileDetails, formatFileSize } from "../../../../utils/format-file";
 import { toast } from "../../../../feedback";
 import { useDispatch, useSelector } from "react-redux";
-import capitalise from "../../../../utils/capitalise.js";
+import downloadIcon from "./assets/download.svg";
 import API_BASE_URL from "../../../../api/server";
 import {
   getThumbnail,
@@ -20,39 +16,39 @@ import {
   UpdateFileVerificationStatus,
 } from "../../../../actions/file-browser-actions.js";
 import { FileReviewDialog } from "../../../../components/ui/file-review-dialog";
-import FileRename from "./components/file-rename.jsx";
-import { fetchFolder } from "../../../../api/folder.js";
+import { ItemActions, RenameDialog } from "../item-actions";
 
-const FileDisplay = ({ file, isMobileView = false, index = 0 }) => {
-  const user = useSelector((state) => state.user?.user);
-  const fileSize = formatFileSize(file.size);
-  const fileType = formatFileType(file.name);
-  const [review, setReview] = useState(null);
-
-  let name = file.name;
-  let _dispName = formatFileName(name);
-  let contributor = file.name;
-  let untruncatedDispName = name;
-  try {
-    const lastTildeIndex = name.lastIndexOf("~");
-    if (lastTildeIndex !== -1) {
-      untruncatedDispName = name.slice(0, lastTildeIndex);
-      _dispName = formatFileName(untruncatedDispName);
-      let contributorPart = name.slice(lastTildeIndex + 1);
-      const dotIdx = contributorPart.indexOf(".");
-      contributor =
-        dotIdx !== -1 ? contributorPart.slice(0, dotIdx) : contributorPart;
-    } else {
-      const dotIdx = name.lastIndexOf(".");
-      untruncatedDispName = dotIdx !== -1 ? name.slice(0, dotIdx) : name;
-      _dispName = formatFileName(untruncatedDispName);
-      contributor = "Anonymous";
+function Thumbnail({ url, fileId, type }) {
+  const [replacement, setReplacement] = useState();
+  const src = replacement === undefined ? url : replacement;
+  const recover = async () => {
+    if (replacement !== undefined || !fileId) {
+      setReplacement(null);
+      return;
     }
-  } catch {
-    _dispName = formatFileName(file.name);
-    untruncatedDispName = file.name;
-    contributor = "Anonymous";
-  }
+    try {
+      const next = await getThumbnail(fileId);
+      setReplacement(typeof next === "string" && next !== url ? next : null);
+    } catch {
+      setReplacement(null);
+    }
+  };
+  return (
+    <div className="img-preview">
+      {src ? (
+        <img loading="lazy" alt="" src={src} onError={recover} />
+      ) : (
+        type || "File"
+      )}
+    </div>
+  );
+}
+const FileDisplay = ({ file, isMobileView = false }) => {
+  const user = useSelector((state) => state.user.user);
+  const [review, setReview] = useState(null);
+  const [expanded, setExpanded] = useState(false);
+  const { stem, extension, contributor } = fileDetails(file.name);
+  const type = extension.slice(1).toUpperCase();
   const isLoggedIn = useSelector((state) => state.user?.loggedIn);
   const currCourseCode = useSelector(
     (state) => state.fileBrowser?.currentCourseCode,
@@ -86,43 +82,18 @@ const FileDisplay = ({ file, isMobileView = false, index = 0 }) => {
   const thumbnailUrl =
     typeof file.thumbnail === "string" ? file.thumbnail : file.thumbnail?.url;
 
-  const handleRename = async (newName) => {
-    const trimmed = newName?.trim();
-    if (!trimmed || trimmed === untruncatedDispName) return;
-
-    // Validation for illegal OneDrive characters: \ / : * ? " < > |
-    const illegalChars = /[\\/:*?"<>|]/;
-    if (illegalChars.test(trimmed)) {
-      toast.error(
-        'Filename cannot contain any of the following characters: \\ / : * ? " < > |',
-      );
-      return;
-    }
-
-    if (trimmed.length > 200) {
-      toast.error("Filename is too long (maximum 200 characters).");
-      return;
-    }
-
-    try {
-      const responseData = await renameFile(file._id, trimmed);
-      toast.success("File renamed successfully!");
-      dispatch(
-        ChangeFolder({
-          ...currentFolder,
-          children: (currentFolder?.children || []).map((child) =>
-            child._id === file._id
-              ? { ...child, name: responseData.file.name }
-              : child,
-          ),
-        }),
-      );
-    } catch (err) {
-      console.error("Error renaming file:", err);
-      toast.error(err.response?.data?.message || "Failed to rename file");
-    }
+  const handleRename = async (name) => {
+    const data = await renameFile(file._id, name);
+    dispatch(
+      ChangeFolder({
+        ...currentFolder,
+        children: currentFolder.children.map((child) =>
+          child._id === file._id ? { ...child, name: data.file.name } : child,
+        ),
+      }),
+    );
+    toast.success("File renamed.");
   };
-
   const handleDownload = async () => {
     if (!isLoggedIn) {
       toast.error("Please login to download.");
@@ -160,93 +131,70 @@ const FileDisplay = ({ file, isMobileView = false, index = 0 }) => {
   };
 
   return (
-    <div
-      className={`file-display ${
-        user?.isBR ? (file.isVerified ? "verified" : "unverified") : ""
-      }`}
-      style={{ animationDelay: `${Math.min(index * 30, 150)}ms` }}
-    >
-      <img
-        src={thumbnailUrl}
-        style={{ display: "none" }}
-        onError={() => {
-          async function thumbnailrefresh() {
-            await getThumbnail(file.fileId);
-            const updatedFolder = await fetchFolder(
-              currFolderId,
-              currCourseCode,
-            );
-            dispatch(ChangeFolder(updatedFolder));
-          }
-          thumbnailrefresh();
-        }}
+    <div className={`file-display ${expanded ? "expanded" : ""}`}>
+      <Thumbnail
+        key={thumbnailUrl}
+        url={thumbnailUrl}
+        fileId={file.fileId}
+        type={type}
       />
-      <div
-        className="img-preview"
-        style={{
-          background: `url(${thumbnailUrl}) center/cover no-repeat`,
-        }}
+      {user?.isBR && (
+        <span
+          className={`state-tag ${file.isVerified ? "approved" : "pending"}`}
+        >
+          {file.isVerified ? "Verified" : "Pending"}
+        </span>
+      )}
+      <button
+        type="button"
+        className="file-details"
+        aria-expanded={expanded}
+        title={file.name}
+        onClick={() => setExpanded(!expanded)}
       >
-        <div className="top">
-          {!isMobileView && user?.isBR && !isReadOnlyCourse && (
-            <>
-              {!file.isVerified && (
-                <button
-                  type="button"
-                  className="verify"
-                  onClick={() => setReview("verify")}
-                  title="Verify"
-                  aria-label={`Verify ${file.name}`}
-                />
-              )}
-              <button
-                type="button"
-                className="unverify"
-                onClick={() => setReview("delete")}
-                title="Delete"
-                aria-label={`Delete ${file.name}`}
-              />
-            </>
-          )}
-
-          <span className="download" onClick={handleDownload}></span>
-        </div>
-        <div className="view" onClick={handlePreview} title={file.name}>
+        <span className="title">{stem}</span>
+        <span className="info">
+          {type || "File"} · {formatFileSize(file.size)}
+        </span>
+        <span className="contributor">{contributor}</span>
+      </button>
+      <div className="file-tools">
+        <button
+          type="button"
+          className="view"
+          onClick={handlePreview}
+          aria-label={`View ${stem}`}
+        >
           View
-        </div>
-      </div>
-      <div className="content">
-        {isEditing ? (
-          <FileRename
-            initialName={untruncatedDispName}
-            onCancel={() => setIsEditing(false)}
-            onSave={(newName) => {
-              handleRename(newName);
-              setIsEditing(false);
+        </button>
+        <button
+          type="button"
+          className="download"
+          onClick={handleDownload}
+          aria-label={`Download ${stem}`}
+          title="Download"
+        >
+          <img src={downloadIcon} alt="" width="18" height="18" />
+        </button>
+        {!isMobileView && user?.isBR && !isReadOnlyCourse && (
+          <ItemActions
+            name={stem}
+            actions={{
+              Verify: !file.isVerified && (() => setReview("verify")),
+              Rename: () => setIsEditing(true),
+              Delete: () => setReview("delete"),
             }}
           />
-        ) : (
-          <p className="title" title={file.name}>
-            {file?.name ? _dispName : "Quiz 1 Answer Key"}
-            {!isMobileView && user?.isBR && !isReadOnlyCourse && (
-              <span
-                className="rename-tick"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  setIsEditing(true);
-                }}
-                title="Rename"
-              ></span>
-            )}
-          </p>
         )}
-        <div className="file-metadata">
-          <p className="info">
-            {fileType.toUpperCase()} {fileSize}
-          </p>
-          <p className="contributor">{capitalise(contributor)}</p>
-        </div>
       </div>
+      {isEditing && (
+        <RenameDialog
+          kind="file"
+          initialName={stem}
+          onSave={handleRename}
+          onCancel={() => setIsEditing(false)}
+        />
+      )}
       {review && (
         <FileReviewDialog
           action={review}
