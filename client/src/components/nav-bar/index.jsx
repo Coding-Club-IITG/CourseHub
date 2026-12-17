@@ -8,7 +8,7 @@ import Logo from "../course-hub-logo";
 import SearchBar from "./components/search-bar";
 import "./styles.scss";
 import "./course-hub-logo.scss";
-import "./components/nav-link/styles.scss";
+import "../../../../ui/navigation.css";
 
 export default function NavBar({ onShare }) {
   const dispatch = useDispatch();
