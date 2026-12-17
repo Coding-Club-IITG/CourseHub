@@ -46,7 +46,7 @@ html:has(.dashboard, .landing, .session-loading) {
 .session-loading {
   display: grid;
   place-items: center;
-  .loader-text p {
+  :root:not([data-theme="dark"]) & .loader-text p {
     color: var(--ch-inverse);
   }
 }
