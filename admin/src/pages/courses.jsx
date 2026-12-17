@@ -6,10 +6,8 @@ import {
   FaBook,
   FaPlus,
   FaEdit,
-  FaUpload,
   FaTimes,
   FaExclamationTriangle,
-  FaInfoCircle,
   FaCopy,
   FaCheck,
   FaTrash,
@@ -26,20 +24,9 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ListError } from "@/components/ui/list-error";
 import { Badge } from "@/components/ui/badge";
-import {
-  Modal,
-  ConfirmDialog,
-  ModalHeader,
-  ModalBody,
-  ModalFooter,
-} from "@/components/ui/modal";
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import {
-  fetchCourses,
-  updateCourseName,
-  bulkSyncCourses,
-  deleteCourse,
-} from "@/apis/courses";
+import { ConfirmDialog } from "@/components/ui/modal";
+import CourseImport from "@/components/course-import";
+import { fetchCourses, updateCourseName, deleteCourse } from "@/apis/courses";
 import { useNavigate } from "react-router-dom";
 
 const pageClassName =
@@ -65,15 +52,7 @@ function Courses() {
   const [courseToDelete, setCourseToDelete] = useState(null);
   const [saving, setSaving] = useState(false);
   const [editError, setEditError] = useState("");
-  // CSV Upload states
   const [showUploadModal, setShowUploadModal] = useState(false);
-  const [uploadErrors, setUploadErrors] = useState([]);
-  const [uploadStats, setUploadStats] = useState(null);
-  const [showConfirmDialog, setShowConfirmDialog] = useState(false);
-  const [syncResults, setSyncResults] = useState(null);
-  const [uploading, setUploading] = useState(false);
-  const [syncProgress, setSyncProgress] = useState({ current: 0, total: 0 });
-
   const itemsPerPage = 10;
 
   useEffect(() => {
@@ -178,135 +157,6 @@ function Courses() {
     return duplicates;
   };
 
-  // CSV Upload Functions
-  const handleFileUpload = (event) => {
-    const file = event.target.files[0];
-    if (!file) return;
-
-    const reader = new FileReader();
-    reader.onload = (e) => {
-      const text = e.target.result;
-      const lines = text.split("\n").filter((line) => line.trim());
-
-      if (lines.length < 2) {
-        setUploadErrors([
-          "CSV file must have at least a header row and one data row",
-        ]);
-        return;
-      }
-
-      const headers = lines[0].split(",").map((h) => h.trim().toLowerCase());
-      if (!headers.includes("code") || !headers.includes("name")) {
-        setUploadErrors(['CSV file must have "code" and "name" columns']);
-        return;
-      }
-
-      const codeIndex = headers.indexOf("code");
-      const nameIndex = headers.indexOf("name");
-      const errors = [];
-      const data = [];
-
-      for (let i = 1; i < lines.length; i++) {
-        const row = lines[i].split(",").map((cell) => cell.trim());
-        const code = row[codeIndex];
-        const name = row[nameIndex];
-
-        if (!code || !name) {
-          errors.push(
-            `Row ${i + 1}: Missing ${
-              !code ? "code" : "name"
-            } - Code: "${code}", Name: "${name}"`,
-          );
-        } else {
-          data.push({
-            code: code.replace(/\s+/g, "").toUpperCase(),
-            name: name.trim(),
-          });
-        }
-      }
-
-      if (errors.length > 0) {
-        setUploadErrors(errors);
-      } else {
-        setUploadErrors([]);
-        analyzeUpload(data);
-      }
-    };
-    reader.readAsText(file);
-  };
-
-  const analyzeUpload = (uploadedCourses) => {
-    const existingCodes = new Set(
-      courses.map((c) => c.code.replace(/\s+/g, "").toUpperCase()),
-    );
-    const missingCourses = uploadedCourses.filter(
-      (course) => !existingCodes.has(course.code),
-    );
-    const existingCourses = uploadedCourses.filter((course) =>
-      existingCodes.has(course.code),
-    );
-
-    // Check for name mismatches
-    const nameMismatchCourses = existingCourses.filter((uploadedCourse) => {
-      const existingCourse = courses.find(
-        (c) => c.code.replace(/\s+/g, "").toUpperCase() === uploadedCourse.code,
-      );
-      return existingCourse && existingCourse.name !== uploadedCourse.name;
-    });
-
-    setUploadStats({
-      totalUploaded: uploadedCourses.length,
-      existingCourses: existingCourses.length,
-      missingCourses: missingCourses.length,
-      nameMismatchCourses: nameMismatchCourses.length,
-      missingCoursesData: missingCourses,
-      nameMismatchData: nameMismatchCourses,
-    });
-    setShowConfirmDialog(true);
-  };
-
-  const handleConfirmSync = async () => {
-    setUploading(true);
-
-    // Calculate the actual number of courses that need processing
-    const coursesToProcess =
-      (uploadStats.missingCoursesData?.length || 0) +
-      (uploadStats.nameMismatchData?.length || 0);
-    setSyncProgress({ current: 0, total: coursesToProcess });
-
-    try {
-      const analysis = {
-        missingCourses: uploadStats.missingCoursesData || [],
-        nameConflicts:
-          uploadStats.nameMismatchData?.map((course) => ({
-            code: course.code,
-            csvName: course.name,
-          })) || [],
-      };
-
-      const results = await bulkSyncCourses(analysis, (current, total) => {
-        setSyncProgress({ current, total });
-      });
-      setSyncResults(results);
-      setShowConfirmDialog(false);
-      setShowUploadModal(false);
-      setListStatus("loading");
-    } catch (error) {
-      console.error("Error syncing courses:", error);
-    } finally {
-      setUploading(false);
-      setSyncProgress({ current: 0, total: 0 });
-    }
-  };
-
-  const resetUpload = () => {
-    setUploadErrors([]);
-    setUploadStats(null);
-    setShowConfirmDialog(false);
-    setSyncResults(null);
-    setSyncProgress({ current: 0, total: 0 });
-  };
-
   const filteredCourses = courses.filter((course) => {
     const matchesSearch = course.code
       ?.toLowerCase()
@@ -400,7 +250,7 @@ function Courses() {
               <Button
                 variant="primary"
                 className="duration-200 transform hover:scale-105"
-                disabled={loading || saving}
+                disabled={listStatus !== "ready" || saving}
                 onClick={() => setShowUploadModal(true)}
               >
                 <FaPlus className="mr-2 h-4 w-4" />
@@ -756,168 +606,13 @@ function Courses() {
         )}
       </div>
 
-      {/* CSV Upload Modal */}
-      <Modal
-        label="Upload courses CSV"
-        isOpen={showUploadModal}
-        onClose={() => {
-          setShowUploadModal(false);
-          resetUpload();
-        }}
-      >
-        <ModalHeader>
-          <div className="flex items-center space-x-2">
-            <FaUpload className="h-6 w-6 text-blue-600" />
-            <span>Upload Courses CSV</span>
-          </div>
-        </ModalHeader>
-        <ModalBody>
-          <div className="space-y-4">
-            <div>
-              <p className="text-sm text-gray-600 mb-2">
-                Upload a CSV file with "code" and "name" columns to bulk add
-                courses.
-              </p>
-              <input
-                type="file"
-                accept=".csv"
-                onChange={handleFileUpload}
-                className="block w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100"
-              />
-            </div>
-
-            {uploadErrors.length > 0 && (
-              <Alert variant="destructive">
-                <FaExclamationTriangle className="h-4 w-4" />
-                <AlertTitle>Upload Errors</AlertTitle>
-                <AlertDescription>
-                  <ul className="list-disc list-inside mt-2 space-y-1">
-                    {uploadErrors.map((error, index) => (
-                      <li key={index} className="text-sm">
-                        {error}
-                      </li>
-                    ))}
-                  </ul>
-                </AlertDescription>
-              </Alert>
-            )}
-
-            {syncResults && (
-              <Alert variant="success">
-                <FaInfoCircle className="h-4 w-4" />
-                <AlertTitle>Sync Completed</AlertTitle>
-                <AlertDescription>
-                  <div className="mt-2 space-y-1">
-                    <p>• Created: {syncResults.created.length} courses</p>
-                    <p>• Updated: {syncResults.updated.length} courses</p>
-                    <p>• Skipped: {syncResults.skipped.length} courses</p>
-                    {syncResults.errors.length > 0 && (
-                      <p className="text-red-600">
-                        • Errors: {syncResults.errors.length} courses
-                      </p>
-                    )}
-                  </div>
-                </AlertDescription>
-              </Alert>
-            )}
-          </div>
-        </ModalBody>
-        <ModalFooter>
-          <Button
-            variant="outline"
-            onClick={() => {
-              setShowUploadModal(false);
-              resetUpload();
-            }}
-          >
-            Cancel
-          </Button>
-        </ModalFooter>
-      </Modal>
-
-      {/* Confirm Sync Modal */}
-      <Modal
-        label="Confirm course sync"
-        isOpen={showConfirmDialog}
-        onClose={() => setShowConfirmDialog(false)}
-      >
-        <ModalHeader>
-          <div className="flex items-center space-x-2">
-            <FaInfoCircle className="h-6 w-6 text-blue-600" />
-            <span>Confirm Course Sync</span>
-          </div>
-        </ModalHeader>
-        <ModalBody>
-          {uploadStats && (
-            <div className="space-y-4">
-              <Alert variant="info">
-                <AlertTitle>Upload Analysis</AlertTitle>
-                <AlertDescription>
-                  <div className="mt-2 space-y-1">
-                    <p>• Total courses in CSV: {uploadStats.totalUploaded}</p>
-                    <p>
-                      • Courses already in DB: {uploadStats.existingCourses}
-                    </p>
-                    <p>
-                      • Missing courses to sync: {uploadStats.missingCourses}
-                    </p>
-                    <p>
-                      • Courses with name mismatches:{" "}
-                      {uploadStats.nameMismatchCourses}
-                    </p>
-                  </div>
-                </AlertDescription>
-              </Alert>
-
-              {uploadStats.nameMismatchCourses > 0 && (
-                <Alert variant="warning">
-                  <FaExclamationTriangle className="h-4 w-4" />
-                  <AlertTitle>Name Mismatches Found</AlertTitle>
-                  <AlertDescription>
-                    <p className="mb-2">
-                      The following courses exist but have different names:
-                    </p>
-                    <ul className="list-disc list-inside space-y-1 text-sm">
-                      {uploadStats.nameMismatchData.map((course, index) => (
-                        <li key={index}>
-                          <strong>{course.code}</strong>: Will be renamed to "
-                          {course.name}"
-                        </li>
-                      ))}
-                    </ul>
-                  </AlertDescription>
-                </Alert>
-              )}
-
-              <div className="text-sm text-gray-600">
-                <p className="font-semibold mb-2">
-                  Actions that will be performed:
-                </p>
-                <ul className="space-y-1">
-                  <li>• Courses with matching names will be skipped</li>
-                  <li>• Courses with different names will be renamed</li>
-                  <li>• New courses will be created</li>
-                </ul>
-              </div>
-            </div>
-          )}
-        </ModalBody>
-        <ModalFooter>
-          <Button variant="outline" onClick={() => setShowConfirmDialog(false)}>
-            Cancel
-          </Button>
-          <Button
-            onClick={handleConfirmSync}
-            disabled={uploading}
-            className="bg-blue-600 hover:bg-blue-700"
-          >
-            {uploading
-              ? `${syncProgress.current}/${syncProgress.total} synced`
-              : "Confirm Sync"}
-          </Button>
-        </ModalFooter>
-      </Modal>
-
+      {showUploadModal && (
+        <CourseImport
+          courses={courses}
+          onClose={() => setShowUploadModal(false)}
+          onSync={() => setListStatus("loading")}
+        />
+      )}
       {courseToDelete && (
         <ConfirmDialog
           title="Delete course?"

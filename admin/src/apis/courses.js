@@ -69,6 +69,7 @@ const createCourse = async (code, name) => {
       body: JSON.stringify({ name }),
       credentials: "include",
     });
+    if (!response.ok) throw new Error("Unable to create course");
     return await response.json();
   } catch (error) {
     console.error("Error creating course:", error);
