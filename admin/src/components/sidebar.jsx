@@ -1,3 +1,4 @@
+import Masthead from "./masthead";
 import { useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Link, useLocation } from "react-router-dom";
@@ -5,7 +6,6 @@ import {
   FaBars,
   FaBook,
   FaTimes,
-  FaLayerGroup,
   FaLink,
   FaUserGraduate,
   FaExclamationTriangle,
@@ -44,8 +44,8 @@ const Sidebar = () => {
   };
 
   return (
-    <aside
-      className="sticky top-0 z-30 flex max-h-dvh shrink-0 flex-col border-r border-gray-200/60 bg-white shadow-lg md:h-screen md:w-72 md:bg-white/80 md:backdrop-blur-sm"
+    <div
+      className="sticky top-0 z-30 md:contents"
       onBlur={(event) => {
         if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false);
       }}
@@ -56,23 +56,18 @@ const Sidebar = () => {
         }
       }}
     >
-      {/* Brand */}
-      <div className="flex items-center justify-between px-4 py-3 md:px-6 md:py-5 border-b border-gray-200/60">
-        <div className="flex items-center gap-3">
-          <div className="p-2.5 rounded-xl bg-gradient-to-br from-blue-500 to-blue-600 shadow-md">
-            <FaLayerGroup className="h-5 w-5 text-white" />
-          </div>
-          <div>
-            <div className="text-xl font-extrabold tracking-tight bg-gradient-to-r from-gray-900 to-gray-700 bg-clip-text text-transparent">
-              Admin
-            </div>
-            <div className="text-xs text-gray-500">CourseHub</div>
-          </div>
-        </div>
+      <Masthead>
+        <Button
+          variant="ghost"
+          className="hidden md:inline-flex ml-auto bg-neutral-800"
+          onClick={handleLogout}
+        >
+          Logout
+        </Button>
         <Button
           ref={toggle}
-          variant="outline"
-          className="md:hidden"
+          variant="ghost"
+          className="md:hidden ml-auto bg-neutral-800 px-2"
           aria-expanded={open}
           aria-controls="admin-menu"
           onClick={() => setOpen(!open)}
@@ -84,10 +79,10 @@ const Sidebar = () => {
           )}
           {open ? "Close" : "Menu"}
         </Button>
-      </div>
-      <div
+      </Masthead>
+      <aside
         id="admin-menu"
-        className={`min-h-0 flex-1 flex-col md:flex ${open ? "flex" : "hidden"}`}
+        className={`bg-white border-r max-h-[calc(100dvh-4rem)] flex-col md:sticky md:top-0 md:max-h-dvh md:flex ${open ? "flex" : "hidden"}`}
       >
         {/* Nav */}
         <nav aria-label="Admin" className="flex-1 overflow-y-auto px-3 py-4">
@@ -101,20 +96,11 @@ const Sidebar = () => {
                     to={to}
                     aria-current={isActive ? "page" : undefined}
                     onClick={() => setOpen(false)}
-                    className={`group flex items-center gap-3 px-4 py-2.5 rounded-xl transition-all duration-200 border ${
-                      isActive
-                        ? "bg-gradient-to-r from-blue-600 to-blue-700 text-white border-blue-600 shadow-md"
-                        : "bg-white/70 hover:bg-blue-50/80 text-gray-700 border-gray-200/60"
-                    }`}
+                    className={`flex items-center gap-3 min-h-11 px-3 py-2 rounded-lg ${isActive ? "bg-brand text-black font-bold" : "text-gray-700 hover:bg-gray-100"}`}
                   >
-                    <Icon
-                      className={`h-4 w-4 ${
-                        isActive
-                          ? "text-white"
-                          : "text-blue-700/70 group-hover:text-blue-800"
-                      }`}
-                    />
-                    <span className="text-sm font-medium">{label}</span>
+                    {" "}
+                    <Icon aria-hidden="true" className="shrink-0 size-4" />
+                    <span className="text-sm">{label}</span>
                   </Link>
                 </li>
               );
@@ -122,18 +108,15 @@ const Sidebar = () => {
           </ul>
         </nav>
 
-        {/* Footer */}
-        <div className="px-6 py-4 border-t border-gray-200/60 text-xs text-gray-500 flex items-center justify-between">
-          <span>© {new Date().getFullYear()} CourseHub</span>
-          <button
-            onClick={handleLogout}
-            className="text-blue-600 hover:text-blue-800 text-sm"
-          >
-            Logout
-          </button>
-        </div>
-      </div>
-    </aside>
+        <Button
+          className="md:hidden m-3"
+          variant="outline"
+          onClick={handleLogout}
+        >
+          Logout
+        </Button>
+      </aside>
+    </div>
   );
 };
 

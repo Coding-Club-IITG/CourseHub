@@ -1,3 +1,5 @@
+import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
 import React, { useState, useEffect } from "react";
 import {
   fetchStudents,
@@ -108,9 +110,9 @@ export default function Students() {
     toast.success(message);
   };
   return (
-    <div className="p-3 sm:p-6 space-y-6">
+    <div className="p-4 md:p-8 space-y-6">
       {/* Header */}
-      <div className="bg-white/80 backdrop-blur-sm rounded-2xl shadow-lg border border-gray-200/60 p-3 sm:p-6">
+      <div>
         <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4">
           <div>
             <h1 className="text-2xl font-bold text-gray-900">Students</h1>
@@ -120,33 +122,35 @@ export default function Students() {
           </div>
           <div className="flex items-center gap-2 flex-wrap">
             {showBROnly && (
-              <button
+              <Button
+                className="bg-brand text-black hover:bg-brand/90"
                 onClick={() => setShowAddModal(true)}
-                className="flex items-center gap-2 px-4 py-2.5 bg-gradient-to-r from-blue-600 to-blue-700 text-white text-sm font-medium rounded-xl shadow-md hover:from-blue-700 hover:to-blue-800 focus:outline-none focus:ring-2 focus:ring-blue-300 transition-all"
               >
-                <FaPlus className="h-3.5 w-3.5" />
+                <FaPlus />
                 Add BRs
-              </button>
+              </Button>
             )}
-            <button
+            <Button
+              variant="outline"
+              className="text-danger"
               onClick={() => setShowResetConfirm(true)}
-              className="flex items-center gap-2 px-4 py-2.5 text-sm font-medium text-red-600 bg-red-50 border border-red-200 hover:bg-red-100 rounded-xl transition-all"
             >
-              <FaRedo className="h-3.5 w-3.5" />
+              <FaRedo />
               Semester Reset
-            </button>
+            </Button>
           </div>
         </div>
 
         <div className="mt-4 flex flex-col lg:flex-row lg:items-center gap-3">
           <div className="relative">
-            <FaSearch className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-gray-400" />
-            <input
-              type="text"
+            <FaSearch className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-gray-600" />
+            <Input
+              aria-label="Search by name or roll number"
+              type="search"
               placeholder="Search by name or roll number..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full lg:w-72 pl-9 pr-4 py-2 text-sm border border-gray-200 rounded-xl bg-gray-50 focus:outline-none focus:ring-2 focus:ring-blue-400 focus:border-transparent transition-all placeholder:text-gray-400"
+              className="lg:w-72 pl-9"
             />
             {searching && (
               <div className="absolute right-3 top-1/2 -translate-y-1/2 animate-spin rounded-full h-3.5 w-3.5 border-2 border-blue-500 border-t-transparent" />
@@ -154,48 +158,37 @@ export default function Students() {
           </div>
 
           {/* All Students / BRs Only toggle */}
-          <div className="flex gap-1 bg-gray-100 p-1 rounded-xl w-fit">
-            <button
-              onClick={() => setShowBROnly(false)}
-              className={`flex items-center gap-1.5 py-1.5 px-3 rounded-lg text-sm font-medium transition-all duration-200 ${
-                !showBROnly
-                  ? "bg-white text-blue-700 shadow-sm border border-gray-200/80"
-                  : "text-gray-500 hover:text-gray-700"
-              }`}
-            >
-              <FaUserGraduate className="h-3.5 w-3.5" />
-              All Students
-            </button>
-            <button
-              onClick={() => setShowBROnly(true)}
-              className={`flex items-center gap-1.5 py-1.5 px-3 rounded-lg text-sm font-medium transition-all duration-200 ${
-                showBROnly
-                  ? "bg-white text-blue-700 shadow-sm border border-gray-200/80"
-                  : "text-gray-500 hover:text-gray-700"
-              }`}
-            >
-              <FaUsers className="h-3.5 w-3.5" />
-              BRs Only
-            </button>
+          <div className="flex gap-1 flex-wrap">
+            {[false, true].map((br) => (
+              <Button
+                key={String(br)}
+                aria-pressed={showBROnly === br}
+                variant={showBROnly === br ? "default" : "outline"}
+                onClick={() => setShowBROnly(br)}
+              >
+                {br ? <FaUsers /> : <FaUserGraduate />}
+                {br ? "BRs Only" : "All Students"}
+              </Button>
+            ))}
           </div>
         </div>
       </div>
 
       {/* Table card */}
-      <div className="bg-white/80 backdrop-blur-sm rounded-2xl shadow-lg border border-gray-200/60 p-3 sm:p-6">
+      <div className="bg-white rounded-xl border p-3 sm:p-6">
         <div className="flex flex-wrap items-center justify-between mb-4">
           <h2 className="text-base font-semibold text-gray-800">
             {showBROnly ? "Branch Representatives" : "Student Table"}
           </h2>
           {!isLoading && !error && (
-            <span className="text-xs text-gray-400">
+            <span className="text-xs text-gray-600">
               {students.length} result{students.length !== 1 ? "s" : ""}
             </span>
           )}
         </div>
 
         {isLoading && (
-          <div className="flex items-center justify-center py-16 text-gray-400 text-sm gap-2">
+          <div className="flex items-center justify-center py-16 text-gray-600 text-sm gap-2">
             <div className="animate-spin rounded-full h-4 w-4 border-2 border-blue-500 border-t-transparent" />
             {searching ? "Searching..." : "Loading..."}
           </div>
@@ -211,7 +204,7 @@ export default function Students() {
           />
         )}
         {!isLoading && !error && students.length === 0 && (
-          <div className="text-center py-16 text-gray-400 text-sm">
+          <div className="text-center py-16 text-gray-600 text-sm">
             {showBROnly
               ? "No branch representatives found."
               : "No students found."}
@@ -286,7 +279,7 @@ export default function Students() {
                   return (
                     <React.Fragment key={student._id}>
                       <tr
-                        className={`transition-colors ${isExpanded ? "bg-blue-50/40" : "hover:bg-gray-50/60"}`}
+                        className={`transition-colors ${isExpanded ? "bg-amber-50" : "hover:bg-gray-50/60"}`}
                       >
                         <td className="py-3.5 px-4 text-sm font-medium text-gray-900">
                           <span className="block xl:hidden">
@@ -326,7 +319,7 @@ export default function Students() {
                       </tr>
 
                       {isExpanded && (
-                        <tr className="bg-blue-50/30">
+                        <tr className="bg-amber-50">
                           <td colSpan={7} className="px-3 sm:px-6 py-4">
                             <div className="xl:hidden text-sm mb-3">
                               <p>{student.email}</p>
@@ -337,7 +330,7 @@ export default function Students() {
                             </div>
                             <div className="grid grid-cols-2 xl:grid-cols-4 gap-4 text-sm mb-3">
                               <div>
-                                <p className="text-xs font-semibold text-gray-400 uppercase tracking-wide mb-0.5">
+                                <p className="text-xs font-semibold text-gray-600 uppercase tracking-wide mb-0.5">
                                   Department
                                 </p>
                                 <p className="text-gray-700">
@@ -345,7 +338,7 @@ export default function Students() {
                                 </p>
                               </div>
                               <div>
-                                <p className="text-xs font-semibold text-gray-400 uppercase tracking-wide mb-0.5">
+                                <p className="text-xs font-semibold text-gray-600 uppercase tracking-wide mb-0.5">
                                   BR Status
                                 </p>
                                 <span
@@ -357,7 +350,7 @@ export default function Students() {
                                 </span>
                               </div>
                               <div>
-                                <p className="text-xs font-semibold text-gray-400 uppercase tracking-wide mb-0.5">
+                                <p className="text-xs font-semibold text-gray-600 uppercase tracking-wide mb-0.5">
                                   Courses Enrolled
                                 </p>
                                 <p className="text-gray-700">
@@ -365,7 +358,7 @@ export default function Students() {
                                 </p>
                               </div>
                               <div>
-                                <p className="text-xs font-semibold text-gray-400 uppercase tracking-wide mb-0.5">
+                                <p className="text-xs font-semibold text-gray-600 uppercase tracking-wide mb-0.5">
                                   Student ID
                                 </p>
                                 <p className="text-gray-700 font-mono text-xs">
@@ -375,7 +368,7 @@ export default function Students() {
                             </div>
                             {student.courses?.length > 0 && (
                               <div>
-                                <p className="text-xs font-semibold text-gray-400 uppercase tracking-wide mb-1.5">
+                                <p className="text-xs font-semibold text-gray-600 uppercase tracking-wide mb-1.5">
                                   Current Courses
                                 </p>
                                 <div className="flex flex-wrap gap-1.5">

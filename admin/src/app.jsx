@@ -34,8 +34,8 @@ function App() {
   const mobile = useSyncExternalStore(subscribeToWidth, isPhone);
   return (
     <Router>
-      <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-50">
-        <div className="mx-auto flex flex-col md:flex-row">
+      <div className="min-h-screen bg-(--ch-canvas)">
+        <div className="mx-auto">
           <Routes>
             {adminPages.map(([path, Page]) => (
               <Route
