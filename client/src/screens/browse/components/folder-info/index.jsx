@@ -7,7 +7,6 @@ import { ChangeFolder } from "../../../../actions/file-browser-actions";
 import { useDispatch, useSelector } from "react-redux";
 import { AddFolderDialog } from "./add-folder-dialog";
 import { getFileDownloadLink } from "../../../../api/file";
-import JSZip from "jszip";
 import { saveAs } from "file-saver";
 import { fetchFolder } from "../../../../api/folder";
 import {
@@ -18,6 +17,7 @@ import {
 import { useNavigate } from "react-router-dom";
 
 async function buildArchive(folderId, courseCode, isBR) {
+  const { default: JSZip } = await import("jszip");
   const zip = new JSZip();
   let saved = 0;
   let failed = 0;

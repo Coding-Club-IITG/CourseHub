@@ -1,5 +1,15 @@
 .browse-folder {
   --name-lines: 3;
+  // This artwork stays gold in both themes, including while renaming.
+  [data-theme="dark"] & {
+    color-scheme: light;
+    --ch-ink: #151515;
+    --ch-focus: var(--ch-ink);
+    --ch-danger: #64100a;
+    .file-count {
+      color: #342509;
+    }
+  }
   position: relative;
   min-width: 0;
   width: 100%;

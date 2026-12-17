@@ -86,7 +86,7 @@ async function UploadFile(contributionId, filePath, fileName) {
     await fileData.save();
     logger.info("File saved");
 
-    // Upload thumbnail to ImageKit in the background — don't block the response
+    // Upload thumbnail to ImageKit in the background - don't block the response
     if (tempThumbnailUrl) {
       (async () => {
         try {
@@ -139,7 +139,7 @@ async function UploadFile(contributionId, filePath, fileName) {
 async function DeleteFile(fileId) {
   const access_token = await getAccessToken();
 
-  // Delete ImageKit thumbnail in the background — don't block the response
+  // Delete ImageKit thumbnail in the background - don't block the response
   FileModel.findOne({ fileId })
     .lean()
     .then((fileDoc) => {

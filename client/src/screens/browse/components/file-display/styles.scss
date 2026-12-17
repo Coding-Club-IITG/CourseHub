@@ -5,7 +5,13 @@
   min-width: 0;
   border-radius: var(--ch-radius-control);
   border: 1px solid rgba(0, 0, 0, 0.32);
-  background: var(--ch-paper);
+  background: var(--ch-surface);
+  [data-theme="dark"] & {
+    border-color: var(--ch-rule);
+  }
+  .item-button img {
+    filter: var(--ch-icon-filter);
+  }
   .file-preview {
     position: relative;
     display: grid;
@@ -21,7 +27,7 @@
   .img-preview {
     position: absolute;
     inset: var(--ch-touch) 0 0;
-    background: var(--ch-canvas);
+    background: var(--ch-subtle);
     display: grid;
     place-items: center;
     overflow: hidden;
@@ -43,7 +49,7 @@
     justify-content: center;
     gap: var(--ch-space-1);
     padding: 0 var(--ch-space-1);
-    background: var(--ch-paper);
+    background: var(--ch-surface);
     .item-button {
       height: 100%;
       width: var(--ch-touch);
@@ -92,7 +98,7 @@
     border: 0;
     cursor: pointer;
     background: transparent;
-    color: var(--ch-paper);
+    color: var(--ch-inverse);
     font: var(--ch-label);
     span {
       padding: 6px 14px;
@@ -147,7 +153,7 @@
     }
     .view {
       background: rgb(0 0 0 / 60%);
-      --ch-focus: var(--ch-paper);
+      --ch-focus: var(--ch-inverse);
       span {
         padding: 0;
         background: none;

@@ -1,7 +1,7 @@
 .coursecard {
   min-width: 0;
   min-height: 144px;
-  background: var(--ch-paper);
+  background: var(--course, var(--ch-surface));
   padding: var(--ch-space-4);
   overflow-wrap: anywhere;
   transition:
@@ -38,6 +38,7 @@
     background-repeat: no-repeat;
     background-position: center;
     cursor: pointer;
+    filter: var(--ch-icon-filter);
     opacity: 0;
     transform: scale(0.7);
     transition:
@@ -65,16 +66,7 @@
     transform: scale(1);
   }
 
-  .code {
-    max-width: 100%;
-    border-radius: 4px;
-    background: var(--ch-black);
-    color: var(--ch-paper);
-    padding: 3px 6px;
-    font: var(--ch-meta);
-    font-weight: 700;
-  }
-  &:has(.remove-course) .code {
+  &:has(.remove-course) .course-code {
     max-width: calc(100% - 24px);
   }
   .name {
@@ -103,7 +95,7 @@
       justify-content: center;
       align-items: center;
       flex-direction: column;
-      color: #fff;
+      color: var(--ch-on-hero);
       margin: auto;
     }
 
@@ -124,14 +116,29 @@
   @media (max-width: 768px) {
     min-height: 132px;
     padding: var(--ch-space-3);
-    .code {
-      font-size: 0.75rem;
-    }
     .name {
       font: var(--ch-label);
     }
     &.ADD .content i {
       margin: 12px;
     }
+  }
+}
+
+[data-theme="dark"] .coursecard:not(.ADD) {
+  background: color-mix(in srgb, var(--course) 20%, var(--ch-canvas));
+  box-shadow: inset 0 0 0 1px
+    color-mix(in srgb, var(--course) 43%, var(--ch-canvas));
+  .card-content {
+    color: var(--ch-ink);
+  }
+  &:hover,
+  &:active {
+    box-shadow:
+      inset 0 0 0 2px var(--course),
+      0 var(--lift, 8px) 0 #0008;
+  }
+  &:active {
+    --lift: 2px;
   }
 }

@@ -15,7 +15,8 @@
   .bottom {
     display: grid;
     align-items: center;
-    background: var(--ch-gold);
+    background: var(--ch-banner);
+    box-shadow: var(--ch-banner-edge);
     min-height: 96px;
   }
   .content {
@@ -51,5 +52,12 @@
       width: 100%;
       max-width: 270px;
     }
+  }
+}
+
+@media (max-height: 740px) {
+  .landing .theme-button.corner {
+    right: auto;
+    left: var(--ch-space-4);
   }
 }

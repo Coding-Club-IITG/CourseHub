@@ -55,7 +55,7 @@ export function getExamScheduleForCourses(
   const { courseSlotMap = {}, slotSchedule = {} } = scheduleData;
   const scheduledExams = [];
 
-  for (const course of courses) {
+  for (const [courseIndex, course] of courses.entries()) {
     const rawCode = typeof course === "string" ? course : course?.code;
     if (!rawCode) continue;
 
@@ -79,6 +79,7 @@ export function getExamScheduleForCourses(
         : "Name Not Available";
 
     scheduledExams.push({
+      courseIndex,
       code: normalizedCode,
       name: courseName,
       slot,

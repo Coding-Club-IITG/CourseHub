@@ -172,6 +172,24 @@ const getPreparationNote = (exam, nextExam) => {
   return `${preparationDays} days to prepare`;
 };
 
+function ScheduleIcon({ path }) {
+  return (
+    <svg
+      width="16"
+      height="16"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      aria-hidden="true"
+    >
+      <circle cx="12" cy="12" r="9" />
+      <path d={path} />
+    </svg>
+  );
+}
+
 const ExamSchedulePanel = ({ midSemDays }) => {
   const currentUser = useSelector((state) => state.user?.user);
 
@@ -369,9 +387,7 @@ const ExamSchedulePanel = ({ midSemDays }) => {
                     onClick={() => setActiveTab(tab)}
                   >
                     <span>
-                      <strong>
-                        {tabLabel} · {tabExams.length}
-                      </strong>
+                      {tabLabel} · {tabExams.length}
                     </span>
 
                     <small>{formatDateRange(tabExams)}</small>
@@ -400,16 +416,14 @@ const ExamSchedulePanel = ({ midSemDays }) => {
                     return (
                       <li key={`${activeTab}-${exam.code}`}>
                         <article
+                          style={{ "--course": getColors(exam.courseIndex) }}
                           className={`exam-schedule-panel__exam-card ${
                             isNext ? "is-next" : ""
                           }`}
                         >
                           <time
                             className="exam-schedule-panel__date-tile"
-                            dateTime={exam.date}
-                            style={{
-                              backgroundColor: getColors(index),
-                            }}
+                            dateTime={exam.date?.split("-").reverse().join("-")}
                           >
                             <span>{date.weekday}</span>
 
@@ -420,13 +434,14 @@ const ExamSchedulePanel = ({ midSemDays }) => {
 
                           <div className="exam-schedule-panel__exam-details">
                             <div className="exam-schedule-panel__course-meta">
-                              <span className="exam-schedule-panel__code">
-                                {exam.code}
-                              </span>
+                              <span className="course-code">{exam.code}</span>
 
-                              <span className="exam-schedule-panel__slot">
-                                Slot {exam.slot}
-                              </span>
+                              <span>Slot {exam.slot}</span>
+                              {isNext && (
+                                <span className="exam-schedule-panel__next">
+                                  Next
+                                </span>
+                              )}
                             </div>
 
                             <p className="exam-schedule-panel__course-name">
@@ -434,19 +449,13 @@ const ExamSchedulePanel = ({ midSemDays }) => {
                             </p>
 
                             <p className="exam-schedule-panel__time">
-                              <span aria-hidden="true">◷</span>
+                              <ScheduleIcon path="M12 7v5l3 2" />
 
                               {formatExamTime(exam.time)}
 
                               {duration && <span> · {duration}</span>}
                             </p>
                           </div>
-
-                          {isNext && (
-                            <span className="exam-schedule-panel__next">
-                              Next
-                            </span>
-                          )}
                         </article>
 
                         {preparationNote && (
@@ -467,7 +476,7 @@ const ExamSchedulePanel = ({ midSemDays }) => {
 
             <footer className="exam-schedule-panel__footer">
               <p>
-                <span aria-hidden="true">ⓘ</span>
+                <ScheduleIcon path="M12 11v5m0-9v.1" />
                 Remember to take your institute ID card to the exam hall.
               </p>
             </footer>

@@ -61,7 +61,7 @@ function injectCourseMetaTags(html, course) {
   const title = `${safeCode} - ${safeName} Study Materials | CourseHub IIT Guwahati`;
   const description =
     `Find past papers, lecture slides, assignments, and notes for ` +
-    `${safeCode} — ${safeName} at IIT Guwahati. ` +
+    `${safeCode} - ${safeName} at IIT Guwahati. ` +
     `Access all study materials on CourseHub.`;
 
   const ogImage = `${BASE_URL}/og-image.png`;
@@ -70,8 +70,8 @@ function injectCourseMetaTags(html, course) {
     JSON.stringify({
       "@context": "https://schema.org",
       "@type": "Course",
-      name: `${course.code} — ${course.name}`,
-      description: `Find past papers, lecture slides, assignments, and notes for ${course.code} — ${course.name} at IIT Guwahati. Access all study materials on CourseHub.`,
+      name: `${course.code} - ${course.name}`,
+      description: `Find past papers, lecture slides, assignments, and notes for ${course.code} - ${course.name} at IIT Guwahati. Access all study materials on CourseHub.`,
       provider: {
         "@type": "Organization",
         name: "CourseHub IIT Guwahati",
@@ -154,10 +154,10 @@ export default async function seoMiddleware(req, res, next) {
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <title>404 — Course Not Found | CourseHub IIT Guwahati</title>
+  <title>404 - Course Not Found | CourseHub IIT Guwahati</title>
 </head>
 <body>
-  <h1>404 — Course Not Found</h1>
+  <h1>404 - Course Not Found</h1>
   <p>The course <strong>${safeCode}</strong> does not exist on CourseHub.</p>
   <p><a href="${BASE_URL}/browse">Browse all courses</a></p>
 </body>

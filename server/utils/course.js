@@ -26,7 +26,7 @@ try {
     listJsonMap[k.toString().toUpperCase().replace(/\s+/g, "")] = v.trim();
   }
 } catch {
-  // ignore — listJsonMap stays empty, legacy courselist still works
+  // ignore - listJsonMap stays empty, legacy courselist still works
 }
 
 /**

@@ -8,19 +8,27 @@
   height: var(--ch-nav-height);
   z-index: var(--ch-layer-header);
   background: var(--ch-black);
-  color: var(--ch-paper);
+  color: var(--ch-inverse);
   position: relative;
   .nav-content {
     padding-inline: clamp(24px, 4.7vw, 64px);
-    gap: 24px;
-    @media (max-width: 980px) {
-      gap: 18px;
+    display: flex;
+    @media (min-width: 769px) {
+      [data-theme] & {
+        display: grid;
+        grid-template-columns: auto var(--ch-touch) minmax(0, 1fr) auto;
+      }
+    }
+    --gap: 18px;
+    gap: var(--gap);
+    @media (max-width: 900px) {
+      --gap: clamp(10px, 10vw - 67px, 18px);
+      padding-inline: clamp(16px, 20vw - 138px, 4.7vw);
     }
     @media (max-width: 768px) {
       padding-inline: 16px;
       gap: 0;
     }
-    display: flex;
     align-items: center;
     justify-content: space-between;
     height: 100%;
@@ -34,7 +42,7 @@
     align-items: center;
     gap: var(--ch-space-8);
     @media (max-width: 980px) {
-      gap: var(--ch-space-5);
+      gap: clamp(16px, 10vw - 61px, var(--ch-space-5));
     }
   }
   .phone-nav {
@@ -42,6 +50,7 @@
     position: relative;
   }
   @media (max-width: 768px) {
+    .nav-content > .theme-button,
     .navlinks {
       display: none;
     }
@@ -90,7 +99,7 @@
     position: absolute;
     right: 0;
     top: 100%;
-    background: var(--ch-paper);
+    background: var(--ch-raised);
     padding: var(--ch-space-2);
     border-radius: var(--ch-radius-control);
     box-shadow: var(--ch-shadow-menu);
@@ -98,23 +107,20 @@
     min-width: 9rem;
     max-height: calc(100dvh - 5rem);
     overflow: auto;
-    .nav-link {
-      display: flex;
-      align-items: center;
-      width: 100%;
-      min-height: var(--ch-touch);
-      margin: 0;
-      padding: 0 var(--ch-space-3);
-      color: var(--ch-ink);
-      font: var(--ch-body);
-      border-radius: var(--ch-radius-badge);
-      transform: none;
-      &:after {
-        display: none;
-      }
-      &:hover {
-        background: var(--ch-gold);
-      }
+  }
+}
+
+@media (min-width: 769px) {
+  .navbar {
+    container-type: inline-size;
+  }
+  @container (max-width: 768px) {
+    .navbar .nav-content {
+      padding-inline: 14px;
+      --gap: 10px;
+    }
+    .navbar .navlinks {
+      gap: 10px;
     }
   }
 }

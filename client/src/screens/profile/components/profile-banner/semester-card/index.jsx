@@ -2,7 +2,7 @@ import "./styles.scss";
 
 function SemCard({ sem }) {
   return (
-    <div className="semCard">
+    <div className="stat-card semCard">
       <div className="inner1">
         <div className="inputDiv">{sem}</div>
       </div>

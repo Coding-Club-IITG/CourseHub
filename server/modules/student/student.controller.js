@@ -72,7 +72,7 @@ const searchStudents = async (req, res) => {
 // PUT /api/student/refresh/:id
 // Deletes the student's UserUpdate record so their courses are safely
 // re-fetched from the academic portal on their next login.
-// (Per issue #144 — directly calling fetchCoursesForBr would block the
+// (Per issue #144 - directly calling fetchCoursesForBr would block the
 // server for 30-40s and only update previousCourses, not current courses.)
 const refreshStudentCourses = async (req, res) => {
   try {

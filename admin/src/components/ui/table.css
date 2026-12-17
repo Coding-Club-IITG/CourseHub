@@ -13,14 +13,17 @@
     font: var(--ch-meta);
     font-weight: 700;
     color: var(--ch-muted);
-    background: var(--ch-canvas);
+    background: var(--ch-subtle);
     border-block: 1px solid var(--ch-rule);
   }
   tr {
     border-bottom: 1px solid var(--ch-rule);
   }
+  [data-theme="dark"] & tbody {
+    background: var(--ch-surface);
+  }
   tbody tr:hover {
-    background: var(--ch-canvas);
+    background: var(--ch-subtle);
   }
   td {
     line-height: 21px;

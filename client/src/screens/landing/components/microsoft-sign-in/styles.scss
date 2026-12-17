@@ -1,7 +1,7 @@
 .microsoft-signin-btn {
   width: 280px;
   min-height: 48px;
-  color: var(--ch-paper);
+  color: var(--ch-inverse);
   background: var(--ch-black);
   padding: 8px 16px;
   display: flex;
@@ -18,6 +18,12 @@
     width: 24px;
     height: 24px;
     flex: none;
+  }
+  [data-theme="dark"] & {
+    box-shadow: 0 0 0 1px var(--ch-border);
+    &:active {
+      background: var(--ch-selected);
+    }
   }
   &:hover {
     background: #222;

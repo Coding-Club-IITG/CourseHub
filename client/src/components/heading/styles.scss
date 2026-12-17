@@ -10,7 +10,7 @@
     font-weight: 100;
   }
   &.light {
-    color: #fff;
+    color: var(--ch-on-hero);
   }
 
   @media screen and (max-width: 768px) {

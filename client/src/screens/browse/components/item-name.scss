@@ -83,6 +83,9 @@
 .item-editor {
   flex-wrap: wrap;
   .name-draft {
+    [data-theme="dark"] &:focus-within {
+      box-shadow: 0 2px var(--ch-focus);
+    }
     position: relative;
     min-width: 1ch;
     max-width: calc(100% - var(--name-button) - var(--name-gap));

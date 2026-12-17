@@ -1,7 +1,6 @@
 .exam-card {
   width: 250px;
   height: 150px;
-  background-color: #fff;
   padding: 10px 20px;
   display: flex;
   flex-direction: column;
@@ -10,7 +9,7 @@
   flex-shrink: 0;
 
   justify-content: space-around;
-  transition: 150ms ease;
+  transition: transform 150ms ease;
 
   &:hover {
     transform: scale(1.04);

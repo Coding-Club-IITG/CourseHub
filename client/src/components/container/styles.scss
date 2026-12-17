@@ -8,11 +8,11 @@
   }
 
   &.dark {
-    background-color: #000;
+    background-color: var(--ch-hero);
   }
 
   &.light {
-    background-color: #fff;
+    background-color: var(--ch-page);
   }
 
   &.fluid {

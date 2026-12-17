@@ -14,7 +14,7 @@
   &__trigger {
     justify-content: space-between;
     width: 100%;
-    background: var(--ch-paper);
+    background: var(--ch-surface);
     color: var(--ch-ink);
     border: 1px solid var(--ch-border);
     border-radius: var(--ch-radius-control);
@@ -39,7 +39,7 @@
     overflow: auto;
     z-index: var(--ch-layer-menu);
     padding: var(--ch-space-1);
-    background: var(--ch-paper);
+    background: var(--ch-raised);
     border-radius: var(--ch-radius-control);
     box-shadow: var(--ch-shadow-menu);
   }
@@ -47,7 +47,9 @@
     font: var(--ch-body);
     border-radius: var(--ch-radius-badge);
     &[aria-selected="true"] {
-      background: var(--ch-gold);
+      background: var(--ch-selected);
+      color: var(--ch-on-selected);
+      box-shadow: var(--ch-selection-edge);
     }
     &:hover,
     &.focused {

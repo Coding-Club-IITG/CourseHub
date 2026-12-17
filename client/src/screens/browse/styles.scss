@@ -1,4 +1,14 @@
 .controller {
+  --tree-rule: rgb(0 0 0 / 33%);
+  --tree-line: var(--ch-black);
+  --toolbar: var(--ch-gold);
+  --toolbar-edge: none;
+  [data-theme="dark"] & {
+    --tree-rule: var(--ch-rule);
+    --tree-line: var(--ch-border);
+    --toolbar: var(--ch-raised);
+    --toolbar-edge: inset 0 -2px var(--ch-gold);
+  }
   display: flex;
   height: calc(100vh - var(--ch-nav-height));
   height: calc(100dvh - var(--ch-nav-height));
@@ -11,16 +21,19 @@
     }
   }
   .left {
+    background: var(--ch-surface);
     flex: 3;
     max-width: 300px;
-    border-right: 1px solid rgba(0, 0, 0, 0.33);
+    border-right: 1px solid var(--tree-rule);
     min-width: 0;
     overflow-y: auto;
     .heading {
       padding: 10px 20px;
       font-weight: 700;
       font-size: 1.2rem;
-      background-color: #fecf6f;
+      background: var(--toolbar);
+      box-shadow: var(--toolbar-edge);
+      color: var(--ch-on-selected);
     }
     .semester > summary {
       display: flex;
@@ -47,7 +60,7 @@
   .middle {
     min-width: 0;
     flex: 6;
-    border-right: 1px solid rgba(0, 0, 0, 0.33);
+    border-right: 1px solid var(--tree-rule);
     overflow: auto;
 
     .files {
@@ -121,10 +134,15 @@
 
         &.selected {
           --ch-focus: var(--ch-info);
-          color: #000;
-          background-color: #fff;
+          color: var(--ch-on-selected);
+          background: var(--ch-surface);
           font-weight: 700;
-          box-shadow: -4px 0 0 #fecf6f;
+          box-shadow: -4px 0 0 var(--ch-gold);
+          [data-theme="dark"] & {
+            --ch-focus: var(--ch-gold);
+            background: var(--ch-selected);
+            box-shadow: var(--ch-selection-edge);
+          }
 
           .empty-indicator {
             color: var(--ch-muted);
@@ -136,6 +154,7 @@
           padding: 0;
           border: none;
           background: url(../../assets/icons/remove.svg), none;
+          filter: var(--ch-icon-filter);
 
           position: absolute;
           top: 50%;
@@ -238,7 +257,7 @@
     font-size: 1.1rem;
     text-align: center;
     padding: 20px;
-    color: #666;
+    color: var(--ch-quiet-text);
     width: 100%; // Full width for empty message
     animation: folderItemSlideIn 0.35s cubic-bezier(0.22, 1, 0.36, 1) both;
   }

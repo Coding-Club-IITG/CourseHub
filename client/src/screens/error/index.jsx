@@ -1,3 +1,4 @@
+import { ThemeButton } from "../../../../ui/navigation";
 import { Link } from "react-router-dom";
 import "../../../../ui/missing-page.css";
 import { useEffect } from "react";
@@ -18,6 +19,7 @@ const ErrorScreen = () => {
       <Link to="/" replace>
         Go home
       </Link>
+      <ThemeButton placement="corner" />
     </main>
   );
 };

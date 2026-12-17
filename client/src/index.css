@@ -30,19 +30,29 @@
   }
 }
 
+html {
+  transition-property: none;
+  background-color: var(--ch-page);
+}
 html:has(.dashboard, .landing, .session-loading) {
-  background-color: var(--ch-black);
+  background-color: var(--ch-hero);
 }
 .dashboard,
 .session-loading {
-  background-color: var(--ch-black);
+  background-color: var(--ch-hero);
   min-height: 100vh;
   min-height: 100dvh;
 }
 .session-loading {
   display: grid;
   place-items: center;
-  .loader-text p {
-    color: var(--ch-paper);
+  :root:not([data-theme="dark"]) & .loader-text p {
+    color: var(--ch-inverse);
   }
+}
+
+.stat-card {
+  background: var(--ch-selected);
+  color: var(--ch-on-selected);
+  box-shadow: var(--ch-banner-edge);
 }

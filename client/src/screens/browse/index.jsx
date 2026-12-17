@@ -8,9 +8,9 @@ import FolderInfo from "./components/folder-info";
 import BrowseFolder from "./components/browse-folder";
 import { useSelector, useDispatch } from "react-redux";
 import NavBar from "../../components/nav-bar";
-import Contributions from "../contributions";
+import { ActionDialog, Dialog } from "../../components/ui/dialog";
 import Share from "../share";
-import { useEffect, useState, useRef } from "react";
+import { lazy, Suspense, useEffect, useState, useRef } from "react";
 import {
   ChangeCurrentCourse,
   RemoveYear,
@@ -40,6 +40,22 @@ import { readAllCoursesCache } from "../../utils/frontend-cache";
 import { fetchCourseTree } from "../../utils/refresh-course";
 import LoadError from "../../components/ui/load-error";
 import SmallLoader from "../../components/small-loader";
+
+const Contributions = lazy(() =>
+  import("../contributions").catch(() => ({ default: UploadUnavailable })),
+);
+
+function UploadUnavailable({ onClose }) {
+  return (
+    <ActionDialog
+      title="Couldn’t load the uploader"
+      description="Check your connection and reload the page to try again."
+      confirm="Reload"
+      onConfirm={() => window.location.reload()}
+      onCancel={onClose}
+    />
+  );
+}
 
 const BrowseScreen = ({ isMobile }) => {
   const navigate = useNavigate();
@@ -79,6 +95,7 @@ const BrowseScreen = ({ isMobile }) => {
   const [shareOpen, setShareOpen] = useState(false);
   const openShare = () => setShareOpen(true);
   const [showUpload, setShowUpload] = useState(false);
+  const closeUpload = () => setShowUpload(false);
   const dispatch = useDispatch();
 
   useEffect(() => {
@@ -489,7 +506,19 @@ const BrowseScreen = ({ isMobile }) => {
           onClose={() => setShareOpen(false)}
         />
       )}
-      {showUpload && <Contributions onClose={() => setShowUpload(false)} />}
+      {showUpload && (
+        <Suspense
+          fallback={
+            <Dialog titleId="upload-loading" onClose={closeUpload}>
+              <div id="upload-loading" role="status">
+                <SmallLoader text="Loading uploader…" />
+              </div>
+            </Dialog>
+          }
+        >
+          <Contributions onClose={closeUpload} />
+        </Suspense>
+      )}
     </Container>
   );
 };

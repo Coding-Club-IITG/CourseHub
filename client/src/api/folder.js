@@ -1,15 +1,4 @@
-import axios from "axios";
-import serverRoot from "./server";
-const API = axios.create({
-  baseURL: `${serverRoot}/api`,
-  withCredentials: true,
-});
-
-API.interceptors.request.use((req) => {
-  const user = JSON.parse(localStorage.getItem("profile"));
-  if (user) req.headers.Authorization = `Bearer ${user.token}`;
-  return req;
-});
+import API from "./content-client";
 
 export const createFolder = async ({
   name,
