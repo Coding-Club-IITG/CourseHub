@@ -1,6 +1,8 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "../../ui/tokens.css";
+@import "../../ui/fonts.css";
+@import "../../ui/controls.css";
 
 @custom-variant dark (&:is(.dark *));
 
@@ -9,6 +11,7 @@
 @tailwind utilities;
 
 @theme inline {
+  --font-sans: var(--ch-font);
   --color-brand: var(--ch-gold);
   --color-success: var(--ch-success);
   --color-warning: var(--ch-warning);

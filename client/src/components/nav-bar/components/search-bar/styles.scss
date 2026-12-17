@@ -23,7 +23,7 @@
       height: 40px;
       padding: 20px 20px;
       &::placeholder {
-        font-family: "Regular";
+        font-weight: 400;
         color: #000;
         font-size: 1rem;
       }
@@ -75,7 +75,7 @@
 
     .code {
       margin-right: 1rem;
-      font-family: "Bold";
+      font-weight: 700;
     }
     .close-search {
       display: block;

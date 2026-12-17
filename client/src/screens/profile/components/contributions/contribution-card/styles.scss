@@ -1,6 +1,6 @@
 .main_card {
   background-color: #fecf6f;
-  font-family: "Regular";
+  font-weight: 400;
   padding: 20px;
   display: flex;
   justify-content: space-between;
@@ -28,14 +28,14 @@
     width: 30%;
 
     :nth-child(1) {
-      font-family: "Regular";
+      font-weight: 400;
       font-size: 1.2rem;
       margin-bottom: 6px;
       white-space: pre-wrap;
     }
 
     :nth-child(2) {
-      font-family: "Bold";
+      font-weight: 700;
       font-size: 1.2rem;
     }
   }

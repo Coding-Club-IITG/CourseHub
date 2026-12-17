@@ -3,11 +3,6 @@ import App from "./app";
 
 import "./index.css";
 
-import "./fonts/proxima-nova-thin.otf";
-import "./fonts/proxima-nova-regular.otf";
-import "./fonts/proxima-nova-black.otf";
-import "./fonts/proxima-nova-bold.otf";
-
 import { createStore } from "redux";
 import reducers from "./reducers";
 const store = createStore(reducers);

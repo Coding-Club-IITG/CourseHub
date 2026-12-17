@@ -1,42 +1,23 @@
 @import "../../ui/tokens.css";
 
-@font-face {
-  font-family: "Light";
-  src:
-    local("ProximaNovaThin"),
-    url("./fonts/proxima-nova-thin.otf") format("opentype");
-}
-@font-face {
-  font-family: "Regular";
-  src:
-    local("ProximaNovaRegular"),
-    url("./fonts/proxima-nova-regular.otf") format("opentype");
-}
-@font-face {
-  font-family: "Black";
-  src:
-    local("ProximaNovaBlack"),
-    url("./fonts/proxima-nova-black.otf") format("opentype");
-}
-@font-face {
-  font-family: "Bold";
-  src:
-    local("ProximaNovaBold"),
-    url("./fonts/proxima-nova-bold.otf") format("opentype");
-}
+@import "../../ui/fonts.css";
+@import "../../ui/controls.css";
 
 * {
   margin: 0;
   padding: 0;
   list-style: none;
   box-sizing: border-box;
-  font-family: "Regular";
+}
+
+:where(nav, .front_banner, .controller .right) {
+  --ch-focus: var(--ch-gold);
 }
 
 .toast-container .Toastify__toast {
   border-radius: 8px;
   min-height: 50px;
-  font-family: "Regular", sans-serif;
+  font-family: var(--ch-font);
 }
 
 .toast-container .Toastify__toast--loading {

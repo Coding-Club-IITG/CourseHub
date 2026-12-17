@@ -1,0 +1,29 @@
+:where(button, input, textarea, select) {
+  font-family: inherit;
+}
+
+/* Keep the keyboard indicator independent of component borders and shadows. */
+:where(a, button, input, textarea, select, [tabindex], summary):focus-visible {
+  outline: 3px solid var(--ch-focus) !important;
+  outline-offset: 2px;
+}
+
+:where(button, input, select, textarea):disabled {
+  cursor: not-allowed;
+}
+
+[data-slot="input"],
+[data-slot="button"] {
+  min-height: var(--ch-compact);
+  border-radius: var(--ch-radius-control);
+}
+
+@media (pointer: coarse) {
+  [data-slot="input"],
+  [data-slot="button"] {
+    min-height: var(--ch-touch);
+  }
+  [data-slot="input"] {
+    font-size: 1rem;
+  }
+}

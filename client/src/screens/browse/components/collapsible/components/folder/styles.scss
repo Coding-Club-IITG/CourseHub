@@ -40,7 +40,7 @@
 
       .text {
         font-size: 1rem;
-        font-family: "Bold";
+        font-weight: 700;
         cursor: pointer;
         transition: color 0.15s ease;
 
@@ -49,14 +49,13 @@
         }
 
         &.nobold {
-          font-family: "Regular";
+          font-weight: 400;
         }
         .tree-file-count {
           font-size: 0.8rem;
-          font-family: "Regular", sans-serif;
+          font-weight: 400;
           color: #6b7280;
           margin-left: 5px;
-          font-weight: normal;
         }
       }
       .triangle {
