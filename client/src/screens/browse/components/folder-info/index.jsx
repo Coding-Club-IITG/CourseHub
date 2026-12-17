@@ -4,7 +4,7 @@ import { useState } from "react";
 import { createFolder } from "../../../../api/folder";
 import { ChangeFolder } from "../../../../actions/file-browser-actions";
 import { useDispatch, useSelector } from "react-redux";
-import { ConfirmDialog } from "./add-folder-dialog";
+import { AddFolderDialog } from "./add-folder-dialog";
 import { getFileDownloadLink } from "../../../../api/file";
 import JSZip from "jszip";
 import { saveAs } from "file-saver";
@@ -60,6 +60,7 @@ const FolderInfo = ({
   const [showConfirm, setShowConfirm] = useState(false);
   const [newFolderName, setNewFolderName] = useState("");
   const [childType, setChildType] = useState("File");
+  const [folderError, setFolderError] = useState("");
   const [isAdding, setIsAdding] = useState(false);
   const [isDownloading, setIsDownloading] = useState(false);
   const navigate = useNavigate();
@@ -86,6 +87,7 @@ const FolderInfo = ({
     );
 
   const handleCreateFolder = () => {
+    setFolderError("");
     setNewFolderName("");
     setChildType("File");
     setShowConfirm(true);
@@ -93,6 +95,7 @@ const FolderInfo = ({
 
   const handleConfirmCreateFolder = async () => {
     if (isAdding) return;
+    setFolderError("");
     setIsAdding(true);
     const folderName = newFolderName.trim();
     if (!folderName?.trim() || !childType) {
@@ -106,13 +109,13 @@ const FolderInfo = ({
         (item) => item.name.toLowerCase() === folderName.toLowerCase(),
       )
     ) {
-      toast.error(`A file or folder named "${folderName}" already exists.`);
+      setFolderError(`A file or folder named "${folderName}" already exists.`);
       setIsAdding(false);
       return;
     }
 
     if (!courseCode || !folderId) {
-      toast.error("No course selected.");
+      setFolderError("No course selected.");
       setIsAdding(false);
       return;
     }
@@ -133,12 +136,13 @@ const FolderInfo = ({
           }),
         );
       }
+      setShowConfirm(false);
       toast.success(`Folder "${folderName}" created`);
     } catch {
-      toast.error("Failed to create folder.");
+      setFolderError("Couldn’t create the folder. Try again.");
+    } finally {
+      setIsAdding(false);
     }
-    setShowConfirm(false);
-    setIsAdding(false);
   };
 
   const downloadAndSaveFolder = async (folderId, folderName = "folder") => {
@@ -286,11 +290,16 @@ const FolderInfo = ({
         )}
       </div>
 
-      {!isMobileView && (
-        <ConfirmDialog
-          show={showConfirm}
+      {!isMobileView && showConfirm && (
+        <AddFolderDialog
+          context={[courseCode, name].filter(Boolean).join(" / ")}
+          busy={isAdding}
+          error={folderError}
           inputValue={newFolderName}
-          onInputChange={(e) => setNewFolderName(e.target.value)}
+          onInputChange={(value) => {
+            setFolderError("");
+            setNewFolderName(value);
+          }}
           childType={childType}
           onChildTypeChange={setChildType}
           onConfirm={handleConfirmCreateFolder}
