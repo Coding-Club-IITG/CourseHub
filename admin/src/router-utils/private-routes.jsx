@@ -36,9 +36,9 @@ export default function PrivateRoute({ children }) {
     );
   if (!ok) return <Navigate to="/admin/login" replace />;
   return (
-    <div className="md:grid md:grid-cols-[232px_minmax(0,1fr)] md:grid-rows-[auto_1fr] min-h-dvh">
+    <div className="admin-layout">
       <Sidebar />
-      <main className="min-w-0 flex-1">{children}</main>
+      <main className="min-w-0">{children}</main>
     </div>
   );
 }

@@ -2,29 +2,26 @@ import Masthead from "./masthead";
 import { useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Link, useLocation } from "react-router-dom";
-import {
-  FaBars,
-  FaBook,
-  FaTimes,
-  FaLink,
-  FaUserGraduate,
-  FaExclamationTriangle,
-  FaCalendarAlt,
-  FaClock,
-} from "react-icons/fa";
+import { FiMenu, FiX } from "react-icons/fi";
 import { adminLogout } from "@/apis/auth";
 
-const navItems = [
-  { label: "Students", to: "/admin/students", icon: FaUserGraduate },
-  { label: "Courses", to: "/admin/courses", icon: FaBook },
-  { label: "Course Linking", to: "/admin/course-linking", icon: FaLink },
-  {
-    label: "Courses Without BR",
-    to: "/admin/courses-without-br",
-    icon: FaExclamationTriangle,
-  },
-  { label: "Pending Approvals", to: "/admin/pending-approvals", icon: FaClock },
-  { label: "Exam Dates", to: "/admin/exam-dates", icon: FaCalendarAlt },
+const groups = [
+  [
+    "Directory",
+    [
+      ["Students", "students"],
+      ["Courses", "courses"],
+      ["Courses Without BR", "courses-without-br"],
+    ],
+  ],
+  [
+    "Course tools",
+    [
+      ["Pending approvals", "pending-approvals"],
+      ["Course linking", "course-linking"],
+      ["Exam dates", "exam-dates"],
+    ],
+  ],
 ];
 
 const Sidebar = () => {
@@ -59,62 +56,61 @@ const Sidebar = () => {
       <Masthead>
         <Button
           variant="ghost"
-          className="hidden md:inline-flex ml-auto bg-neutral-800"
+          className="hidden md:inline-flex ml-auto bg-neutral-800 text-white hover:bg-neutral-700"
           onClick={handleLogout}
         >
-          Logout
+          Log out
         </Button>
         <Button
           ref={toggle}
           variant="ghost"
-          className="md:hidden ml-auto bg-neutral-800 px-2"
+          className="md:hidden ml-auto bg-neutral-800 text-white hover:bg-neutral-700 px-3"
           aria-expanded={open}
           aria-controls="admin-menu"
           onClick={() => setOpen(!open)}
         >
-          {open ? (
-            <FaTimes aria-hidden="true" />
-          ) : (
-            <FaBars aria-hidden="true" />
-          )}
+          {open ? <FiX aria-hidden="true" /> : <FiMenu aria-hidden="true" />}
           {open ? "Close" : "Menu"}
         </Button>
       </Masthead>
       <aside
         id="admin-menu"
-        className={`bg-white border-r max-h-[calc(100dvh-4rem)] flex-col md:sticky md:top-0 md:max-h-dvh md:flex ${open ? "flex" : "hidden"}`}
+        className={`admin-sidebar ${open ? "open" : ""}`}
+        onClick={(e) => {
+          if (e.target === e.currentTarget) setOpen(false);
+        }}
       >
-        {/* Nav */}
-        <nav aria-label="Admin" className="flex-1 overflow-y-auto px-3 py-4">
-          <ul className="space-y-1.5">
-            {navItems.map(({ label, to, icon: Icon }) => {
-              const isActive =
-                activePath === to || activePath.startsWith(to + "/");
-              return (
-                <li key={to}>
+        <nav aria-label="Admin">
+          {groups.map(([group, items]) => (
+            <div key={group}>
+              <h2 className="px-3.5 pt-6 pb-2.5 text-xs font-bold uppercase tracking-widest text-muted-foreground">
+                {group}
+              </h2>
+              {items.map(([label, path]) => {
+                const to = "/admin/" + path;
+                const active =
+                  activePath === to || activePath.startsWith(to + "/");
+                return (
                   <Link
+                    key={path}
                     to={to}
-                    aria-current={isActive ? "page" : undefined}
+                    aria-current={active ? "page" : undefined}
                     onClick={() => setOpen(false)}
-                    className={`flex items-center gap-3 min-h-11 px-3 py-2 rounded-lg ${isActive ? "bg-brand text-black font-bold" : "text-gray-700 hover:bg-gray-100"}`}
                   >
-                    {" "}
-                    <Icon aria-hidden="true" className="shrink-0 size-4" />
-                    <span className="text-sm">{label}</span>
+                    {label}
                   </Link>
-                </li>
-              );
-            })}
-          </ul>
+                );
+              })}
+            </div>
+          ))}
+          <Button
+            variant="ghost"
+            className="md:hidden justify-start w-full"
+            onClick={handleLogout}
+          >
+            Log out
+          </Button>
         </nav>
-
-        <Button
-          className="md:hidden m-3"
-          variant="outline"
-          onClick={handleLogout}
-        >
-          Logout
-        </Button>
       </aside>
     </div>
   );

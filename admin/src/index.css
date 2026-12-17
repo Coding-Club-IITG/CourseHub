@@ -55,25 +55,26 @@
 }
 
 :root {
-  --radius: 0.625rem;
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.205 0 0);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
+  --ch-focus: var(--ch-ink);
+  --radius: var(--ch-radius-control);
+  --background: var(--ch-paper);
+  --foreground: var(--ch-ink);
+  --card: var(--background);
+  --card-foreground: var(--foreground);
+  --popover: var(--background);
+  --popover-foreground: var(--foreground);
+  --primary: var(--ch-black);
+  --primary-foreground: var(--ch-paper);
+  --secondary: var(--ch-canvas);
+  --secondary-foreground: var(--foreground);
+  --muted: var(--ch-canvas);
+  --muted-foreground: var(--ch-muted);
+  --accent: var(--ch-canvas);
+  --accent-foreground: var(--foreground);
+  --destructive: var(--ch-danger);
+  --border: var(--ch-rule);
+  --input: var(--ch-border);
+  --ring: var(--ch-gold);
   --chart-1: oklch(0.646 0.222 41.116);
   --chart-2: oklch(0.6 0.118 184.704);
   --chart-3: oklch(0.398 0.07 227.392);
@@ -123,6 +124,91 @@
   --sidebar-ring: oklch(0.556 0 0);
 }
 
+@layer components {
+  .admin-layout {
+    min-height: 100dvh;
+    background: var(--ch-paper);
+    overflow-wrap: anywhere;
+  }
+  .admin-sidebar {
+    border-right: 1px solid var(--ch-rule);
+  }
+  .admin-sidebar nav {
+    background: var(--ch-paper);
+    position: sticky;
+    top: 72px;
+    max-height: calc(100dvh - 72px);
+    overflow: auto;
+    padding: 12px 16px;
+  }
+  .admin-sidebar a {
+    display: flex;
+    align-items: center;
+    min-height: var(--ch-touch);
+    margin-bottom: 4px;
+    padding: 0 14px;
+    border-radius: var(--ch-radius-control);
+  }
+  .admin-sidebar a:hover {
+    background: var(--ch-canvas);
+  }
+  .admin-sidebar a[aria-current] {
+    background: var(--ch-gold);
+    font-weight: 700;
+    color: var(--ch-black);
+  }
+  .admin-sidebar a[aria-current]::after {
+    content: "";
+    margin-left: auto;
+    border-radius: 50%;
+    height: 6px;
+    width: 6px;
+    background: currentColor;
+  }
+  @media (min-width: 768px) {
+    .admin-layout {
+      display: grid;
+      grid-template-columns: clamp(180px, 18vw, 224px) minmax(0, 1fr);
+      grid-template-rows: auto 1fr;
+    }
+  }
+  @media (max-width: 1100px) {
+    .admin-sidebar nav {
+      padding: 10px;
+    }
+    .admin-sidebar a {
+      padding-inline: 10px;
+    }
+  }
+  @media (max-width: 767px) {
+    .admin-sidebar {
+      display: none;
+      position: fixed;
+      inset: 64px 0 0;
+      background: var(--ch-scrim);
+      border: 0;
+    }
+    .admin-sidebar.open {
+      display: block;
+    }
+    .admin-sidebar nav {
+      position: static;
+      padding: 0 16px 16px;
+      max-height: 100%;
+    }
+  }
+  .admin-page {
+    width: 100%;
+    max-width: 1360px;
+    padding: 36px clamp(24px, 3.2vw, 56px) 56px;
+    margin-inline: auto;
+  }
+  @media (max-width: 959px) {
+    .admin-page {
+      padding: 24px 16px 48px;
+    }
+  }
+}
 @layer base {
   * {
     @apply border-border outline-ring/50;
