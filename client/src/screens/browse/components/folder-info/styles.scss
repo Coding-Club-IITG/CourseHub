@@ -6,7 +6,8 @@
   gap: var(--ch-space-3);
   align-content: center;
   width: 100%;
-  background-color: #fecf6f;
+  background: var(--toolbar);
+  box-shadow: var(--toolbar-edge);
   padding: 10px 24px;
 
   .info {
@@ -20,6 +21,10 @@
     .path {
       font-size: 0.85rem;
       opacity: 0.8;
+      [data-theme="dark"] & {
+        color: var(--ch-muted);
+        opacity: 1;
+      }
     }
 
     .curr-folder {
@@ -101,7 +106,10 @@
       .folder-header-count-badge {
         font-weight: 700;
         font-size: 1.1rem;
-        color: rgba(0, 0, 0, 0.45);
+        color: var(--ch-on-gold-muted);
+        [data-theme="dark"] & {
+          color: var(--ch-muted);
+        }
         margin-left: 10px;
         background: transparent;
         border: none;
@@ -124,11 +132,22 @@
       padding: 0 var(--ch-space-3);
       min-height: var(--ch-touch);
       font: var(--ch-label);
-      color: var(--ch-paper);
+      color: var(--ch-inverse);
       background: var(--ch-black);
       border: 0;
       border-radius: var(--ch-radius-control);
       cursor: pointer;
+      [data-theme="dark"] & {
+        box-shadow: inset 0 0 0 1px var(--ch-border);
+        &.primary {
+          background: var(--ch-gold);
+          color: var(--ch-black);
+          box-shadow: none;
+          .plus-icon {
+            filter: brightness(0);
+          }
+        }
+      }
       &:disabled {
         cursor: wait;
         opacity: 0.65;
@@ -164,7 +183,7 @@
 
 .mobile-content .folder-info {
   min-height: 0;
-  background: var(--ch-paper);
+  background: var(--ch-raised);
   padding: var(--ch-space-2) var(--ch-space-4);
   border-bottom: 1px solid var(--ch-rule);
   .info .curr-folder {
