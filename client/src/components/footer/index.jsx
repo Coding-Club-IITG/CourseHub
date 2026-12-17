@@ -71,6 +71,7 @@ const Footer = () => {
         <div className="social-links left-links">
           <a
             href="https://github.com/Coding-Club-IITG"
+            aria-label="GitHub"
             target="_blank"
             rel="noopener noreferrer"
             className="link-item"
@@ -80,6 +81,7 @@ const Footer = () => {
           </a>
           <a
             href="https://linkedin.com/company/coding-club-iitg"
+            aria-label="LinkedIn"
             target="_blank"
             rel="noopener noreferrer"
             className="link-item"
@@ -105,6 +107,7 @@ const Footer = () => {
         <div className="social-links right-links">
           <a
             href="https://instagram.com/codingclubiitg"
+            aria-label="Instagram"
             target="_blank"
             rel="noopener noreferrer"
             className="link-item"
@@ -114,6 +117,7 @@ const Footer = () => {
           </a>
           <a
             href="https://codingclub.in"
+            aria-label="Coding Club website"
             target="_blank"
             rel="noopener noreferrer"
             className="link-item"

@@ -5,7 +5,7 @@ import Collapsible from "./components/collapsible";
 import FolderInfo from "./components/folder-info";
 import BrowseFolder from "./components/browse-folder";
 import { useSelector, useDispatch } from "react-redux";
-import NavBarBrowseScreen from "./components/nav-bar";
+import NavBar from "../../components/nav-bar";
 import Contributions from "../contributions";
 import Share from "../share";
 import { useEffect, useState, useRef } from "react";
@@ -395,7 +395,7 @@ const BrowseScreen = () => {
   return (
     <Container color={"light"} type={"fluid"}>
       <div className="navbar-browse-screen">
-        <NavBarBrowseScreen />
+        <NavBar browse />
       </div>
       <div className="controller">
         {isMobile ? (
