@@ -7,7 +7,8 @@ export async function adminLogin({ userId, password }) {
     credentials: "include",
     body: JSON.stringify({ userId, password }),
   });
-  if (!res.ok) throw new Error("Login failed");
+  if (!res.ok)
+    throw Object.assign(new Error("Login failed"), { status: res.status });
   return res.json();
 }
 

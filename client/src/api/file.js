@@ -24,9 +24,10 @@ export const unverifyFile = async (fileId, oneDriveId, folderId) => {
 };
 
 export const getThumbnail = async (fileId) => {
-  await axios.post(`${serverRoot}/api/file/thumbnail`, {
+  const { data } = await axios.post(`${serverRoot}/api/file/thumbnail`, {
     fileId: fileId,
   });
+  return data;
 };
 
 export const getFileDownloadLink = async (fileId) => {
@@ -43,6 +44,12 @@ export const getFileDownloadLink = async (fileId) => {
   }
 
   const data = await response.json();
+  if (
+    typeof data?.downloadLink !== "string" ||
+    !/^https?:\/\//i.test(data.downloadLink)
+  ) {
+    throw new Error("Missing download link");
+  }
   return data.downloadLink;
 };
 

@@ -1,24 +1,30 @@
+export const canViewFile = (file, isBR) => !!(isBR || file?.isVerified);
 /**
  * Recursively computes or retrieves the total number of files in a folder's subtree.
  */
-export const getSubtreeFileCount = (folder) => {
+export const getSubtreeFileCount = (folder, isBR) => {
   if (!folder || typeof folder !== "object") return 0;
 
   // Leaf folder containing files
   if (folder.childType === "File") {
-    return Array.isArray(folder.children) ? folder.children.length : 0;
+    return Array.isArray(folder.children)
+      ? folder.children.reduce(
+          (count, file) => count + Number(canViewFile(file, isBR)),
+          0,
+        )
+      : 0;
   }
 
   // Branch folder containing subfolders. Prefer live subtree traversal when children are present
   // so ancestor counts stay accurate immediately after in-memory folder updates.
   if (folder.childType === "Folder" && Array.isArray(folder.children)) {
     return folder.children.reduce((total, child) => {
-      return total + getSubtreeFileCount(child);
+      return total + getSubtreeFileCount(child, isBR);
     }, 0);
   }
 
   // Fallback for partially loaded folder objects without populated children
-  if (typeof folder.totalFileCount === "number") {
+  if (isBR && typeof folder.totalFileCount === "number") {
     return folder.totalFileCount;
   }
 

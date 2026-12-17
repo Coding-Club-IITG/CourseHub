@@ -1,111 +1,33 @@
 .microsoft-signin-btn {
   width: 280px;
-  height: 50px;
-  color: #fff;
-  background-color: #000;
-  padding: 15px 30px;
+  min-height: 48px;
+  color: var(--ch-paper);
+  background: var(--ch-black);
+  padding: 8px 16px;
   display: flex;
   justify-content: center;
   align-items: center;
-  margin: 5px;
-  border-radius: 8px;
-  border: none;
-  font-family: inherit;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
-  transition: all 0.2s ease;
-  .logo {
-    background: url(./microsoft-logo.svg), none;
-    background-repeat: no-repeat;
-    background-position: center;
-    width: 35px;
-    height: 35px;
-  }
-  span {
-    display: block;
-    margin-left: 10px;
-    font-family: "Bold";
-    font-size: 1rem;
-    font-weight: 600;
-  }
+  gap: var(--ch-space-2);
+  border-radius: var(--ch-radius-control);
+  border: 0;
+  font: var(--ch-label);
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition: background var(--ch-fast) var(--ch-ease);
+  .logo {
+    background: url(./microsoft-logo.svg) center/contain no-repeat;
+    width: 24px;
+    height: 24px;
+    flex: none;
+  }
   &:hover {
-    transform: translateY(-1px);
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
-    background-color: #1a1a1a;
+    background: #222;
   }
   &:active {
-    transform: scale(0.97);
-    background-color: #2a2a2a;
-    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.2);
+    background: var(--ch-ink);
   }
-  &:focus {
-    outline: 2px solid #ffffff;
-    outline-offset: 2px;
-  }
-  -webkit-user-select: none;
-  -moz-user-select: none;
-  -ms-user-select: none;
-  user-select: none;
-  -webkit-tap-highlight-color: transparent;
-  min-height: 44px;
-  @media screen and (max-width: 750px) {
-    width: 220px;
-    height: 44px;
-    padding: 12px 20px;
-    .logo {
-      width: 22px;
-      height: 22px;
-    }
-    span {
-      font-size: 0.85rem;
-    }
-  }
-  @media screen and (max-width: 480px) {
+  @media (max-width: 768px) {
     width: 100%;
-    max-width: 270px;
-    height: 44px;
-    padding: 12px 20px;
-    margin: 0;
-    border-radius: 10px;
-    font-size: 14px;
-    background-color: #1a1a1a;
-    box-shadow: 0 3px 12px rgba(0, 0, 0, 0.25);
-    border: 2px solid transparent;
-    .logo {
-      width: 20px;
-      height: 20px;
-    }
-    span {
-      font-size: 0.9rem;
-      margin-left: 10px;
-      font-weight: 600;
-    }
-    &:hover {
-      background-color: #2a2a2a;
-      transform: translateY(-1px);
-      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3);
-    }
-    &:active {
-      transform: scale(0.97);
-      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
-    }
-  }
-  @media screen and (max-width: 360px) {
-    width: 100%;
-    max-width: 250px;
-    height: 42px;
-    padding: 10px 18px;
-    margin: 0;
-    border-radius: 8px;
-    .logo {
-      width: 18px;
-      height: 18px;
-    }
-    span {
-      font-size: 0.85rem;
-      margin-left: 8px;
-      font-weight: 600;
-    }
+    min-height: var(--ch-touch);
+    font-size: 0.9rem;
   }
 }

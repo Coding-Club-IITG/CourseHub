@@ -1,19 +1,51 @@
+import { isReadOnly } from "../../../../utils/user-courses";
 import "./styles.scss";
-import { toast } from "react-toastify";
+import { toast } from "../../../../feedback";
 import { useState } from "react";
 import { createFolder } from "../../../../api/folder";
 import { ChangeFolder } from "../../../../actions/file-browser-actions";
 import { useDispatch, useSelector } from "react-redux";
-import { ConfirmDialog } from "./add-folder-dialog";
-import server from "../../../../api/server";
+import { AddFolderDialog } from "./add-folder-dialog";
+import { getFileDownloadLink } from "../../../../api/file";
 import JSZip from "jszip";
 import { saveAs } from "file-saver";
 import { fetchFolder } from "../../../../api/folder";
 import {
+  canViewFile,
   getSubtreeFileCount,
   findParentFolder,
 } from "../../../../utils/folder-utils";
-import { useLocation, useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
+
+async function buildArchive(folderId, courseCode, isBR) {
+  const zip = new JSZip();
+  let saved = 0;
+  let failed = 0;
+  async function addFolder(id, path) {
+    const folder = await fetchFolder(id, courseCode);
+    if (!Array.isArray(folder?.children)) throw new Error("Invalid folder");
+    for (const child of folder.children) {
+      try {
+        const entry = path + child.name;
+        if (folder.childType === "Folder") {
+          await addFolder(child._id, entry + "/");
+        } else {
+          if (!canViewFile(child, isBR)) continue;
+          if (zip.file(entry)) throw new Error("Duplicate file path");
+          const link = await getFileDownloadLink(child.webUrl);
+          const response = await fetch(link);
+          if (!response.ok) throw new Error("Failed to fetch file");
+          zip.file(entry, await response.blob());
+          saved++;
+        }
+      } catch {
+        failed++;
+      }
+    }
+  }
+  await addFolder(folderId, "");
+  return { zip, saved, failed };
+}
 
 const FolderInfo = ({
   isBR,
@@ -23,40 +55,27 @@ const FolderInfo = ({
   contributionHandler,
   folderId,
   courseCode,
-  isMobileView = false, // New prop for mobile view
+  isMobileView = false,
+  onShare,
 }) => {
   const dispatch = useDispatch();
   const currentFolder = useSelector((state) => state.fileBrowser.currentFolder);
-  const totalSubtreeFiles = getSubtreeFileCount(currentFolder);
+  const totalSubtreeFiles = getSubtreeFileCount(currentFolder, isBR);
   const [showConfirm, setShowConfirm] = useState(false);
   const [newFolderName, setNewFolderName] = useState("");
   const [childType, setChildType] = useState("File");
+  const [folderError, setFolderError] = useState("");
   const [isAdding, setIsAdding] = useState(false);
   const [isDownloading, setIsDownloading] = useState(false);
   const navigate = useNavigate();
-  const location = useLocation();
-  const currentCourse = useSelector((state) => state.fileBrowser.currentCourse);
-  const parentPath = location.state?.parentPath || [];
-  // Links opened directly have no router state, so fall back to searching the course tree.
-  const parentFolderId = parentPath.length
-    ? parentPath[parentPath.length - 1]
-    : findParentFolder(currentCourse, folderId)?._id;
 
+  const currentCourse = useSelector((state) => state.fileBrowser.currentCourse);
+  const parent = findParentFolder(currentCourse, folderId);
   const user = useSelector((state) => state.user.user);
-  const isReadOnlyCourse =
-    user?.readOnly?.some(
-      (c) => c.code.toLowerCase() === courseCode?.toLowerCase(),
-    ) &&
-    !user?.courses?.some(
-      (c) => c.code.toLowerCase() === courseCode?.toLowerCase(),
-    ) &&
-    !user?.previousCourses?.some((sem) =>
-      sem.courses.some(
-        (c) => c.code.toLowerCase() === courseCode?.toLowerCase(),
-      ),
-    );
+  const isReadOnlyCourse = isReadOnly(user, courseCode);
 
   const handleCreateFolder = () => {
+    setFolderError("");
     setNewFolderName("");
     setChildType("File");
     setShowConfirm(true);
@@ -64,6 +83,7 @@ const FolderInfo = ({
 
   const handleConfirmCreateFolder = async () => {
     if (isAdding) return;
+    setFolderError("");
     setIsAdding(true);
     const folderName = newFolderName.trim();
     if (!folderName?.trim() || !childType) {
@@ -77,13 +97,13 @@ const FolderInfo = ({
         (item) => item.name.toLowerCase() === folderName.toLowerCase(),
       )
     ) {
-      toast.error(`A file or folder named "${folderName}" already exists.`);
+      setFolderError(`A file or folder named "${folderName}" already exists.`);
       setIsAdding(false);
       return;
     }
 
     if (!courseCode || !folderId) {
-      toast.error("No course selected.");
+      setFolderError("No course selected.");
       setIsAdding(false);
       return;
     }
@@ -104,88 +124,12 @@ const FolderInfo = ({
           }),
         );
       }
+      setShowConfirm(false);
       toast.success(`Folder "${folderName}" created`);
     } catch {
-      toast.error("Failed to create folder.");
-    }
-    setShowConfirm(false);
-    setIsAdding(false);
-  };
-
-  const downloadFolder = async (id, folderPath = "") => {
-    try {
-      const data = await fetchFolder(id, courseCode);
-
-      const zip = new JSZip();
-
-      const childType = data.childType || "File";
-
-      for (const child of data.children) {
-        if (childType === "Folder") {
-          const childFolderPath = folderPath
-            ? `${folderPath}/${child.name}`
-            : child.name;
-
-          const childZip = await downloadFolder(child._id, childFolderPath);
-
-          if (childZip) {
-            const promises = [];
-            childZip.forEach((relativePath, file) => {
-              if (!file.dir) {
-                promises.push(
-                  file
-                    .async("blob")
-                    .then((content) => {
-                      zip.file(relativePath, content);
-                    })
-                    .catch((error) => {
-                      console.error(
-                        `Error processing file ${relativePath}:`,
-                        error,
-                      );
-                    }),
-                );
-              }
-            });
-            await Promise.all(promises);
-          }
-        } else {
-          try {
-            const fileResponse = await fetch(`${server}/api/files/download`, {
-              method: "POST",
-              headers: {
-                "Content-Type": "application/json",
-              },
-              body: JSON.stringify({ url: child.webUrl }),
-            });
-
-            if (!fileResponse.ok) {
-              toast.error(`Failed to download file: ${child.name}`);
-              continue;
-            }
-
-            const fileData = await fileResponse.json();
-            const downloadLink = fileData.downloadLink;
-
-            const curfile = await fetch(downloadLink);
-            const fileBlob = await curfile.blob();
-
-            const filePath = folderPath
-              ? `${folderPath}/${child.name}`
-              : child.name;
-            zip.file(filePath, fileBlob);
-          } catch (error) {
-            console.error(`Error downloading file ${child.name}:`, error);
-            toast.error(`Failed to download file: ${child.name}`);
-          }
-        }
-      }
-
-      return zip;
-    } catch (error) {
-      console.error(`Error downloading folder content:`, error);
-      toast.error("Failed to download folder content.");
-      return null;
+      setFolderError("Couldn’t create the folder. Try again.");
+    } finally {
+      setIsAdding(false);
     }
   };
 
@@ -193,28 +137,22 @@ const FolderInfo = ({
     if (isDownloading) return;
 
     if (totalSubtreeFiles === 0) {
-      toast.info("Folder is empty. Nothing to download.");
+      toast.info("No available files to download.");
       return;
     }
 
-    let toastId;
     try {
       setIsDownloading(true);
-      toastId = toast.info("Preparing to download folder...", {
-        autoClose: false,
-        closeOnClick: false,
-        closeButton: false,
-        draggable: false,
-      });
-
-      const zip = await downloadFolder(folderId);
-
-      if (!zip) {
-        toast.dismiss(toastId);
-        toast.error("Failed to create folder archive.");
+      const { zip, saved, failed } = await buildArchive(
+        folderId,
+        courseCode,
+        isBR,
+      );
+      if (!saved) {
+        if (failed) toast.error("No files could be downloaded. Try again.");
+        else toast.info("Folder is empty. Nothing to download.");
         return;
       }
-
       const zipBlob = await zip.generateAsync({
         type: "blob",
         compression: "DEFLATE",
@@ -223,39 +161,34 @@ const FolderInfo = ({
 
       saveAs(zipBlob, `${folderName}.zip`);
 
-      toast.dismiss(toastId);
-      toast.success("Folder Ready for download!");
-    } catch (error) {
-      console.error("Error in downloadAndSaveFolder:", error);
-      if (toastId) {
-        toast.dismiss(toastId);
+      if (failed) {
+        toast.warning(
+          `Incomplete ZIP. Included ${saved} file${saved === 1 ? "" : "s"}, skipped ${failed} item${failed === 1 ? "" : "s"}.`,
+        );
+      } else {
+        toast.success("Folder ready for download.");
       }
-      toast.error("Failed to download folder.");
+    } catch {
+      toast.error("Couldn’t prepare the folder. Try again.");
     } finally {
       setIsDownloading(false);
     }
   };
 
-  const handleBackButton = () => {
-    if (!parentFolderId) return;
-    navigate(`/browse/${courseCode}/${parentFolderId}`, {
-      state: { parentPath: parentPath.slice(0, -1) },
-    });
-  };
-
+  if (!folderId && isMobileView) return null;
   return (
     <>
       <div className="folder-info">
         <div className="info">
-          <p className="path">{path}</p>
+          {!isMobileView && <p className="path">{path}</p>}
           <div className="curr-folder" key={folderId || name}>
-            {parentFolderId && (
+            {parent && (
               <button
                 type="button"
                 className="folder-back-btn"
-                onClick={handleBackButton}
-                title="Go back"
-                aria-label="Go back to previous folder"
+                onClick={() => navigate(`/browse/${courseCode}/${parent._id}`)}
+                title={`Back to ${parent.name}`}
+                aria-label={`Back to ${parent.name}`}
               >
                 <svg
                   className="arrow-out"
@@ -292,7 +225,10 @@ const FolderInfo = ({
               </button>
             )}
 
-            <p className="folder-name">{name}</p>
+            <p className="folder-name" title={name}>
+              {isMobileView && !parent && folderId ? courseCode + " · " : ""}
+              {name}
+            </p>
             {currentFolder && (
               <span
                 className="folder-header-count-badge"
@@ -308,44 +244,61 @@ const FolderInfo = ({
 
         {!isMobileView && (
           <div className="main-actions">
-            <button
-              className="btn download"
-              onClick={() => downloadAndSaveFolder(folderId, name)}
-              title="Download entire folder as ZIP"
-              disabled={isDownloading}
-            >
-              <span className="icon download-icon"></span>
-              <span className="text">Download</span>
+            <button type="button" className="btn" onClick={onShare}>
+              <span className="icon share-icon" />
+              Share
             </button>
+            {folderId && (
+              <>
+                <button
+                  className="btn download"
+                  onClick={() => downloadAndSaveFolder(folderId, name)}
+                  title="Download entire folder as ZIP"
+                  disabled={isDownloading}
+                >
+                  <span className="icon download-icon"></span>
+                  <span className="text" aria-live="polite">
+                    {isDownloading ? "Preparing…" : "Download"}
+                  </span>
+                </button>
 
-            {!isReadOnlyCourse && canDownload && (
-              <button className="btn primary" onClick={contributionHandler}>
-                <span className="icon plus-icon"></span>
-                <span className="text">{isBR ? "Add File" : "Contribute"}</span>
-              </button>
-            )}
+                {!isReadOnlyCourse && canDownload && (
+                  <button className="btn primary" onClick={contributionHandler}>
+                    <span className="icon plus-icon"></span>
+                    <span className="text">
+                      {isBR ? "Add File" : "Contribute"}
+                    </span>
+                  </button>
+                )}
 
-            {!isReadOnlyCourse && isBR && !canDownload && (
-              <button
-                className="btn primary"
-                onClick={handleCreateFolder}
-                disabled={isAdding}
-              >
-                <span className="icon plus-icon"></span>
-                <span className="text">
-                  {isAdding ? "Creating..." : "Add Folder"}
-                </span>
-              </button>
+                {!isReadOnlyCourse && isBR && !canDownload && (
+                  <button
+                    className="btn primary"
+                    onClick={handleCreateFolder}
+                    disabled={isAdding}
+                  >
+                    <span className="icon plus-icon"></span>
+                    <span className="text">
+                      {isAdding ? "Creating..." : "Add Folder"}
+                    </span>
+                  </button>
+                )}
+              </>
             )}
           </div>
         )}
       </div>
 
-      {!isMobileView && (
-        <ConfirmDialog
-          show={showConfirm}
+      {!isMobileView && showConfirm && (
+        <AddFolderDialog
+          context={[courseCode, name].filter(Boolean).join(" / ")}
+          busy={isAdding}
+          error={folderError}
           inputValue={newFolderName}
-          onInputChange={(e) => setNewFolderName(e.target.value)}
+          onInputChange={(value) => {
+            setFolderError("");
+            setNewFolderName(value);
+          }}
           childType={childType}
           onChildTypeChange={setChildType}
           onConfirm={handleConfirmCreateFolder}

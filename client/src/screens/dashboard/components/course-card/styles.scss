@@ -1,17 +1,27 @@
 .coursecard {
-  width: 190px;
-  height: 150px;
-  background-color: #fff;
-  padding: 10px;
-  margin: 10px;
+  min-width: 0;
+  min-height: 144px;
+  background: var(--ch-paper);
+  padding: var(--ch-space-4);
+  overflow-wrap: anywhere;
   transition:
     transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1),
     box-shadow 0.2s ease;
   position: relative;
   cursor: pointer;
   flex-shrink: 0;
-  border-radius: 4px;
+  border-radius: var(--ch-radius-control);
+  border: 0;
   .card-content {
+    width: 100%;
+    align-items: flex-start;
+    gap: var(--ch-space-2);
+    text-align: left;
+    overflow-wrap: anywhere;
+    background: none;
+    border: 0;
+    cursor: pointer;
+    color: var(--ch-black);
     display: flex;
     flex-direction: column;
     justify-content: space-between;
@@ -34,6 +44,11 @@
       opacity 0.2s ease-in-out,
       transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
     z-index: 3;
+    &::before {
+      content: "";
+      position: absolute;
+      inset: -10px;
+    }
     border-radius: 50%;
     border: none;
     display: flex;
@@ -44,32 +59,32 @@
       transform: scale(1.2) rotate(90deg) !important;
     }
   }
-  &:hover .remove-course {
+  &:hover .remove-course,
+  .remove-course:focus-visible {
     opacity: 1;
     transform: scale(1);
   }
+
   .code {
-    background-color: #000;
-    color: #fff;
+    max-width: 100%;
+    border-radius: 4px;
+    background: var(--ch-black);
+    color: var(--ch-paper);
     padding: 3px 6px;
-    text-align: center;
-    font-family: "Bold";
-    font-size: 0.8rem;
+    font: var(--ch-meta);
+    font-weight: 700;
+  }
+  &:has(.remove-course) .code {
+    max-width: calc(100% - 24px);
   }
   .name {
-    width: 70%;
-    p {
-      font-family: "Bold";
-      font-size: 1.1rem;
-    }
+    font-size: 1.125rem;
+    line-height: 1.375rem;
+    font-weight: 700;
   }
-
   &.ADD {
-    background-color: #000;
-    background-image: url("data:image/svg+xml,%3csvg width='100%25' height='100%25' xmlns='http://www.w3.org/2000/svg'%3e%3crect width='100%25' height='100%25' fill='none' rx='5' ry='5' stroke='white' strokeWidth='2' stroke-dasharray='6%2c 14' stroke-dashoffset='0' strokeLinecap='square'/%3e%3c/svg%3e");
-    border-radius: 5px;
-    transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
-
+    border: 1px dashed #a7a7a7;
+    background: none;
     &:hover {
       transform: translateY(-3px) scale(1.02);
     }
@@ -82,10 +97,7 @@
         margin: 20px;
         transition: transform 0.2s ease;
       }
-      p {
-        font-size: 1.1rem;
-        font-family: "Light";
-      }
+      font: var(--ch-label);
       height: 100%;
       display: flex;
       justify-content: center;
@@ -109,75 +121,17 @@
       box-shadow: 0 2px 0 rgba(0, 0, 0, 0.95);
     }
   }
-  @media screen and (max-width: 768px) {
-    width: calc(50% - 10px);
-    min-width: 140px;
-    height: 130px;
-    margin: 5px;
-
+  @media (max-width: 768px) {
+    min-height: 132px;
+    padding: var(--ch-space-3);
     .code {
-      font-size: 0.7rem;
-      padding: 2px 5px;
-    }
-
-    .name p {
-      font-size: 0.9rem;
-    }
-
-    &.ADD .content p {
-      font-size: 0.9rem;
-    }
-  }
-
-  @media screen and (max-width: 480px) {
-    width: calc(50% - 8px);
-    min-width: 120px;
-    height: 120px;
-    margin: 4px;
-
-    .code {
-      font-size: 0.65rem;
-      padding: 2px 4px;
-    }
-
-    .name p {
-      font-size: 0.8rem;
-      line-height: 1.1;
-    }
-
-    &.ADD .content {
-      p {
-        font-size: 0.8rem;
-      }
-      i {
-        margin: 10px;
-      }
-    }
-  }
-
-  @media screen and (max-width: 360px) {
-    width: calc(50% - 6px);
-    min-width: 100px;
-    height: 110px;
-    margin: 3px;
-
-    .code {
-      font-size: 0.6rem;
-      padding: 2px 3px;
-    }
-
-    .name p {
       font-size: 0.75rem;
-      line-height: 1.1;
     }
-
-    &.ADD .content {
-      p {
-        font-size: 0.75rem;
-      }
-      i {
-        margin: 8px;
-      }
+    .name {
+      font: var(--ch-label);
+    }
+    &.ADD .content i {
+      margin: 12px;
     }
   }
 }

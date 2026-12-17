@@ -1,31 +1,113 @@
+import { FiX } from "react-icons/fi";
 import { cn } from "@/lib/utils";
 
-function Modal({ isOpen, onClose, children, className, ...props }) {
-  if (!isOpen) return null;
+import { useLayoutEffect, useRef, useState } from "react";
+import { Button } from "./button";
+import "../../../../ui/dialog.css";
 
+function Modal({ onClose, busy, children, label }) {
+  const ref = useRef(null);
+  const outside = useRef(false);
+  useLayoutEffect(() => {
+    const element = ref.current;
+    element.showModal();
+    return () => element.close();
+  }, []);
   return (
-    <div
-      className={cn(
-        "fixed inset-0 bg-gray-900 bg-opacity-75 backdrop-blur-sm flex items-center justify-center z-50",
-        className,
-      )}
-      onClick={onClose}
-      {...props}
+    <dialog
+      ref={ref}
+      className="ch-dialog"
+      aria-label={label}
+      aria-busy={busy}
+      onCancel={(e) => {
+        e.preventDefault();
+        if (!busy) onClose();
+      }}
+      onPointerDown={(e) => {
+        outside.current = e.target === e.currentTarget;
+      }}
+      onClick={(e) => {
+        if (!busy && outside.current && e.target === e.currentTarget) onClose();
+      }}
     >
-      <div
-        className="p-8 border w-96 shadow-2xl rounded-lg bg-white relative transform transition-all duration-300 ease-out"
-        onClick={(e) => e.stopPropagation()} // Prevent closing when clicking inside the modal
-      >
+      <div className="relative">
+        <Button
+          type="button"
+          size="icon"
+          variant="ghost"
+          className="absolute right-3 top-3"
+          aria-label="Close"
+          disabled={busy}
+          onClick={onClose}
+        >
+          <FiX />
+        </Button>
         {children}
       </div>
-    </div>
+    </dialog>
+  );
+}
+
+export function ConfirmDialog({
+  title,
+  children,
+  confirm,
+  onConfirm,
+  onCancel,
+  onSuccess,
+  failure,
+  positive = false,
+}) {
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const submit = async () => {
+    if (busy) return;
+    setBusy(true);
+    setFailed(false);
+    let result;
+    try {
+      result = await onConfirm();
+    } catch {
+      setFailed(true);
+      setBusy(false);
+      return;
+    }
+    onSuccess(result);
+  };
+  return (
+    <Modal label={title} onClose={onCancel} busy={busy}>
+      <ModalHeader>{title}</ModalHeader>
+      <ModalBody>
+        {children}
+        {failed && (
+          <p role="alert" className="mt-3 text-danger">
+            {failure}
+          </p>
+        )}
+      </ModalBody>
+      <ModalFooter>
+        <Button variant="outline" disabled={busy} onClick={onCancel}>
+          Cancel
+        </Button>
+        <Button
+          variant={positive ? "default" : "destructive"}
+          disabled={busy}
+          onClick={submit}
+        >
+          {busy ? "Processing…" : confirm}
+        </Button>
+      </ModalFooter>
+    </Modal>
   );
 }
 
 function ModalHeader({ children, className, ...props }) {
   return (
     <div
-      className={cn("text-2xl font-bold text-gray-900 mb-4", className)}
+      className={cn(
+        "text-xl sm:text-2xl font-bold text-foreground ps-4 sm:ps-6 pe-16 py-5 border-b wrap-anywhere",
+        className,
+      )}
       {...props}
     >
       {children}
@@ -35,7 +117,13 @@ function ModalHeader({ children, className, ...props }) {
 
 function ModalBody({ children, className, ...props }) {
   return (
-    <div className={cn("text-sm text-gray-600", className)} {...props}>
+    <div
+      className={cn(
+        "text-base text-muted-foreground p-4 sm:px-6 sm:py-5 wrap-anywhere",
+        className,
+      )}
+      {...props}
+    >
       {children}
     </div>
   );
@@ -44,7 +132,10 @@ function ModalBody({ children, className, ...props }) {
 function ModalFooter({ children, className, ...props }) {
   return (
     <div
-      className={cn("mt-4 flex justify-end space-x-2", className)}
+      className={cn(
+        "border-t p-4 sm:px-6 flex flex-wrap justify-end gap-2",
+        className,
+      )}
       {...props}
     >
       {children}
@@ -52,19 +143,4 @@ function ModalFooter({ children, className, ...props }) {
   );
 }
 
-function ModalCloseButton({ onClose, className, ...props }) {
-  return (
-    <button
-      onClick={onClose}
-      className={cn(
-        "absolute top-3 right-3 text-gray-400 hover:text-gray-600 text-xl font-bold w-8 h-8 flex items-center justify-center rounded-full hover:bg-gray-100 transition-colors",
-        className,
-      )}
-      {...props}
-    >
-      ✕
-    </button>
-  );
-}
-
-export { Modal, ModalHeader, ModalBody, ModalFooter, ModalCloseButton };
+export { Modal, ModalHeader, ModalBody, ModalFooter };

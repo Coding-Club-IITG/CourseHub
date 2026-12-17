@@ -1,0 +1,16 @@
+.load-error {
+  width: 100%;
+  padding: 20px;
+  text-align: center;
+  color: #151515;
+  button {
+    margin-top: 12px;
+    padding: 10px 20px;
+    border: none;
+    border-radius: 8px;
+    background: #000;
+    color: white;
+    font: inherit;
+    cursor: pointer;
+  }
+}

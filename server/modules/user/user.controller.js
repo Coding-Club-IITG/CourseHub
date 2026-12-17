@@ -93,12 +93,10 @@ export const getUser = async (req, res, next) => {
       httpOnly: true,
     });
 
-    return res
-      .status(401)
-      .json({
-        error: "BR access updated. Please log in again.",
-        forceLogout: true,
-      });
+    return res.status(401).json({
+      error: "BR access updated. Please log in again.",
+      forceLogout: true,
+    });
   }
 
   const isBranchRep = !!user.isBR || !!brDoc;

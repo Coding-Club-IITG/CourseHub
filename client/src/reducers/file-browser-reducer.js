@@ -93,7 +93,6 @@ const FileBrowserReducer = (
     currentYear: null,
     currentYearFolderStructure: [],
     allCourseData: [],
-    folderHistory: [], // Add folder navigation history
   },
   action,
 ) => {
@@ -136,6 +135,39 @@ const FileBrowserReducer = (
         ...state,
         allCourseData: [...arr],
       };
+
+    case "REMOVE_YEAR": {
+      const { courseCode, yearId } = action.payload;
+      const matches = (code) =>
+        code?.toUpperCase() === courseCode.toUpperCase();
+      const withoutYear = (years) =>
+        years.filter((year) => year._id !== yearId);
+      const allCourseData = state.allCourseData.map((course) =>
+        matches(course.code)
+          ? { ...course, children: withoutYear(course.children) }
+          : course,
+      );
+      persistAllCourses(allCourseData);
+      if (!matches(state.currentCourseCode) || !state.currentCourse)
+        return { ...state, allCourseData };
+      const currentCourse = withoutYear(state.currentCourse);
+      const active = state.currentCourse[state.currentYear];
+      const removed = active?._id === yearId;
+      const currentYear = removed
+        ? currentCourse.length
+          ? Math.min(state.currentYear, currentCourse.length - 1)
+          : null
+        : currentCourse.indexOf(active);
+      const year = currentCourse[currentYear];
+      return {
+        ...state,
+        allCourseData,
+        currentCourse,
+        currentYear,
+        currentYearFolderStructure: year?.children || [],
+        currentFolder: removed ? year || null : state.currentFolder,
+      };
+    }
     case "CHANGE_CURRENT_FOLDER":
       if (!action.payload.currentFolder) {
         return { ...state, currentFolder: null };
@@ -225,27 +257,6 @@ const FileBrowserReducer = (
       return {
         ...state,
         refreshKey: action.payload,
-      };
-
-    case "PUSH_FOLDER_HISTORY":
-      return {
-        ...state,
-        folderHistory: [...state.folderHistory, action.payload],
-      };
-
-    case "POP_FOLDER_HISTORY":
-      const newHistory = [...state.folderHistory];
-      const previousFolder = newHistory.pop();
-      return {
-        ...state,
-        folderHistory: newHistory,
-        currentFolder: previousFolder || null,
-      };
-
-    case "CLEAR_FOLDER_HISTORY":
-      return {
-        ...state,
-        folderHistory: [],
       };
 
     default:

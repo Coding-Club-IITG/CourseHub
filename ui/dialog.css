@@ -1,0 +1,24 @@
+body:has(.ch-dialog[open]) {
+  overflow: hidden;
+}
+
+.ch-dialog {
+  margin: auto;
+  padding: 0;
+  border: 0;
+  width: min(28rem, 100% - 2rem);
+  max-width: none;
+  max-height: calc(100vh - 2rem);
+  max-height: calc(100dvh - 2rem);
+  overscroll-behavior: contain;
+  background: var(--ch-paper);
+  color: var(--ch-ink);
+  border-radius: var(--ch-radius-panel);
+  box-shadow: var(--ch-shadow-dialog);
+  font: var(--ch-body);
+  overflow-wrap: anywhere;
+
+  &::backdrop {
+    background: var(--ch-scrim);
+  }
+}

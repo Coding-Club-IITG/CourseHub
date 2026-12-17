@@ -21,12 +21,10 @@ export const downloadFiles = async (req, res) => {
   try {
     const inputUrl = req.body?.url;
     if (!inputUrl) {
-      return res
-        .status(400)
-        .json({
-          error:
-            "Please provide a SharePoint/OneDrive share URL in request body as `url`.",
-        });
+      return res.status(400).json({
+        error:
+          "Please provide a SharePoint/OneDrive share URL in request body as `url`.",
+      });
     }
 
     const encoded = encodeGraphShareUrl(inputUrl);

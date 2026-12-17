@@ -29,7 +29,7 @@
     border-radius: 10px 0 0 10px;
     background: #d0c8fa;
     color: #000;
-    font-family: "Bold";
+    font-weight: 700;
     font-size: 1rem;
     letter-spacing: 0.02em;
     rotate: -4deg;
@@ -111,7 +111,7 @@
     }
 
     h2 {
-      font-family: "Bold";
+      font-weight: 700;
       font-size: 1.5rem;
       line-height: 1.1;
     }
@@ -134,16 +134,15 @@
     rotate: -4deg;
 
     small {
-      font-family: "Bold";
+      font-weight: 700;
       font-size: 0.64rem;
       letter-spacing: 0.07em;
       text-transform: uppercase;
     }
 
     strong {
-      font-family: "Bold";
+      font-weight: 700;
       font-size: 1.5rem;
-      font-weight: normal;
     }
   }
 
@@ -195,7 +194,7 @@
       background: transparent;
       color: #a8a8a8;
       cursor: pointer;
-      font-family: "Bold";
+      font-weight: 700;
 
       &:hover,
       &:focus-visible {
@@ -219,7 +218,7 @@
       }
 
       small {
-        font-family: "Regular";
+        font-weight: 400;
         font-size: 0.78rem;
       }
     }
@@ -273,7 +272,7 @@
 
     span,
     small {
-      font-family: "Bold";
+      font-weight: 700;
       font-size: 0.58rem;
       letter-spacing: 0.07em;
       text-transform: uppercase;
@@ -281,7 +280,7 @@
 
     strong {
       margin: 2px 0;
-      font-family: "Bold";
+      font-weight: 700;
       font-size: 1.7rem;
       line-height: 1;
     }
@@ -305,7 +304,7 @@
     border-radius: 4px;
     background: #fff;
     color: #111;
-    font-family: "Bold";
+    font-weight: 700;
     font-size: 0.68rem;
     letter-spacing: 0.04em;
   }
@@ -315,7 +314,7 @@
     border: 1px solid #555;
     border-radius: 4px;
     color: #c5c5c5;
-    font-family: "Regular";
+    font-weight: 400;
     font-size: 0.62rem;
   }
 
@@ -323,7 +322,7 @@
     overflow: hidden;
     margin: 7px 0 5px;
     color: #fff;
-    font-family: "Bold";
+    font-weight: 700;
     font-size: 0.98rem;
     line-height: 1.2;
     text-overflow: ellipsis;
@@ -336,7 +335,7 @@
     gap: 5px;
     margin: 0;
     color: #b3b3b3;
-    font-family: "Regular";
+    font-weight: 400;
     font-size: 0.76rem;
 
     > span:first-child {
@@ -353,7 +352,7 @@
     border-radius: 999px;
     background: #fecf6f;
     color: #111;
-    font-family: "Bold";
+    font-weight: 700;
     font-size: 0.64rem;
   }
 
@@ -362,7 +361,7 @@
     padding: 7px 0 0 8px;
     border-left: 1px dotted #555;
     color: #989898;
-    font-family: "Regular";
+    font-weight: 400;
     font-size: 0.68rem;
   }
 
@@ -375,7 +374,7 @@
     margin: 0;
     padding: 26px 0;
     color: #aaa;
-    font-family: "Regular";
+    font-weight: 400;
     line-height: 1.5;
     text-align: center;
   }
@@ -391,7 +390,7 @@
       gap: 8px;
       margin: 0;
       color: #b8b8b8;
-      font-family: "Regular";
+      font-weight: 400;
       font-size: 0.72rem;
       line-height: 1.35;
     }
@@ -408,7 +407,7 @@
       background: transparent;
       color: #fff;
       cursor: pointer;
-      font-family: "Bold";
+      font-weight: 700;
       font-size: 0.76rem;
 
       &:hover,

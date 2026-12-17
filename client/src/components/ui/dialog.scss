@@ -1,0 +1,95 @@
+.ch-dialog-form {
+  padding: var(--ch-space-6);
+  @media (max-width: 768px) {
+    padding: var(--ch-space-5);
+  }
+
+  h2 {
+    font: var(--ch-heading);
+  }
+  p {
+    margin-top: var(--ch-space-3);
+    color: var(--ch-muted);
+  }
+  label {
+    display: block;
+    margin: var(--ch-space-4) 0 var(--ch-space-2);
+    font: var(--ch-label);
+  }
+  input,
+  select {
+    display: block;
+    width: 100%;
+    min-height: var(--ch-touch);
+    padding: 0 var(--ch-space-3);
+    color: var(--ch-ink);
+    background: var(--ch-paper);
+    border: 1px solid var(--ch-border);
+    border-radius: var(--ch-radius-control);
+    font: var(--ch-body);
+  }
+  .ch-dialog-context {
+    color: var(--ch-muted);
+    font: var(--ch-meta);
+    font-weight: 700;
+    margin-bottom: var(--ch-space-2);
+  }
+  .ch-dialog-error {
+    background: var(--ch-danger-bg);
+    color: var(--ch-danger);
+    padding: var(--ch-space-3);
+    border-radius: var(--ch-radius-control);
+  }
+}
+
+.ch-dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  margin-top: var(--ch-space-6);
+  gap: var(--ch-space-2);
+}
+
+.ch-action {
+  border: 1px solid transparent;
+  background: var(--ch-gold);
+  color: var(--ch-black);
+  min-height: var(--ch-touch);
+  border-radius: var(--ch-radius-control);
+  font: var(--ch-label);
+  padding: 0 var(--ch-space-4);
+  cursor: pointer;
+  transition: background-color var(--ch-fast) var(--ch-ease);
+
+  &:hover {
+    background: var(--ch-gold-hover);
+  }
+  &:active {
+    background: var(--ch-gold-pressed);
+  }
+  &.secondary {
+    border-color: var(--ch-border);
+    background: var(--ch-paper);
+  }
+  &.secondary:hover {
+    background: var(--ch-canvas);
+  }
+  &.danger {
+    background: var(--ch-danger);
+    color: var(--ch-paper);
+  }
+  &.success {
+    background: var(--ch-success);
+    color: var(--ch-paper);
+  }
+  &:is(.danger, .success):hover {
+    filter: brightness(90%);
+  }
+  &:disabled {
+    cursor: not-allowed;
+    background: var(--ch-disabled);
+    color: var(--ch-muted);
+    border-color: transparent;
+    filter: none;
+  }
+}

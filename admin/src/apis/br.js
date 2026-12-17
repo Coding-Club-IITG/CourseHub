@@ -6,6 +6,7 @@ export const fetchCoursesWithoutBR = async () => {
     const response = await fetch(`${API_BASE_URL}api/br/coursesWithoutBR`, {
       credentials: "include",
     });
+    if (!response.ok) throw new Error("Failed to load courses");
     return await response.json();
   } catch (error) {
     console.error("Error fetching courses without BR:", error);

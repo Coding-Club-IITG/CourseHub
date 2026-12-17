@@ -1,128 +1,112 @@
-import { useState, useEffect, useRef } from "react";
-import "./styles.scss";
-import Logo from "../course-hub-logo";
-import "./course-hub-logo.scss";
-import NavLink from "./components/nav-link";
-import SearchBar from "./components/search-bar";
+import { takeDestination } from "../../router-utils/destination";
+import { useState, useEffect, useRef, useId } from "react";
+import { Link } from "react-router-dom";
 import { useDispatch } from "react-redux";
-import { useNavigate } from "react-router-dom";
-
-import server from "../../api/server";
-
 import { LogoutUser } from "../../actions/user-actions";
+import server from "../../api/server";
+import Logo from "../course-hub-logo";
+import SearchBar from "./components/search-bar";
+import "./styles.scss";
+import "./course-hub-logo.scss";
+import "./components/nav-link/styles.scss";
 
-const NavBar = () => {
-  const navigate = useNavigate();
+export default function NavBar({ onShare }) {
   const dispatch = useDispatch();
-  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
-  const mobileMenuRef = useRef(null);
-  const toggleButtonRef = useRef(null);
-
-  const handleLogout = () => {
-    dispatch(LogoutUser());
-    window.location = `${server}/api/auth/logout`;
-  };
-
-  const toggleMobileMenu = (e) => {
-    e.stopPropagation();
-    setIsMobileMenuOpen(!isMobileMenuOpen);
-  };
-
-  const closeMobileMenu = () => {
-    setIsMobileMenuOpen(false);
-  };
+  const [open, setOpen] = useState(false);
+  const menu = useRef(null);
+  const toggle = useRef(null);
+  const id = useId();
+  const close = () => setOpen(false);
   useEffect(() => {
-    const handleClickOutside = (event) => {
-      if (
-        mobileMenuRef.current &&
-        !mobileMenuRef.current.contains(event.target) &&
-        toggleButtonRef.current &&
-        !toggleButtonRef.current.contains(event.target)
-      ) {
-        setIsMobileMenuOpen(false);
-      }
+    if (!open) return;
+    const outside = (event) => {
+      if (!menu.current?.contains(event.target)) close();
     };
-
-    const handleEscapeKey = (event) => {
-      if (event.key === "Escape") {
-        setIsMobileMenuOpen(false);
-      }
-    };
-
-    if (isMobileMenuOpen) {
-      document.addEventListener("mousedown", handleClickOutside);
-      document.addEventListener("keydown", handleEscapeKey);
-    }
-
+    const phone = window.matchMedia("(max-width: 768px)");
+    document.addEventListener("pointerdown", outside);
+    phone.addEventListener("change", close);
     return () => {
-      document.removeEventListener("mousedown", handleClickOutside);
-      document.removeEventListener("keydown", handleEscapeKey);
+      document.removeEventListener("pointerdown", outside);
+      phone.removeEventListener("change", close);
     };
-  }, [isMobileMenuOpen]);
+  }, [open]);
 
-  const handleNavLinkClick = (action) => {
-    action();
-    closeMobileMenu();
+  const logout = () => {
+    close();
+    takeDestination();
+    dispatch(LogoutUser());
+    window.location.href = `${server}/api/auth/logout`;
   };
-
+  const links = (
+    <>
+      <Link className="nav-link" to="/dashboard" onClick={close}>
+        Dashboard
+      </Link>
+      <Link className="nav-link" to="/profile" onClick={close}>
+        Profile
+      </Link>
+      <button type="button" className="nav-link" onClick={logout}>
+        Log Out
+      </button>
+    </>
+  );
   return (
-    <nav className="navbar">
-      <div className="active">
-        <div className="nav-content">
-          <span onClick={() => navigate("/dashboard")}>
-            <Logo />
-          </span>
-          <SearchBar />
-          <div className="navlinks desktop-nav">
-            <NavLink
-              text={"Dashboard"}
-              onClick={() => navigate("/dashboard")}
-            />
-            <NavLink text={"Profile"} onClick={() => navigate("/profile")} />
-            <NavLink text={"Log Out"} onClick={handleLogout} />
-          </div>
-          <div
+    <nav className="navbar" aria-label="Main">
+      <div className="nav-content">
+        <Link to="/dashboard" className="home-link" aria-label="CourseHub home">
+          <Logo />
+        </Link>
+        <SearchBar />
+        <div className="navlinks desktop-nav">{links}</div>
+        <div
+          className="phone-nav"
+          ref={menu}
+          onBlur={(e) => {
+            if (!e.currentTarget.contains(e.relatedTarget)) close();
+          }}
+          onKeyDown={(e) => {
+            if (e.key === "Escape" && open) {
+              close();
+              toggle.current.focus();
+            }
+          }}
+        >
+          <button
+            type="button"
             className="mobile-menu-toggle"
-            onClick={toggleMobileMenu}
-            ref={toggleButtonRef}
-            aria-label="Toggle mobile menu"
-            aria-expanded={isMobileMenuOpen}
+            ref={toggle}
+            aria-label="Navigation menu"
+            aria-controls={id}
+            aria-expanded={open}
+            onClick={() => setOpen(!open)}
           >
-            <div className={`three-dots ${isMobileMenuOpen ? "cross" : ""}`}>
-              <span></span>
-              <span></span>
-              <span></span>
-            </div>
-
-            <div
-              className={`mobile-menu ${isMobileMenuOpen ? "open" : ""}`}
-              ref={mobileMenuRef}
+            <span
+              className={open ? "three-dots cross" : "three-dots"}
+              aria-hidden="true"
             >
-              <div className="mobile-menu-content">
-                <NavLink
-                  text={"Dashboard"}
-                  onClick={() =>
-                    handleNavLinkClick(() => navigate("/dashboard"))
-                  }
-                />
-                <NavLink
-                  text={"Profile"}
-                  onClick={() => handleNavLinkClick(() => navigate("/profile"))}
-                />
-                <NavLink
-                  text={"Log Out"}
-                  onClick={() => handleNavLinkClick(handleLogout)}
-                />
-              </div>
-            </div>
+              <span />
+              <span />
+              <span />
+            </span>
+          </button>
+          <div className="mobile-menu" hidden={!open} id={id}>
+            {open && onShare && (
+              <button
+                className="nav-link"
+                type="button"
+                onClick={() => {
+                  close();
+                  toggle.current.focus();
+                  onShare();
+                }}
+              >
+                Share
+              </button>
+            )}
+            {open && links}
           </div>
         </div>
       </div>
-      <div className="passive">
-        <SearchBar type={"passive"} />
-      </div>
     </nav>
   );
-};
-
-export default NavBar;
+}

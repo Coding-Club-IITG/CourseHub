@@ -1,0 +1,87 @@
+.Toastify .ch-notices {
+  --toastify-z-index: var(--ch-layer-notice);
+  --toastify-icon-color-info: var(--ch-info);
+  --toastify-icon-color-success: var(--ch-success);
+  --toastify-icon-color-error: var(--ch-danger);
+  --toastify-icon-color-warning: var(--ch-warning);
+  width: min(22.5rem, 100% - 2rem);
+  gap: var(--ch-space-2);
+  pointer-events: none;
+}
+
+.ch-notices .Toastify__toast {
+  pointer-events: auto;
+  margin: 0;
+  width: 100%;
+  min-height: 3.25rem;
+  padding: var(--ch-space-3) 3rem var(--ch-space-3) var(--ch-space-4);
+  font: var(--ch-body);
+  border-radius: var(--ch-radius-control);
+  box-shadow: var(--ch-shadow-menu);
+  border: 1px solid currentColor;
+  overflow-wrap: anywhere;
+}
+
+.ch-notices .Toastify__toast--success {
+  color: var(--ch-success);
+  background: var(--ch-success-bg);
+}
+.ch-notices .Toastify__toast--error {
+  color: var(--ch-danger);
+  background: var(--ch-danger-bg);
+}
+.ch-notices .Toastify__toast--warning {
+  color: var(--ch-warning);
+  background: var(--ch-warning-bg);
+}
+.ch-notices .Toastify__toast--info {
+  color: var(--ch-info);
+  background: var(--ch-info-bg);
+}
+
+.ch-notices .Toastify__close-button {
+  display: grid;
+  place-items: center;
+  top: calc(50% - var(--ch-touch) / 2);
+  right: 2px;
+  width: var(--ch-touch);
+  height: var(--ch-touch);
+  color: inherit;
+  opacity: 1;
+}
+.ch-notices .Toastify__progress-bar {
+  background: currentColor;
+}
+
+.ch-notices .Toastify__toast:focus-within .Toastify__progress-bar {
+  animation-play-state: paused !important;
+}
+
+@media (min-width: 769px) {
+  .Toastify .ch-notices {
+    inset: var(--ch-notice-top, var(--ch-space-4)) var(--ch-space-4) auto auto;
+    transform: none;
+  }
+}
+@media (max-width: 768px) {
+  .Toastify .ch-notices {
+    inset: auto auto
+      calc(
+        var(--ch-notice-bottom, var(--ch-space-4)) + env(safe-area-inset-bottom)
+      )
+      50%;
+    transform: translateX(-50%);
+    align-items: center;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ch-notices .Toastify__toast {
+    animation-duration: 1ms !important;
+    transition: none;
+  }
+  /* Toastify uses the progress animation's end event to expire timed notices. */
+  .ch-notices .Toastify__progress-bar {
+    opacity: 0;
+  }
+}

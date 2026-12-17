@@ -1,10 +1,8 @@
-import formatLongText from "../../../../utils/format-long-text";
 import { capitalise } from "../../../../utils/capitalise";
 import "./styles.scss";
 import { useState } from "react";
 import { DeleteCourseAPI } from "../../../../api/user";
-import { toast } from "react-toastify";
-import { ConfirmDialog } from "./remove-course-dialog";
+import { ActionDialog } from "../../../../components/ui/dialog";
 const CourseCard = ({
   code,
   color,
@@ -15,11 +13,13 @@ const CourseCard = ({
   onCourseRemoved,
 }) => {
   const [showConfirm, setShowConfirm] = useState(false);
+  const [error, setError] = useState("");
   const [isRemoving, setIsRemoving] = useState(false);
 
   const handleRemove = async () => {
     if (isRemoving) return;
     try {
+      setError("");
       setIsRemoving(true);
       await DeleteCourseAPI(code);
       setIsRemoving(false);
@@ -30,60 +30,49 @@ const CourseCard = ({
         location.reload();
       }
     } catch {
-      toast.error("Something went wrong!");
+      setError("Couldn’t remove this course. Try again.");
       setIsRemoving(false);
-      setShowConfirm(false);
     }
   };
-
-  const cancelRemove = () => {
-    if (isRemoving) return;
-    setShowConfirm(false);
-  };
-
   return type === "ADD" ? (
-    <div className="coursecard ADD" onClick={setClicked}>
-      <div className="content">
-        <i className="fa fa-xl fa-plus" aria-hidden="true"></i>
-        <p>Add Course</p>
-      </div>
-    </div>
+    <button type="button" className="coursecard ADD" onClick={setClicked}>
+      <span className="content">
+        <i className="fa fa-xl fa-plus" aria-hidden="true" />
+        Add Course
+      </span>
+    </button>
   ) : (
     <>
       <div className="coursecard" style={{ backgroundColor: color }}>
+        <button type="button" className="card-content" onClick={setClicked}>
+          <span className="code">{code}</span>
+          <span className="name">
+            {name ? capitalise(name) : "Name unavailable"}
+          </span>
+        </button>
         {isReadOnly && (
-          <span
+          <button
+            type="button"
             className="remove-course"
+            aria-label={`Remove ${code} from Others`}
             onClick={() => {
+              setError("");
               setShowConfirm(true);
             }}
-          ></span>
+          />
         )}
-
-        <div className="card-content" onClick={setClicked}>
-          <div
-            style={{
-              display: "flex",
-              justifyContent: "space-between",
-              alignItems: "center",
-            }}
-          >
-            <p className="code">{code ? code : "code"}</p>
-          </div>
-          <div className="name">
-            <p>
-              {name ? formatLongText(capitalise(name), 39) : "Name Unavailable"}
-            </p>
-          </div>
-        </div>
       </div>
       {showConfirm && (
-        <ConfirmDialog
-          isOpen={showConfirm}
-          type="delete"
+        <ActionDialog
+          title={`Remove ${code} from Others?`}
+          description="Only your read-only shortcut will be removed. The course and its files will stay available."
+          confirm="Remove"
+          pending="Removing…"
+          busy={isRemoving}
+          error={error}
+          tone="danger"
           onConfirm={handleRemove}
-          onCancel={cancelRemove}
-          isLoading={isRemoving}
+          onCancel={() => setShowConfirm(false)}
         />
       )}
     </>

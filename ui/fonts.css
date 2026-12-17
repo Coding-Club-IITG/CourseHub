@@ -1,0 +1,40 @@
+@font-face {
+  font-family: "Proxima Nova";
+  src: url("./fonts/proxima-nova-thin.otf") format("opentype");
+  font-weight: 100;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Proxima Nova";
+  src: url("./fonts/proxima-nova-regular.otf") format("opentype");
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Proxima Nova";
+  src: url("./fonts/proxima-nova-bold.otf") format("opentype");
+  font-weight: 700;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Proxima Nova";
+  src: url("./fonts/proxima-nova-black.otf") format("opentype");
+  font-weight: 900;
+  font-display: swap;
+}
+
+:root {
+  --ch-font: "Proxima Nova", Arial, sans-serif;
+  --ch-title: 700 2rem/2.375rem var(--ch-font);
+  --ch-heading: 700 1.5rem/1.875rem var(--ch-font);
+  --ch-section: 700 1.125rem/1.5rem var(--ch-font);
+  --ch-body: 400 1rem/1.5rem var(--ch-font);
+  --ch-label: 700 1rem/1.25rem var(--ch-font);
+  --ch-meta: 400 0.875rem/1.25rem var(--ch-font);
+  --ch-badge: 700 0.75rem/1rem var(--ch-font);
+}
+
+body {
+  font-family: var(--ch-font);
+  font-synthesis: none;
+}
