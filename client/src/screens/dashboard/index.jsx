@@ -27,6 +27,7 @@ import {
   UpdateReadOnlyCourses,
 } from "../../actions/user-actions";
 import AddCourseModal from "./components/add-course-modal";
+import { normalizeCode } from "../../utils/user-courses";
 import { AddNewCourseAPI, GetExamDates, getUser } from "../../api/user";
 import { toast } from "../../feedback";
 import {
@@ -50,44 +51,20 @@ const Dashboard = () => {
     }));
   };
 
-  const addCourseModalShowHandler = () => {
-    const collection = document.getElementsByClassName("add_modal");
-    const contributionSection = collection[0];
-    if (contributionSection) contributionSection.classList.add("show");
-  };
+  const [adding, setAdding] = useState(false);
   const handleAddCourse = async ({ code, name }) => {
-    try {
-      const found =
-        user.user?.courses?.find(
-          (course) => course.code.toLowerCase() === code.toLowerCase(),
-        ) ||
-        user.user?.readOnly?.find(
-          (course) => course.code.toLowerCase() === code.toLowerCase(),
-        );
-
-      if (found) {
-        toast.info("Course already exists.");
-        return;
-      }
-      const res = await AddNewCourseAPI(code, name);
-      if (res?.data?.readOnly) {
-        dispatch(UpdateReadOnlyCourses(res.data.readOnly));
-      } else {
-        const fresh = await getUser();
-        if (fresh?.data?.readOnly) {
-          dispatch(UpdateReadOnlyCourses(fresh.data.readOnly));
-        }
-      }
-      toast.success(`Course ${code.toUpperCase()} added to Others!`);
-
-      const collection = document.getElementsByClassName("add_modal");
-      const modal = collection[0];
-      if (modal) modal.classList.remove("show");
-    } catch {
-      toast.error("Failed to add course.");
-    }
+    const { data } = await AddNewCourseAPI(code, name);
+    const courses = data?.readOnly ?? (await getUser()).data?.readOnly;
+    if (
+      !courses?.some(
+        (course) => normalizeCode(course.code) === normalizeCode(code),
+      )
+    )
+      throw new Error("Course missing from response");
+    dispatch(UpdateReadOnlyCourses(courses));
+    setAdding(false);
+    toast.success(`Course ${code.toUpperCase()} added to Others!`);
   };
-
   const handleCourseRemoved = (removedCode) => {
     if (!removedCode) return;
     const normalizedRemoved = removedCode.replace(/\s+/g, "").toLowerCase();
@@ -209,7 +186,7 @@ const Dashboard = () => {
               />
             ))}
 
-            <CourseCard type="ADD" setClicked={addCourseModalShowHandler} />
+            <CourseCard type="ADD" setClicked={() => setAdding(true)} />
           </div>
 
           <Space amount={50} />
@@ -266,7 +243,12 @@ const Dashboard = () => {
       <div>
         <Footer />
       </div>
-      <AddCourseModal handleAddCourse={handleAddCourse} />
+      {adding && (
+        <AddCourseModal
+          handleAddCourse={handleAddCourse}
+          onCancel={() => setAdding(false)}
+        />
+      )}
       <ExamSchedulePanel midSemDays={midSem} />
     </div>
   );

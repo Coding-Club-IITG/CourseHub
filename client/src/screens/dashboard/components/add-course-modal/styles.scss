@@ -1,48 +1,30 @@
-.head {
-  width: 100%;
-  text-align: center;
-  font-weight: 700;
-  font-size: 2rem;
-}
-
-.info-message {
+.ch-dialog-form .info-message {
+  margin-top: var(--ch-space-3);
   font-weight: 700;
   font-size: 1.2rem;
+  color: var(--ch-black);
 }
-
-.info-message.secondary {
-  font-weight: 400;
-  font-size: 1rem;
-  color: grey;
-}
-
-.course {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-top: 2rem;
-
-  .label_course {
-    font-weight: 700;
-    font-size: 1.2rem;
-  }
-
-  .input_course {
-    width: 60%;
-    padding: 0.5rem;
-    font-size: 1rem;
-    font-weight: 400;
-  }
-}
-
-.button {
-  text-align: center;
-  background-color: #fecf6f;
-  padding: 1rem;
-  font-weight: 700;
-  cursor: pointer;
-  &.disabled {
-    background-color: grey;
-    cursor: not-allowed;
+.catalog-results {
+  display: grid;
+  gap: var(--ch-space-2);
+  margin-top: var(--ch-space-3);
+  max-height: 32dvh;
+  overflow: auto;
+  button {
+    background: var(--ch-black);
+    color: var(--ch-paper);
+    font: var(--ch-body);
+    text-align: left;
+    cursor: pointer;
+    border: 0;
+    border-radius: var(--ch-radius-control);
+    padding: var(--ch-space-3);
+    &:focus-visible {
+      outline-offset: -4px;
+      --ch-focus: var(--ch-gold);
+    }
+    &:hover {
+      color: var(--ch-gold);
+    }
   }
 }

@@ -4,8 +4,7 @@ import { useSelector } from "react-redux";
 import { Link } from "react-router-dom";
 import { capitalise } from "../../../../utils/capitalise";
 
-const normalizeCode = (code) => code?.replaceAll(" ", "").toLowerCase();
-
+import { normalizeCode, userCourses } from "../../../../utils/user-courses";
 const SearchBar = () => {
   const input = useRef(null);
   const [open, setOpen] = useState(false);
@@ -13,13 +12,7 @@ const SearchBar = () => {
   const user = useSelector((state) => state.user.user);
   const result =
     query &&
-    [
-      ...(user.courses || []),
-      ...(user.previousCourses || []).flatMap(
-        (semester) => semester.courses || [],
-      ),
-      ...(user.readOnly || []),
-    ].find((course) => normalizeCode(course?.code) === query);
+    userCourses(user).find((course) => normalizeCode(course?.code) === query);
 
   const dismiss = () => {
     input.current.focus();
