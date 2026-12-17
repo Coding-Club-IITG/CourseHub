@@ -21,7 +21,7 @@ import {
   FaUserGraduate,
   FaUsers,
 } from "react-icons/fa";
-import { toast } from "react-toastify";
+import { toast } from "../feedback";
 
 const studentActions = [
   {

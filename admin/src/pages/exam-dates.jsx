@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { toast } from "react-toastify";
+import { toast } from "../feedback";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { fetchExamDates, saveExamDates } from "@/apis/event";

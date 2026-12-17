@@ -1,4 +1,4 @@
-import { toast } from "react-toastify";
+import { toast } from "../../../../feedback";
 import { useSelector, useDispatch } from "react-redux";
 import { updateUser } from "../../../../api/user";
 import { UpdateUserAction } from "../../../../actions/user-actions";
@@ -7,7 +7,6 @@ import Container from "../../../../components/container";
 import formatName from "../../../../utils/format-name";
 import formatBranch from "../../../../utils/format-branch";
 import SemCard from "./semester-card/index";
-import "react-toastify/dist/ReactToastify.css";
 import "./styles.scss";
 
 const FrontBanner = () => {
@@ -23,9 +22,10 @@ const FrontBanner = () => {
   }
   async function submitNameHandler() {
     if (saving) return;
+    toast.dismiss("profile-name");
     const newUserName = userName.trim();
     if (!newUserName) {
-      toast.error("Name cannot be empty.");
+      toast.error("Name cannot be empty.", { toastId: "profile-name" });
       return;
     }
     const change = { newUserName };
@@ -36,7 +36,9 @@ const FrontBanner = () => {
       setIsNameEdit(false);
       toast.success("Name updated.");
     } catch {
-      toast.error("Couldn’t save your name. Try again.");
+      toast.error("Couldn’t save your name. Try again.", {
+        toastId: "profile-name",
+      });
     } finally {
       setSaving(false);
     }

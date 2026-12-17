@@ -7,7 +7,7 @@ import {
   PushFolderHistory,
 } from "../../../../actions/file-browser-actions";
 import { deleteFolder, renameFolder } from "../../../../api/folder";
-import { toast } from "react-toastify";
+import { toast } from "../../../../feedback";
 import { ConfirmDialog } from "./delete-folder-dialog";
 import { FolderRename } from "./folder-rename.jsx";
 import { getSubtreeFileCount } from "../../../../utils/folder-utils";

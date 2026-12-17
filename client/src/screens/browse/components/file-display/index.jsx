@@ -5,7 +5,7 @@ import {
   formatFileSize,
   formatFileType,
 } from "../../../../utils/format-file";
-import { toast } from "react-toastify";
+import { toast } from "../../../../feedback";
 import { useDispatch, useSelector } from "react-redux";
 import capitalise from "../../../../utils/capitalise.js";
 import API_BASE_URL from "../../../../api/server";

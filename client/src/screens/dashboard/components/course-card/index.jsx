@@ -3,7 +3,7 @@ import { capitalise } from "../../../../utils/capitalise";
 import "./styles.scss";
 import { useState } from "react";
 import { DeleteCourseAPI } from "../../../../api/user";
-import { toast } from "react-toastify";
+import { toast } from "../../../../feedback";
 import { ConfirmDialog } from "./remove-course-dialog";
 const CourseCard = ({
   code,

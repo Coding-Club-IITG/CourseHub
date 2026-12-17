@@ -1,5 +1,5 @@
 import "./styles.scss";
-import { toast } from "react-toastify";
+import { toast } from "../../../../feedback";
 import { useState } from "react";
 import { createFolder } from "../../../../api/folder";
 import { ChangeFolder } from "../../../../actions/file-browser-actions";
@@ -149,16 +149,8 @@ const FolderInfo = ({
       return;
     }
 
-    let toastId;
     try {
       setIsDownloading(true);
-      toastId = toast.info("Preparing to download folder...", {
-        autoClose: false,
-        closeOnClick: false,
-        closeButton: false,
-        draggable: false,
-      });
-
       const { zip, saved, failed } = await buildArchive(folderId, courseCode);
       if (!saved) {
         if (failed) toast.error("No files could be downloaded. Try again.");
@@ -183,7 +175,6 @@ const FolderInfo = ({
     } catch {
       toast.error("Couldn’t prepare the folder. Try again.");
     } finally {
-      if (toastId != null) toast.dismiss(toastId);
       setIsDownloading(false);
     }
   };
@@ -267,7 +258,9 @@ const FolderInfo = ({
               disabled={isDownloading}
             >
               <span className="icon download-icon"></span>
-              <span className="text">Download</span>
+              <span className="text" aria-live="polite">
+                {isDownloading ? "Preparing…" : "Download"}
+              </span>
             </button>
 
             {!isReadOnlyCourse && canDownload && (

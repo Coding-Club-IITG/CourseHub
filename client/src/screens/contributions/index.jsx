@@ -10,7 +10,7 @@ import "./styles.scss";
 import { v4 as uuidv4 } from "uuid";
 import { CreateNewContribution } from "../../api/contribution";
 import { useSelector } from "react-redux";
-import { toast } from "react-toastify";
+import { toast } from "../../feedback";
 import { useDispatch } from "react-redux";
 import server from "../../api/server";
 import {

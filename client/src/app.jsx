@@ -7,8 +7,15 @@ import { BrowserRouter as Router, Routes, Route } from "react-router-dom";
 import PrivateRoutes from "./router-utils/private-routes";
 import ProfilePage from "./screens/profile";
 
+import { useSyncExternalStore } from "react";
+import {
+  notificationProps,
+  isPhone,
+  subscribeToWidth,
+} from "../../ui/feedback";
 import { ToastContainer } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
+import "../../ui/feedback.css";
 import { useSelector, useDispatch } from "react-redux";
 import ErrorScreen from "./screens/error";
 import { LoadLocalCourses } from "./actions/user-actions";
@@ -18,20 +25,10 @@ import {
 } from "./utils/frontend-cache";
 
 const App = () => {
+  const mobile = useSyncExternalStore(subscribeToWidth, isPhone);
   const [initial, setInitial] = useState(true);
   const isLoggedIn = useSelector((state) => state.user.loggedIn);
   const dispatch = useDispatch();
-  const [isMobile, setIsMobile] = useState(window.innerWidth <= 768);
-
-  useEffect(() => {
-    const handleResize = () => {
-      setIsMobile(window.innerWidth <= 768);
-    };
-
-    window.addEventListener("resize", handleResize);
-    return () => window.removeEventListener("resize", handleResize);
-  }, []);
-
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     if (params.get("fresh")) {
@@ -62,26 +59,7 @@ const App = () => {
 
   return (
     <div className="App">
-      <ToastContainer
-        position={isMobile ? "bottom-center" : "top-right"}
-        autoClose={1500}
-        hideProgressBar={false}
-        newestOnTop={false}
-        closeOnClick
-        rtl={false}
-        theme="light"
-        className="toast-container"
-        style={
-          isMobile
-            ? {
-                bottom: "20px",
-                left: "16px",
-                right: "16px",
-                width: "auto",
-              }
-            : {}
-        }
-      />
+      <ToastContainer {...notificationProps(mobile)} />
       <Router>
         <Routes>
           <Route path="/loading" element={<LoadingPage />} />

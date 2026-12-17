@@ -14,26 +14,17 @@
   --ch-focus: var(--ch-gold);
 }
 
-.toast-container .Toastify__toast {
-  border-radius: 8px;
-  min-height: 50px;
-  font-family: var(--ch-font);
+/* Keep the desktop course toolbar available while a notice is visible. */
+.App:has(.main-actions) {
+  --ch-notice-top: calc(8vh + 80px + var(--ch-space-4));
 }
 
-.toast-container .Toastify__toast--loading {
-  background-color: #f3f4f6;
-  color: #374151;
-}
-
-@media screen and (max-width: 768px) {
-  .toast-container .Toastify__toast {
-    margin-bottom: 0.5rem;
-    font-size: 14px;
-  }
+.App:has(.mobile-back-btn-circular) {
+  --ch-notice-bottom: 6rem;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  *,
+  *:not(.Toastify__progress-bar),
   *::before,
   *::after {
     animation-duration: 0.01ms !important;

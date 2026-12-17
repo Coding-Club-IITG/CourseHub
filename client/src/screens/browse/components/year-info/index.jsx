@@ -1,4 +1,4 @@
-import { toast } from "react-toastify";
+import { toast } from "../../../../feedback";
 import { useState } from "react";
 import { useSelector } from "react-redux";
 import { addYear, deleteYear } from "../../../../api/year";

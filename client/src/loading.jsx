@@ -2,7 +2,7 @@ import { useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { getUser } from "./api/user";
 import { fetchUserCoursesData } from "./api/course";
-import { toast } from "react-toastify";
+import { toast } from "./feedback";
 import "./loading.css";
 import { LoginUser } from "./actions/user-actions";
 import { useDispatch } from "react-redux";

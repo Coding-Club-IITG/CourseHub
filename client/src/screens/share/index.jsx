@@ -2,7 +2,7 @@ import "./styles.scss";
 import Wrapper from "../contributions/components/wrapper";
 import SectionShare from "./components/share-overlay";
 import CopyToClipboard from "react-copy-to-clipboard";
-import { toast } from "react-toastify";
+import { toast } from "../../feedback";
 const Share = (props) => {
   const copyHandler = () => {
     toast.success("Link Copied to Clipboard");

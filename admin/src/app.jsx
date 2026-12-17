@@ -5,8 +5,15 @@ import Courses from "./pages/courses";
 import CourseLinking from "./pages/course-linking";
 import PrivateRoute from "./router-utils/private-routes";
 import Login from "./pages/login";
+import { useSyncExternalStore } from "react";
+import {
+  notificationProps,
+  isPhone,
+  subscribeToWidth,
+} from "../../ui/feedback";
 import { ToastContainer } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
+import "../../ui/feedback.css";
 import CourseDashboard from "./pages/course-dashboard";
 import ExamDates from "./pages/exam-dates";
 import PendingApprovals from "./pages/pending-contributions";
@@ -23,6 +30,7 @@ const adminPages = [
 ];
 
 function App() {
+  const mobile = useSyncExternalStore(subscribeToWidth, isPhone);
   return (
     <Router>
       <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-50">
@@ -59,7 +67,7 @@ function App() {
             />
           </Routes>
         </div>
-        <ToastContainer position="bottom-right" autoClose={5000} />
+        <ToastContainer {...notificationProps(mobile)} />
       </div>
     </Router>
   );

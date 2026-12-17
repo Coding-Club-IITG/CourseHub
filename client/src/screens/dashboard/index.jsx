@@ -28,7 +28,7 @@ import {
 } from "../../actions/user-actions";
 import AddCourseModal from "./components/add-course-modal";
 import { AddNewCourseAPI, GetExamDates, getUser } from "../../api/user";
-import { toast } from "react-toastify";
+import { toast } from "../../feedback";
 import {
   clearLegacySessionLocalCoursesCache,
   readAllCoursesCache,

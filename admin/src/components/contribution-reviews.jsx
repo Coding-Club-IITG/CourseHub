@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { handleContribution, getFileDownloadUrl } from "@/apis/courses";
-import { toast } from "react-toastify";
+import { toast } from "../feedback";
 import { FiFile, FiCheck, FiX, FiEye, FiDownload } from "react-icons/fi";
 
 const fileTool =

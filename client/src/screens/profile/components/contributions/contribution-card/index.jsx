@@ -1,6 +1,6 @@
 import "./styles.scss";
 import Button from "./buttons";
-import { toast } from "react-toastify";
+import { toast } from "../../../../../feedback";
 import * as date from "date-and-time";
 import { verifyFile, unverifyFile } from "../../../../../api/file";
 import { useState } from "react";

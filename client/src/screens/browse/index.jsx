@@ -34,7 +34,7 @@ import {
   findFolderById,
   findYearIndexForFolder,
 } from "../../utils/folder-utils";
-import { toast } from "react-toastify";
+import { toast } from "../../feedback";
 import { useNavigate } from "react-router-dom";
 import FileController from "./components/collapsible/components/file-controller";
 import YearInfo from "./components/year-info";
