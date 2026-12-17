@@ -1,91 +1,160 @@
 import "./styles.scss";
-import { useState, useRef } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { useSelector } from "react-redux";
-import { Link } from "react-router-dom";
-import { capitalise } from "../../../../utils/capitalise";
+import { useNavigate } from "react-router-dom";
+import { courseOptions, matchCourses } from "../../../../utils/user-courses";
 
-import { normalizeCode, userCourses } from "../../../../utils/user-courses";
-const SearchBar = () => {
-  const input = useRef(null);
+export default function SearchBar() {
+  const user = useSelector((state) => state.user.user);
+  const options = useMemo(() => courseOptions(user), [user]);
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
-  const user = useSelector((state) => state.user.user);
-  const result =
-    query &&
-    userCourses(user).find((course) => normalizeCode(course?.code) === query);
+  const [active, setActive] = useState(0);
+  const input = useRef(null),
+    trigger = useRef(null);
+  const list = useId();
+  const navigate = useNavigate();
+  const matches = open ? matchCourses(options, query) : [];
+  const selected = matches[active] ? active : 0;
+  const term = query.trim();
 
+  const show = () => {
+    setOpen(true);
+    requestAnimationFrame(() => input.current?.focus());
+  };
   const dismiss = () => {
-    input.current.focus();
+    if (trigger.current.offsetWidth) trigger.current.focus();
+    else input.current.focus();
     setOpen(false);
+  };
+
+  useEffect(() => {
+    const shortcut = (e) => {
+      if (
+        (e.ctrlKey || e.metaKey) &&
+        e.key.toLowerCase() === "k" &&
+        !document.querySelector("dialog[open]")
+      ) {
+        e.preventDefault();
+        show();
+      }
+    };
+    document.addEventListener("keydown", shortcut);
+    return () => document.removeEventListener("keydown", shortcut);
+  }, []);
+  const choose = (course) => {
+    setOpen(false);
+    setQuery("");
+    setActive(0);
+    input.current.blur();
+    navigate("/browse/" + encodeURIComponent(course.code));
+  };
+  const onKeyDown = (e) => {
+    if (e.nativeEvent.isComposing) return;
+    if (e.key === "Escape") {
+      e.preventDefault();
+      dismiss();
+      return;
+    }
+    if (e.target !== input.current) return;
+    if (e.key === "Enter") {
+      e.preventDefault();
+      if (!open) show();
+      else if (matches[selected]) choose(matches[selected]);
+    } else if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      e.preventDefault();
+      if (!open) return show();
+      if (!matches.length) return;
+      const next =
+        (selected + (e.key === "ArrowUp" ? -1 : 1) + matches.length) %
+        matches.length;
+      setActive(next);
+      document
+        .getElementById(list + "-" + next)
+        ?.scrollIntoView({ block: "nearest" });
+    }
   };
   return (
     <div
+      role="search"
       className={`course-search ${open ? "open" : ""}`}
-      onBlur={(event) => {
-        if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false);
-      }}
-      onKeyDown={(event) => {
-        if (event.key === "Escape") dismiss();
+      onKeyDown={onKeyDown}
+      onBlur={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget)) setOpen(false);
       }}
     >
       <button
         type="button"
+        ref={trigger}
         className="phone-search"
         aria-label="Find course"
         aria-expanded={open}
-        onClick={() => {
-          setOpen(!open);
-          if (!open) requestAnimationFrame(() => input.current?.focus());
-        }}
+        onClick={() => (open ? dismiss() : show())}
       />
-      <form
-        role="search"
-        onSubmit={(event) => {
-          event.preventDefault();
-          setQuery(normalizeCode(input.current.value));
-          setOpen(true);
-        }}
-      >
+      <div className="search-box">
         <input
+          role="combobox"
           ref={input}
-          name="course"
-          className="searchTerm"
-          placeholder="Search your courses by code"
-          aria-label="Search your courses by full code"
+          value={query}
+          aria-label="Find your courses"
+          placeholder="Find by code or course name"
+          autoComplete="off"
+          aria-expanded={open}
+          aria-controls={list}
+          aria-autocomplete="list"
+          aria-activedescendant={
+            matches.length ? list + "-" + selected : undefined
+          }
           onFocus={() => setOpen(true)}
-          onChange={() => {
+          onClick={() => setOpen(true)}
+          onChange={(e) => {
+            setQuery(e.target.value);
+            setActive(0);
             setOpen(true);
-            setQuery("");
           }}
         />
-        <button type="submit" aria-label="Search" className="search-img" />
-      </form>
+        <kbd>Ctrl K</kbd>
+        <button
+          type="button"
+          className="close-search"
+          aria-label="Close search"
+          onClick={dismiss}
+        >
+          ×
+        </button>
+      </div>
       {open && (
         <div className="search-results">
           <div role="status">
-            {result ? (
-              <Link
-                className="search-match"
-                to={`/browse/${encodeURIComponent(result.code.toUpperCase())}`}
-              >
-                <strong>{result.code.toUpperCase()}</strong>{" "}
-                {capitalise(result.name || "")}
-              </Link>
-            ) : (
-              <>
-                {query && <strong>No matching course. </strong>}
-                Enter a full code like CS201 to search your current, previous
-                and read-only courses. Use Add Course on the dashboard to search
-                the catalog.
-              </>
-            )}
+            {!term
+              ? "Your courses"
+              : !matches.length
+                ? "No match in your courses"
+                : matches.length +
+                  " matching course" +
+                  (matches.length === 1 ? "" : "s")}
           </div>
-          <button type="button" className="close-search" onClick={dismiss}>
-            Close
-          </button>
+          <div role="listbox" id={list} aria-label="Your courses">
+            {matches.map(({ code, name, group }, i) => (
+              <button
+                key={code}
+                type="button"
+                className="search-match"
+                id={list + "-" + i}
+                role="option"
+                tabIndex={-1}
+                aria-selected={i === selected}
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={() => choose(matches[i])}
+              >
+                <strong>{code}</strong>
+                <span>{name}</span>
+                <small>{group}</small>
+              </button>
+            ))}
+          </div>
         </div>
       )}
     </div>
   );
-};
-export default SearchBar;
+}
