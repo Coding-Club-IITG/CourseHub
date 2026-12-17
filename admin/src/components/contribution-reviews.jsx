@@ -3,10 +3,115 @@ import { Button } from "./ui/button";
 import { useState } from "react";
 import { handleContribution, getFileDownloadUrl } from "@/apis/courses";
 import { toast } from "../feedback";
-import { FiFile, FiCheck, FiX, FiEye, FiDownload } from "react-icons/fi";
+import { Link } from "react-router-dom";
+import { FiDownload } from "react-icons/fi";
+import { Badge } from "./ui/badge";
+import { fileDetails, visibleFilename } from "../../../ui/filename";
 
-const fileTool =
-  "inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-2 py-1 text-xs font-medium text-slate-600 hover:border-slate-300 hover:bg-slate-50";
+const updated = new Intl.DateTimeFormat("en-IN", {
+  dateStyle: "medium",
+  timeStyle: "short",
+  timeZone: "Asia/Kolkata",
+});
+function fileCount(n) {
+  return n === 1 ? "1 file" : n + " files";
+}
+
+function Submission({ contribution, onDownload, onReview }) {
+  const { courseCode, files = [], updatedAt } = contribution;
+  const pending = files.filter((f) => !f.isVerified).length;
+  const date = updatedAt && new Date(updatedAt);
+  return (
+    <article className="border rounded-xl overflow-hidden wrap-anywhere">
+      <header className="flex flex-wrap justify-between items-center gap-2 p-4 sm:px-5">
+        <div>
+          <h2 className="font-bold text-xl">
+            <Link
+              className="hover:underline"
+              to={`/admin/courses/${encodeURIComponent(courseCode)}`}
+            >
+              {courseCode}
+            </Link>
+          </h2>
+          <p className="text-muted-foreground">
+            {pending} pending {pending === 1 ? "file" : "files"} ·{" "}
+            {files.length - pending} already published
+          </p>
+        </div>
+        {date && Number.isFinite(date.getTime()) && (
+          <time
+            className="text-muted-foreground text-sm"
+            dateTime={date.toISOString()}
+          >
+            Updated {updated.format(date)} IST
+          </time>
+        )}
+      </header>
+      {files.map((file) => {
+        const { stem, extension, contributor } = fileDetails(file.name);
+        const name = stem + extension;
+        return (
+          <div
+            key={file._id}
+            className={`flex flex-wrap items-center gap-3 px-4 sm:px-5 py-3 border-t ${file.isVerified ? "" : "bg-(--ch-warning-bg)/40"}`}
+          >
+            <div className="flex-1 min-w-0">
+              <strong>{name}</strong>
+              <p className="text-sm text-muted-foreground">{contributor}</p>
+            </div>
+            <Badge variant={file.isVerified ? "success" : "warning"}>
+              {file.isVerified ? "Published" : "Pending"}
+            </Badge>
+            <div className="flex gap-1 max-[960px]:basis-full">
+              {file.webUrl && (
+                <Button asChild variant="ghost" size="sm">
+                  <a
+                    href={file.webUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label={`View ${name}`}
+                  >
+                    View
+                  </a>
+                </Button>
+              )}
+              {file.fileId && (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  aria-label={`Download ${name}`}
+                  onClick={() => onDownload(file.fileId)}
+                >
+                  <FiDownload /> Download
+                </Button>
+              )}
+            </div>
+          </div>
+        );
+      })}
+      {pending > 0 && (
+        <footer className="flex flex-wrap items-center justify-between gap-3 p-4 sm:px-5 border-t">
+          <p className="text-muted-foreground text-sm">
+            Only {pending === 1 ? "the pending file" : "pending files"} will
+            change.
+          </p>
+          <div className="flex flex-wrap gap-2">
+            <Button
+              variant="outline"
+              className="text-danger"
+              onClick={() => onReview("reject")}
+            >
+              Reject
+            </Button>
+            <Button onClick={() => onReview("approve")}>
+              Approve {fileCount(pending)}
+            </Button>
+          </div>
+        </footer>
+      )}
+    </article>
+  );
+}
 
 export default function ContributionReviews({ contributions, onReviewed }) {
   const [review, setReview] = useState(null);
@@ -24,92 +129,18 @@ export default function ContributionReviews({ contributions, onReviewed }) {
   };
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-5">
       {contributions.map((contribution) => (
-        <div
+        <Submission
           key={contribution.contributionId}
-          className="flex flex-wrap items-center gap-3 rounded-lg border border-slate-200 px-3.5 py-3"
-        >
-          <span className="grid h-9 w-9 flex-shrink-0 place-items-center rounded-lg bg-amber-50 text-base text-amber-700">
-            <FiFile />
-          </span>
-          <div className="min-w-0 basis-60 grow wrap-anywhere">
-            <div className="text-xs font-semibold uppercase text-blue-700">
-              {contribution.courseCode}
-            </div>
-            {contribution.files && contribution.files.length > 0 ? (
-              <div className="mt-1 flex flex-col gap-1">
-                {contribution.files.map((file) => (
-                  <div
-                    key={file._id}
-                    className="flex flex-wrap items-center gap-2 border-b border-slate-100 py-1 last:border-0"
-                  >
-                    <span className="text-sm font-medium text-slate-900">
-                      {file.name}
-                    </span>
-                    {file.isVerified ? (
-                      <span className="rounded-full bg-green-50 px-2 py-0.5 text-xs font-semibold text-green-700">
-                        Published
-                      </span>
-                    ) : (
-                      <span className="rounded-full bg-amber-50 px-2 py-0.5 text-xs font-semibold text-amber-700">
-                        Pending
-                      </span>
-                    )}
-                    {file.webUrl && (
-                      <a
-                        href={file.webUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className={fileTool}
-                      >
-                        <FiEye /> View
-                      </a>
-                    )}
-                    {file.fileId && (
-                      <button
-                        onClick={() => onDownload(file.fileId)}
-                        className={fileTool}
-                      >
-                        <FiDownload /> Download
-                      </button>
-                    )}
-                  </div>
-                ))}
-              </div>
-            ) : (
-              <div className="mt-1 text-sm text-slate-500">
-                {contribution.contributionId} (no files)
-              </div>
-            )}
-            <div className="mt-1 text-xs text-slate-500">Awaiting review</div>
-          </div>
-
-          <div className="flex flex-wrap gap-2">
-            <Button
-              onClick={() => setReview({ contribution, action: "approve" })}
-              className="bg-success text-white hover:bg-success/90"
-            >
-              <FiCheck /> Approve
-            </Button>
-            <Button
-              onClick={() => setReview({ contribution, action: "reject" })}
-              variant="outline"
-              className="text-danger"
-            >
-              <FiX /> Reject
-            </Button>
-          </div>
-        </div>
+          contribution={contribution}
+          onDownload={onDownload}
+          onReview={(action) => setReview({ contribution, action })}
+        />
       ))}
       {review && (
         <ConfirmDialog
-          title={
-            (rejecting ? "Reject" : "Approve") +
-            " " +
-            review.contribution.courseCode +
-            " contribution?"
-          }
+          title={`${rejecting ? "Reject" : "Approve"} ${fileCount(pending.length)}?`}
           confirm={rejecting ? "Reject" : "Approve"}
           positive={!rejecting}
           onCancel={() => setReview(null)}
@@ -128,6 +159,9 @@ export default function ContributionReviews({ contributions, onReviewed }) {
           }}
           failure="Couldn’t save this review. Try again."
         >
+          <p className="font-bold text-foreground mb-2">
+            {review.contribution.courseCode}
+          </p>
           <p>
             {rejecting
               ? "Pending files will be permanently deleted. Published files will be kept. This cannot be undone."
@@ -135,7 +169,7 @@ export default function ContributionReviews({ contributions, onReviewed }) {
           </p>
           <ul className="mt-3 list-disc pl-4">
             {pending.map((f) => (
-              <li key={f._id}>{f.name}</li>
+              <li key={f._id}>{visibleFilename(f.name)}</li>
             ))}
           </ul>
         </ConfirmDialog>
