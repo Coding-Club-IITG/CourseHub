@@ -30,12 +30,11 @@
   }
 }
 
-html:has(.dashboard, .landing, .loading-page, .session-loading) {
+html:has(.dashboard, .landing, .session-loading) {
   background-color: var(--ch-black);
 }
 .dashboard,
-.session-loading,
-.loading-page {
+.session-loading {
   background-color: var(--ch-black);
   min-height: 100vh;
   min-height: 100dvh;

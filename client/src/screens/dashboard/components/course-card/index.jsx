@@ -44,12 +44,7 @@ const CourseCard = ({
   ) : (
     <>
       <div className="coursecard" style={{ backgroundColor: color }}>
-        <button
-          type="button"
-          className="card-content"
-          aria-label={`Open ${code} ${name}`}
-          onClick={setClicked}
-        >
+        <button type="button" className="card-content" onClick={setClicked}>
           <span className="code">{code}</span>
           <span className="name">
             {name ? capitalise(name) : "Name unavailable"}

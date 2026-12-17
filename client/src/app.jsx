@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useSyncExternalStore } from "react";
 import BrowseScreen from "./screens/browse";
 import Dashboard from "./screens/dashboard";
 import { rememberDestination } from "./router-utils/destination";
@@ -12,7 +12,6 @@ import {
 import PrivateRoutes from "./router-utils/private-routes";
 import ProfilePage from "./screens/profile";
 
-import { useSyncExternalStore } from "react";
 import {
   notificationProps,
   isPhone,
@@ -72,9 +71,15 @@ const App = () => {
           <Route element={<PrivateRoutes />}>
             <Route element={<Dashboard />} path="dashboard" exact />
             <Route element={<ProfilePage />} path="profile" exact />
-            <Route element={<BrowseScreen />} path="browse" />
-            <Route element={<BrowseScreen />} path="browse/:code" />
-            <Route element={<BrowseScreen />} path="browse/:code/:folderId" />
+            <Route element={<BrowseScreen isMobile={mobile} />} path="browse" />
+            <Route
+              element={<BrowseScreen isMobile={mobile} />}
+              path="browse/:code"
+            />
+            <Route
+              element={<BrowseScreen isMobile={mobile} />}
+              path="browse/:code/:folderId"
+            />
             <Route path="/" element={<Navigate to="/dashboard" replace />} />
           </Route>
           <Route element={<ErrorScreen />} path="*" />

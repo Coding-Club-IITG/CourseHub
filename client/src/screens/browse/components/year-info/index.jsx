@@ -1,3 +1,4 @@
+import { isReadOnly } from "../../../../utils/user-courses";
 import { toast } from "../../../../feedback";
 import { useState } from "react";
 import { useSelector } from "react-redux";
@@ -22,24 +23,14 @@ const YearInfo = ({
   course, // years list
   currYear,
   onDeleted,
+  onSelect,
 }) => {
   const dispatch = useDispatch();
   const navigate = useNavigate();
   const [showConfirm, setShowConfirm] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState(null);
   const user = useSelector((state) => state.user.user);
-  const isReadOnlyCourse =
-    user?.readOnly?.some(
-      (c) => c.code.toLowerCase() === courseCode?.toLowerCase(),
-    ) &&
-    !user?.courses?.some(
-      (c) => c.code.toLowerCase() === courseCode?.toLowerCase(),
-    ) &&
-    !user?.previousCourses?.some((sem) =>
-      sem.courses.some(
-        (c) => c.code.toLowerCase() === courseCode?.toLowerCase(),
-      ),
-    );
+  const isReadOnlyCourse = isReadOnly(user, courseCode);
 
   const handleAdded = (latestCourse) => {
     setShowConfirm(false);
@@ -91,45 +82,35 @@ const YearInfo = ({
               const isEmpty = fileCount === 0;
 
               return (
-                <div key={year?._id}>
-                  <span
-                    className={`year ${currYear === idx ? "selected" : ""}`}
-                    onClick={() => {
-                      dispatch(
-                        ChangeCurrentYearData(idx, course[idx]?.children || []),
-                      );
-                      dispatch(ChangeFolder(course[idx]));
-                      if (courseCode && course[idx]?._id) {
-                        navigate(`/browse/${courseCode}/${course[idx]._id}`);
-                      } else if (courseCode) {
-                        navigate(`/browse/${courseCode}`);
-                      }
-                    }}
+                <div
+                  key={year._id}
+                  className={currYear === idx ? "year selected" : "year"}
+                >
+                  <button
+                    type="button"
+                    aria-current={currYear === idx ? "true" : undefined}
+                    className="year-title-wrapper"
+                    onClick={() => onSelect(idx)}
                   >
-                    <div className="year-title-wrapper">
-                      <span>{year.name}</span>
-                      {isEmpty && (
-                        <span
-                          className="empty-indicator"
-                          title="This year contains no files"
-                        >
-                          EMPTY
-                        </span>
-                      )}
-                    </div>
-                    {isBR && !isReadOnlyCourse ? (
-                      <button
-                        type="button"
-                        className="delete"
-                        aria-label={`Delete year ${year.name}`}
-                        onClick={(event) => {
-                          event.stopPropagation();
-                          setDeleteTarget(year);
-                        }}
-                        title="Delete Year"
-                      />
-                    ) : null}
-                  </span>
+                    <span>{year.name}</span>
+                    {isEmpty && (
+                      <span
+                        className="empty-indicator"
+                        title="This year contains no files"
+                      >
+                        EMPTY
+                      </span>
+                    )}
+                  </button>
+                  {isBR && !isReadOnlyCourse ? (
+                    <button
+                      type="button"
+                      className="delete"
+                      aria-label={`Delete year ${year.name}`}
+                      onClick={() => setDeleteTarget(year)}
+                      title="Delete Year"
+                    />
+                  ) : null}
                 </div>
               );
             })}

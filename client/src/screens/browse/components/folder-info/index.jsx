@@ -1,3 +1,4 @@
+import { isReadOnly } from "../../../../utils/user-courses";
 import "./styles.scss";
 import { toast } from "../../../../feedback";
 import { useState } from "react";
@@ -71,18 +72,7 @@ const FolderInfo = ({
   const currentCourse = useSelector((state) => state.fileBrowser.currentCourse);
   const parent = findParentFolder(currentCourse, folderId);
   const user = useSelector((state) => state.user.user);
-  const isReadOnlyCourse =
-    user?.readOnly?.some(
-      (c) => c.code.toLowerCase() === courseCode?.toLowerCase(),
-    ) &&
-    !user?.courses?.some(
-      (c) => c.code.toLowerCase() === courseCode?.toLowerCase(),
-    ) &&
-    !user?.previousCourses?.some((sem) =>
-      sem.courses.some(
-        (c) => c.code.toLowerCase() === courseCode?.toLowerCase(),
-      ),
-    );
+  const isReadOnlyCourse = isReadOnly(user, courseCode);
 
   const handleCreateFolder = () => {
     setFolderError("");

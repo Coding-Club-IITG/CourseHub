@@ -4,11 +4,7 @@ import { useLayoutEffect, useRef, useState } from "react";
 import { Button } from "./button";
 import "../../../../ui/dialog.css";
 
-function Modal({ isOpen, ...props }) {
-  return isOpen ? <ModalPanel {...props} /> : null;
-}
-
-function ModalPanel({ onClose, busy, children, label, panelClassName }) {
+function Modal({ onClose, busy, children, label }) {
   const ref = useRef(null);
   const outside = useRef(false);
   useLayoutEffect(() => {
@@ -33,9 +29,7 @@ function ModalPanel({ onClose, busy, children, label, panelClassName }) {
         if (!busy && outside.current && e.target === e.currentTarget) onClose();
       }}
     >
-      <div className={cn("relative p-5 sm:p-6", panelClassName)}>
-        {children}
-      </div>
+      <div className="relative p-5 sm:p-6">{children}</div>
     </dialog>
   );
 }
@@ -67,7 +61,7 @@ export function ConfirmDialog({
     onSuccess(result);
   };
   return (
-    <Modal isOpen label={title} onClose={onCancel} busy={busy}>
+    <Modal label={title} onClose={onCancel} busy={busy}>
       <ModalHeader>{title}</ModalHeader>
       <ModalBody>
         {children}

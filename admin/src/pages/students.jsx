@@ -116,7 +116,7 @@ export default function Students() {
         <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4">
           <div>
             <h1 className="text-2xl font-bold text-gray-900">Students</h1>
-            <p className="text-gray-500 mt-1 text-sm">
+            <p className="text-gray-600 mt-1 text-sm">
               View and manage all registered students
             </p>
           </div>

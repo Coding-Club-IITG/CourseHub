@@ -1,3 +1,4 @@
+import { isReadOnly } from "../../../../utils/user-courses";
 import "./styles.scss";
 import { useState } from "react";
 import { useSelector } from "react-redux";
@@ -29,18 +30,7 @@ const BrowseFolder = ({
     subject ||
     (folderData?.courses ? folderData.courses[0] : folderData?.course);
   const fileCount = getSubtreeFileCount(folderData, isBR);
-  const isReadOnlyCourse =
-    user?.readOnly?.some(
-      (c) => c.code.toLowerCase() === courseCode?.toLowerCase(),
-    ) &&
-    !user?.courses?.some(
-      (c) => c.code.toLowerCase() === courseCode?.toLowerCase(),
-    ) &&
-    !user?.previousCourses?.some((sem) =>
-      sem.courses.some(
-        (c) => c.code.toLowerCase() === courseCode?.toLowerCase(),
-      ),
-    );
+  const isReadOnlyCourse = isReadOnly(user, courseCode);
 
   const [isEditing, setIsEditing] = useState(false);
 

@@ -1,3 +1,5 @@
+import { canViewFile } from "../../../../utils/folder-utils";
+import { isReadOnly } from "../../../../utils/user-courses";
 import { FileStatus } from "../../../../components/ui/file-status";
 import "./styles.scss";
 import { useState } from "react";
@@ -57,18 +59,7 @@ const FileDisplay = ({ file, isMobileView = false }) => {
   const currFolderId = useSelector(
     (state) => state.fileBrowser?.currentFolder?._id,
   );
-  const isReadOnlyCourse =
-    user?.readOnly?.some(
-      (c) => c.code.toLowerCase() === currCourseCode?.toLowerCase(),
-    ) &&
-    !user?.courses?.some(
-      (c) => c.code.toLowerCase() === currCourseCode?.toLowerCase(),
-    ) &&
-    !user?.previousCourses?.some((sem) =>
-      sem.courses.some(
-        (c) => c.code.toLowerCase() === currCourseCode?.toLowerCase(),
-      ),
-    );
+  const isReadOnlyCourse = isReadOnly(user, currCourseCode);
 
   const currentFolder = useSelector(
     (state) => state.fileBrowser?.currentFolder,
@@ -76,7 +67,7 @@ const FileDisplay = ({ file, isMobileView = false }) => {
   const [isEditing, setIsEditing] = useState(false);
   const dispatch = useDispatch();
 
-  if (!file.isVerified && !user?.isBR) {
+  if (!canViewFile(file, user?.isBR)) {
     return null;
   }
   const preview_url = file.webUrl;
@@ -144,7 +135,7 @@ const FileDisplay = ({ file, isMobileView = false }) => {
         type="button"
         className="file-details"
         aria-expanded={expanded}
-        title={file.name}
+        title={stem + extension}
         onClick={() => setExpanded(!expanded)}
       >
         <span className="title">{stem}</span>

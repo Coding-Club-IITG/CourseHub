@@ -54,7 +54,7 @@ export default function CourseImport({ courses, onSync, onClose }) {
       ? "Confirm Course Sync"
       : "Upload Courses CSV";
   return (
-    <Modal isOpen label={title} busy={busy} onClose={onClose}>
+    <Modal label={title} busy={busy} onClose={onClose}>
       <ModalHeader>{title}</ModalHeader>
       <ModalBody>
         {error && <Alert variant="destructive">{error}</Alert>}

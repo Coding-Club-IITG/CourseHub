@@ -54,6 +54,7 @@
   }
   .right {
     flex: 1;
+    min-width: 88px;
     max-width: 200px;
     background-color: #000;
     color: #fff;
@@ -67,45 +68,39 @@
     .year-content {
       display: flex;
       flex-direction: column-reverse;
-      .year-title {
-        padding: 10px 20px;
-        font-weight: 700;
-        font-size: 1.2rem;
-      }
+
       .year {
-        cursor: pointer;
-        padding: 10px 20px;
-        font-size: 1.14rem;
         position: relative;
         display: flex;
         align-items: center;
-        justify-content: space-between;
-        box-shadow: 0 0 0 transparent;
-        transition:
-          background-color 0.2s cubic-bezier(0.16, 1, 0.3, 1),
-          color 0.2s cubic-bezier(0.16, 1, 0.3, 1),
-          box-shadow 0.2s cubic-bezier(0.16, 1, 0.3, 1);
-
+        transition: background-color var(--ch-fast) var(--ch-ease);
         &:hover:not(.selected) {
           background-color: rgba(254, 207, 111, 0.12);
-          color: #fecf6f;
-
-          .year-title-wrapper {
-            transform: translateX(4px);
-          }
+          color: var(--ch-gold);
         }
-
-        &:active {
-          transform: scale(0.98);
-        }
-
         .year-title-wrapper {
           display: flex;
           align-items: center;
-          gap: 8px;
-          transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+          flex: 1;
+          min-width: 0;
+          flex-wrap: wrap;
+          gap: var(--ch-space-1);
+          cursor: pointer;
+          font: inherit;
+          font-size: 1.14rem;
+          color: inherit;
+          background: none;
+          border: 0;
+          min-height: var(--ch-touch);
+          padding: 8px clamp(8px, 1.35vw, 20px);
+          overflow-wrap: anywhere;
+          &:focus-visible {
+            outline-offset: -4px;
+          }
         }
-
+        &:has(.delete) .year-title-wrapper {
+          padding-right: 30px;
+        }
         .empty-indicator {
           font-size: 0.58rem;
           font-weight: 700;
@@ -113,7 +108,7 @@
           text-transform: uppercase;
           padding: 1px 5px;
           border-radius: 3px;
-          color: rgba(255, 255, 255, 0.4);
+          color: var(--ch-muted-on-dark);
           border: 1px solid rgba(255, 255, 255, 0.2);
           background: rgba(255, 255, 255, 0.05);
           line-height: 1.2;
@@ -122,13 +117,14 @@
         }
 
         &.selected {
+          --ch-focus: var(--ch-info);
           color: #000;
           background-color: #fff;
           font-weight: 700;
           box-shadow: -4px 0 0 #fecf6f;
 
           .empty-indicator {
-            color: rgba(0, 0, 0, 0.4);
+            color: var(--ch-muted);
             border: 1px solid rgba(0, 0, 0, 0.2);
             background: rgba(0, 0, 0, 0.05);
           }
@@ -212,13 +208,12 @@
   overflow-y: auto;
 
   .files {
-    position: relative; // Enable absolute positioning for child elements
-    padding: 16px; // Good padding around container
+    position: relative;
+    padding: var(--ch-space-4);
     display: flex;
-    flex-wrap: wrap; // Allow wrapping for 2 columns
-    gap: 8px; // Reduced gap for larger folders (matches calc(50% - 4px) calculation)
-    justify-content: flex-start; // Align to start for consistent spacing
-    align-content: flex-start; // Align rows to top
+    flex-wrap: wrap;
+    gap: var(--ch-space-2);
+    align-content: start;
   }
 
   .empty-message,

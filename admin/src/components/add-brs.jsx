@@ -86,12 +86,7 @@ const AddBRs = ({ onSuccess, onClose }) => {
 
   const busy = singleLoading || bulkLoading;
   return (
-    <Modal
-      busy={busy}
-      label="Add Branch Representatives"
-      isOpen={true}
-      onClose={onClose}
-    >
+    <Modal busy={busy} label="Add Branch Representatives" onClose={onClose}>
       <ModalCloseButton disabled={busy} onClose={onClose} />
       <ModalHeader className="text-xl font-bold text-gray-900 mb-0 pr-5">
         Add Branch Representatives

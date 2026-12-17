@@ -1,3 +1,4 @@
+import { browsePath } from "../../router-utils/destination";
 import "./styles.scss";
 import Container from "../../components/container";
 import { normalizeCode } from "../../utils/user-courses";
@@ -21,7 +22,7 @@ import {
 import { getColors } from "../../utils/colors";
 import { AddNewCourseLocal } from "../../actions/user-actions";
 
-import { useParams, useLocation } from "react-router-dom";
+import { useParams, useLocation, useNavigate } from "react-router-dom";
 
 import { fetchFolder } from "../../api/folder";
 import {
@@ -30,7 +31,7 @@ import {
   findYearIndexForFolder,
 } from "../../utils/folder-utils";
 import { toast } from "../../feedback";
-import { useNavigate } from "react-router-dom";
+
 import FileController from "./components/collapsible/components/file-controller";
 import YearInfo from "./components/year-info";
 
@@ -40,19 +41,8 @@ import { fetchCourseTree } from "../../utils/refresh-course";
 import LoadError from "../../components/ui/load-error";
 import SmallLoader from "../../components/small-loader";
 
-function useIsMobile() {
-  const [isMobile, setIsMobile] = useState(window.innerWidth <= 768);
-  useEffect(() => {
-    const handleResize = () => setIsMobile(window.innerWidth <= 768);
-    window.addEventListener("resize", handleResize);
-    return () => window.removeEventListener("resize", handleResize);
-  }, []);
-  return isMobile;
-}
-
-const BrowseScreen = () => {
+const BrowseScreen = ({ isMobile }) => {
   const navigate = useNavigate();
-  const isMobile = useIsMobile();
   const user = useSelector((state) => state.user);
   const storedFolder = useSelector((state) => state.fileBrowser.currentFolder);
   const refreshKey = useSelector((state) => state.fileBrowser.refreshKey);
@@ -313,34 +303,23 @@ const BrowseScreen = () => {
     ) : (
       <div className="empty-message">{HeaderText}</div>
     );
-  const handleYearChange = (e) => {
-    const selectedYearIndex = parseInt(e.target.value);
-    if (selectedYearIndex !== currYear && !isNaN(selectedYearIndex)) {
-      const selectedYear = allYears[selectedYearIndex];
-      if (selectedYear) {
-        dispatch(
-          ChangeCurrentYearData(selectedYearIndex, selectedYear.children),
-        );
-        dispatch(ChangeFolder(selectedYear));
-        if (selectedYear._id) {
-          navigate(`/browse/${currCourseCode}/${selectedYear._id}`);
-        } else {
-          navigate(`/browse/${currCourseCode}`);
-        }
-      }
-    }
+  const selectYear = (index) => {
+    const year = allYears[index];
+    if (!year) return;
+    dispatch(ChangeCurrentYearData(index, year.children || []));
+    dispatch(ChangeFolder(year));
+    navigate(browsePath(currCourseCode, year._id));
   };
 
   const panel = (
     <>
-      {" "}
       {ready && (
         <FolderInfo
           onShare={openShare}
           isMobileView={isMobile}
           isBR={user.user.isBR}
-          path={folderData?.path ? folderData.path : ""}
-          name={folderData?.name ? folderData.name : HeaderText}
+          path={folderData?.path}
+          name={folderData?.name || currCourseCode}
           canDownload={folderData?.childType === "File"}
           contributionHandler={() => setShowUpload(true)}
           folderId={folderData?._id}
@@ -410,7 +389,7 @@ const BrowseScreen = () => {
                         : ""
                     }
                     onValueChange={(value) =>
-                      handleYearChange({ target: { value } })
+                      Number(value) !== currYear && selectYear(Number(value))
                     }
                     disabled={!currCourse || !allYears.length}
                     options={allYears.map((year, idx) => {
@@ -492,6 +471,7 @@ const BrowseScreen = () => {
                 <YearInfo
                   key={currCourseCode}
                   onDeleted={onYearDeleted}
+                  onSelect={selectYear}
                   isBR={user.user.isBR}
                   courseCode={currCourseCode}
                   course={currCourse}
