@@ -19,7 +19,11 @@ const LandingPage = () => {
   return (
     <section className="landing">
       <div className="top">
-        <div className="right"></div>
+        <div
+          className="right"
+          role="img"
+          aria-label="CourseHub by Coding Club IIT Guwahati"
+        />
       </div>
       <div className="bottom">
         <div className="content">
