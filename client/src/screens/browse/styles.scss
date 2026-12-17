@@ -188,13 +188,14 @@
 // Keep hover feedback out of the layout and respect reduced motion.
 @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
   .controller {
-    .browse-folder,
+    :is(.browse-folder, .file-display),
     .main-actions .btn,
     .add-year button,
-    :is(.file-tools button, .item-button) > * {
+    .file-preview .view > span,
+    .item-button > * {
       transition: scale var(--ch-transition) var(--ch-ease);
     }
-    .browse-folder:hover:not(:has(.item-editor)) {
+    :is(.browse-folder, .file-display):hover:not(:has(.item-editor)) {
       scale: 1.025;
     }
     .main-actions .btn:enabled:hover,
@@ -202,8 +203,8 @@
       scale: 1.04;
     }
     .year .delete:hover,
-    .file-tools .view > span:hover,
-    :is(.file-tools button:not(.view), .item-button):enabled:hover > * {
+    .file-preview .view > span:hover,
+    .item-button:enabled:hover > * {
       scale: 1.1;
     }
   }
@@ -255,12 +256,6 @@
 .controller .files:has(> .browse-folder, > .file-display) {
   display: grid;
   --column-size: 12rem;
-  @media (hover: hover) and (pointer: fine) {
-    &:has(> .file-display) {
-      row-gap: var(--ch-touch);
-      padding-bottom: 60px;
-    }
-  }
   &:has(> .browse-folder) {
     --column-size: 9.75rem;
   }

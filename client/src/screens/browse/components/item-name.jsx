@@ -5,7 +5,7 @@ import { toast } from "../../../feedback";
 import removeIcon from "../../../assets/icons/remove.svg";
 import "./item-name.scss";
 
-function ItemButton({ label, path, icon, className, ...props }) {
+export function ItemButton({ label, path, children, className, ...props }) {
   return (
     <button
       type="button"
@@ -14,9 +14,7 @@ function ItemButton({ label, path, icon, className, ...props }) {
       title={label}
       {...props}
     >
-      {icon ? (
-        <img src={icon} alt="" width="20" height="20" />
-      ) : (
+      {children ?? (
         <svg
           width="17"
           height="17"
@@ -39,9 +37,10 @@ export function DeleteItem({ name, onClick }) {
     <ItemButton
       className="delete-item"
       label={`Delete ${name}`}
-      icon={removeIcon}
       onClick={onClick}
-    />
+    >
+      <img src={removeIcon} alt="" width="20" height="20" />
+    </ItemButton>
   );
 }
 
@@ -60,6 +59,7 @@ export function ItemName({
   const [error, setError] = useState("");
   const pencil = useRef(null);
   const field = useRef(null);
+  const Label = onOpen ? "button" : "span";
   const finish = (restore = true) => {
     setDraft(null);
     setError("");
@@ -71,15 +71,15 @@ export function ItemName({
   if (!onRename || draft === null)
     return (
       <div className="item-name">
-        <button
-          type="button"
+        <Label
+          type={onOpen ? "button" : undefined}
           className="item-label"
           title={title}
           aria-describedby={description}
           onClick={onOpen}
         >
           <span>{name}</span>
-        </button>
+        </Label>
         {onRename && (
           <ItemButton
             ref={pencil}

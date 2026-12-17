@@ -6,13 +6,25 @@
   border-radius: var(--ch-radius-control);
   border: 1px solid var(--ch-rule);
   background: var(--ch-paper);
-  .img-preview {
+  .file-preview {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: var(--ch-touch) 1fr;
     height: 8.375rem;
+    border-radius: var(--ch-radius-control) var(--ch-radius-control) 0 0;
+    overflow: hidden;
+    button:focus-visible {
+      outline-offset: -3px;
+    }
+  }
+  .img-preview {
+    position: absolute;
+    inset: var(--ch-touch) 0 0;
     background: var(--ch-canvas);
     display: grid;
     place-items: center;
     overflow: hidden;
-    border-radius: var(--ch-radius-control) var(--ch-radius-control) 0 0;
     color: var(--ch-muted);
     font: var(--ch-section);
     overflow-wrap: anywhere;
@@ -24,10 +36,69 @@
       object-position: top;
     }
   }
-  .state-tag {
-    position: absolute;
-    right: 8px;
-    top: 8px;
+  .file-tools {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--ch-space-1);
+    padding: 0 var(--ch-space-1);
+    background: var(--ch-paper);
+    .item-button {
+      height: 100%;
+      width: var(--ch-touch);
+    }
+    .delete-item img,
+    .verify span {
+      width: 22px;
+      height: 22px;
+    }
+    .verify {
+      color: var(--ch-success);
+      span {
+        background: currentColor;
+        mask: url(./assets/verify.svg) center / contain no-repeat;
+      }
+    }
+    &:has(.state-tag) {
+      gap: 0;
+      padding-right: var(--ch-space-2);
+      .state-tag {
+        flex: none;
+      }
+      .item-button {
+        flex-shrink: 1;
+        min-width: 32px;
+      }
+      .download {
+        margin-right: auto;
+      }
+      @media (max-width: 768px) {
+        padding: 0 var(--ch-space-1) 0 var(--ch-space-2);
+        .state-tag {
+          order: -1;
+        }
+        .download {
+          margin: 0 0 0 auto;
+        }
+      }
+    }
+  }
+  .view {
+    position: relative;
+    display: grid;
+    place-items: center;
+    padding: 0;
+    border: 0;
+    cursor: pointer;
+    background: transparent;
+    color: var(--ch-paper);
+    font: var(--ch-label);
+    span {
+      padding: 6px 14px;
+      border-radius: 20px;
+      background: rgb(0 0 0 / 72%);
+    }
   }
   .item-name {
     padding: 12px 6px 0 12px;
@@ -53,85 +124,50 @@
     overflow: hidden;
     text-overflow: ellipsis;
   }
-  .file-tools {
-    display: flex;
-    align-items: center;
-    position: relative;
-    gap: 2px;
-    padding: 0 6px;
-    border-top: 1px solid var(--ch-rule);
-    > :where(button:not(.item-button)) {
-      padding: 0;
-      background: none;
-      cursor: pointer;
-      color: var(--ch-ink);
-      border: none;
-      display: grid;
-      place-items: center;
-      min-width: var(--ch-touch);
-      min-height: var(--ch-touch);
-      font: var(--ch-label);
-    }
-    .download {
-      margin-left: auto;
-    }
-    // The title opens the card. Extend View across any gaps in the footer.
-    .view::before {
-      content: "";
-      position: absolute;
-      inset: 0;
-    }
-    .view span,
-    > button:not(.view) {
-      position: relative;
-    }
-    .view,
-    .verify {
-      min-width: 48px;
-    }
-    .verify {
-      color: var(--ch-success);
-    }
-  }
-
-  .state-tag.approved {
-    opacity: 0;
-    pointer-events: none;
-  }
-  &:focus-within .state-tag.approved {
-    opacity: 1;
-  }
-  @media (hover: hover) and (pointer: fine) {
-    &:hover .state-tag.approved {
-      opacity: 1;
+  @media (min-width: 769px) and (hover: hover) and (pointer: fine) {
+    .img-preview {
+      top: 0;
     }
     .file-tools {
-      position: absolute;
-      inset: 100% -1px auto;
-      height: 38px;
-      border: 1px solid var(--ch-rule);
-      border-radius: 0 0 8px 8px;
-      background: var(--ch-paper);
-      opacity: 0;
-      pointer-events: none;
-      transform: translateY(-5px);
-      > :where(button:not(.item-button)) {
-        min-height: var(--ch-compact);
+      .item-button {
+        width: 40px;
       }
-      @media (prefers-reduced-motion: no-preference) {
-        transition:
-          opacity var(--ch-fast),
-          transform var(--ch-fast) var(--ch-ease);
+      &:has(.state-tag) .item-button {
+        width: var(--ch-compact);
       }
     }
-    &:is(:hover, :focus-within, :has(.item-editor)) {
-      border-radius: 8px 8px 0 0;
-      box-shadow: 0 5px 14px #0000000d;
+    .view {
+      background: rgb(0 0 0 / 60%);
+      --ch-focus: var(--ch-paper);
+      span {
+        padding: 0;
+        background: none;
+      }
+    }
+    &:not(:hover, :focus-within) {
       .file-tools {
-        opacity: 1;
-        pointer-events: auto;
-        transform: none;
-        box-shadow: 0 6px 8px #0000000a;
+        background: transparent;
+        button {
+          opacity: 0;
+          pointer-events: none;
+        }
+      }
+      .view {
+        opacity: 0;
+      }
+    }
+    &:is(:hover, :focus-within) {
+      z-index: 1;
+      border-color: var(--ch-border);
+      box-shadow: var(--ch-shadow-menu);
+    }
+    @media (prefers-reduced-motion: no-preference) {
+      .file-tools,
+      .file-tools button,
+      .view {
+        transition:
+          opacity var(--ch-fast),
+          background-color var(--ch-fast);
       }
     }
   }

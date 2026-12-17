@@ -11,4 +11,13 @@
     color: var(--ch-warning);
     background: var(--ch-warning-bg);
   }
+  &.pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    border: 0;
+    border-radius: 20px;
+    padding: 4px 7px;
+    white-space: nowrap;
+  }
 }

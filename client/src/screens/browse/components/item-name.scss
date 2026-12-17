@@ -16,23 +16,25 @@
     font: inherit;
     overflow-wrap: inherit;
     min-width: 0;
-    cursor: pointer;
-    // Keep the card clickable while limiting rename hover to the visible title.
-    &::before {
-      content: "";
-      position: absolute;
-      inset: 0;
-    }
-    span {
+    > span {
       position: relative;
       display: -webkit-box;
       -webkit-line-clamp: var(--name-lines, 2);
       -webkit-box-orient: vertical;
       overflow: hidden;
     }
-    &:has(+ .rename-item) span {
+    &:has(+ .rename-item) > span {
       padding-right: var(--name-gap);
       margin-right: calc(-1 * var(--name-gap));
+    }
+  }
+  button.item-label {
+    cursor: pointer;
+    // Only folders open from the entire card.
+    &::before {
+      content: "";
+      position: absolute;
+      inset: 0;
     }
   }
   .item-button {

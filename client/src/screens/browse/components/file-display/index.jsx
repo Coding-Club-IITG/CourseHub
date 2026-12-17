@@ -2,7 +2,7 @@ import { canViewFile } from "../../../../utils/folder-utils";
 import { isReadOnly } from "../../../../utils/user-courses";
 import { FileStatus } from "../../../../components/ui/file-status";
 import "./styles.scss";
-import { useState, useId } from "react";
+import { useState, useId, useRef } from "react";
 import { fileDetails, formatFileSize } from "../../../../utils/format-file";
 import { toast } from "../../../../feedback";
 import { useDispatch, useSelector } from "react-redux";
@@ -18,7 +18,7 @@ import {
   UpdateFileVerificationStatus,
 } from "../../../../actions/file-browser-actions.js";
 import { FileReviewDialog } from "../../../../components/ui/file-review-dialog";
-import { ItemName, DeleteItem } from "../item-name";
+import { ItemName, ItemButton, DeleteItem } from "../item-name";
 
 function Thumbnail({ url, fileId, type }) {
   const [replacement, setReplacement] = useState();
@@ -60,7 +60,9 @@ const FileDisplay = ({ file, isMobileView = false }) => {
   const isReadOnlyCourse = isReadOnly(user, currCourseCode);
 
   const canManage = !isMobileView && user?.isBR && !isReadOnlyCourse;
+  const pending = user?.isBR && !file.isVerified;
   const detailsId = useId();
+  const download = useRef(null);
   const dispatch = useDispatch();
 
   if (!canViewFile(file, user?.isBR)) {
@@ -110,20 +112,53 @@ const FileDisplay = ({ file, isMobileView = false }) => {
 
   return (
     <div className="file-display">
-      <Thumbnail
-        key={thumbnailUrl}
-        url={thumbnailUrl}
-        fileId={file.fileId}
-        type={type}
-      />
-      {user?.isBR && <FileStatus verified={file.isVerified} />}
+      <div className="file-preview">
+        <Thumbnail
+          key={thumbnailUrl}
+          url={thumbnailUrl}
+          fileId={file.fileId}
+          type={type}
+        />
+        <div className="file-tools">
+          {canManage && (
+            <DeleteItem name={stem} onClick={() => setReview("delete")} />
+          )}
+          <ItemButton
+            ref={download}
+            className="download"
+            label={`Download ${stem}`}
+            title="Download"
+            onClick={handleDownload}
+          >
+            <img src={downloadIcon} alt="" width="18" height="18" />
+          </ItemButton>
+          {canManage && pending && (
+            <ItemButton
+              className="verify"
+              label={`Verify ${stem}`}
+              title="Verify"
+              onClick={() => setReview("verify")}
+            >
+              <span aria-hidden="true" />
+            </ItemButton>
+          )}
+          {pending && <FileStatus pill />}
+        </div>
+        <button
+          type="button"
+          className="view"
+          onClick={handlePreview}
+          aria-label={`View ${stem}`}
+          aria-describedby={detailsId}
+        >
+          <span>View</span>
+        </button>
+      </div>
       <ItemName
         kind="file"
         id={file._id}
         name={stem}
         title={stem + extension}
-        description={detailsId}
-        onOpen={handlePreview}
         onRename={canManage ? handleRename : undefined}
       />
       <div className="file-details" id={detailsId}>
@@ -131,38 +166,6 @@ const FileDisplay = ({ file, isMobileView = false }) => {
           {type || "File"} · {formatFileSize(file.size)}
         </span>
         <span className="contributor">{contributor}</span>
-      </div>
-      <div className="file-tools">
-        <button
-          type="button"
-          className="view"
-          onClick={handlePreview}
-          aria-label={`View ${stem}`}
-        >
-          <span>View</span>
-        </button>
-        {canManage && !file.isVerified && (
-          <button
-            className="verify"
-            type="button"
-            onClick={() => setReview("verify")}
-            aria-label={`Verify ${stem}`}
-          >
-            <span>Verify</span>
-          </button>
-        )}
-        <button
-          type="button"
-          className="download"
-          onClick={handleDownload}
-          aria-label={`Download ${stem}`}
-          title="Download"
-        >
-          <img src={downloadIcon} alt="" width="18" height="18" />
-        </button>
-        {canManage && (
-          <DeleteItem name={stem} onClick={() => setReview("delete")} />
-        )}
       </div>
       {review && canManage && (
         <FileReviewDialog
@@ -177,6 +180,11 @@ const FileDisplay = ({ file, isMobileView = false }) => {
                 : UpdateFileVerificationStatus(file._id, true),
             );
             setReview(null);
+            // The Verify button no longer exists when the dialog closes.
+            if (review === "verify")
+              requestAnimationFrame(() =>
+                download.current?.focus({ preventScroll: true }),
+              );
           }}
           onCancel={() => setReview(null)}
         />
