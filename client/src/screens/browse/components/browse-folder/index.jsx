@@ -8,7 +8,7 @@ import {
 } from "../../../../actions/file-browser-actions";
 import { deleteFolder, renameFolder } from "../../../../api/folder";
 import { toast } from "../../../../feedback";
-import { ConfirmDialog } from "./delete-folder-dialog";
+import { RemoveDialog } from "../remove-dialog";
 import { FolderRename } from "./folder-rename.jsx";
 import { getSubtreeFileCount } from "../../../../utils/folder-utils";
 
@@ -47,7 +47,6 @@ const BrowseFolder = ({
     );
 
   const [isEditing, setIsEditing] = useState(false);
-  const [isDeleting, setIsDeleting] = useState(false);
 
   const setFolderName = async (newName) => {
     try {
@@ -84,33 +83,21 @@ const BrowseFolder = ({
   };
 
   const handleDelete = async () => {
-    if (isDeleting) return;
-    try {
-      setIsDeleting(true);
-      await deleteFolder({
-        folder: folderData,
-        parentFolderId: parentFolder._id,
-        courseCode,
-      });
-      toast.success("Folder deleted successfully!");
-      dispatch(
-        ChangeFolder({
-          ...currentFolder,
-          children: (currentFolder?.children || []).filter(
-            (child) => child._id !== folderData._id,
-          ),
-        }),
-      );
-      setShowConfirm(false);
-    } catch {
-      toast.error("Failed to delete folder.");
-    } finally {
-      setIsDeleting(false);
-    }
-  };
-
-  const cancelDelete = () => {
-    if (isDeleting) return;
+    const response = await deleteFolder({
+      folder: folderData,
+      parentFolderId: parentFolder._id,
+      courseCode,
+    });
+    if (!response?.success) throw new Error("Folder removal failed");
+    toast.success(`Removed ${name} from ${courseCode}.`);
+    dispatch(
+      ChangeFolder({
+        ...currentFolder,
+        children: (currentFolder?.children || []).filter(
+          (child) => child._id !== folderData._id,
+        ),
+      }),
+    );
     setShowConfirm(false);
   };
 
@@ -158,14 +145,16 @@ const BrowseFolder = ({
               />
             )}
             {!isMobileView && isBR && !isReadOnlyCourse && (
-              <span
+              <button
+                type="button"
+                aria-label={`Delete folder ${name}`}
                 className="delete"
                 onClick={(e) => {
                   e.stopPropagation();
                   setShowConfirm(true);
                 }}
                 title="Delete folder"
-              ></span>
+              />
             )}
           </div>
           <div className="bottom">
@@ -175,13 +164,13 @@ const BrowseFolder = ({
           </div>
         </div>
       </div>
-      {!isMobileView && isBR && !isReadOnlyCourse && (
-        <ConfirmDialog
-          isOpen={showConfirm}
-          type="delete"
+      {showConfirm && !isMobileView && isBR && !isReadOnlyCourse && (
+        <RemoveDialog
+          kind="folder"
+          item={folderData}
+          courseCode={courseCode}
           onConfirm={handleDelete}
-          onCancel={cancelDelete}
-          isLoading={isDeleting}
+          onCancel={() => setShowConfirm(false)}
         />
       )}
     </>

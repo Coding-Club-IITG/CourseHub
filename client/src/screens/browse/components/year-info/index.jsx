@@ -1,8 +1,7 @@
 import { toast } from "../../../../feedback";
 import { useState } from "react";
 import { useSelector } from "react-redux";
-import { addYear, deleteYear } from "../../../../api/year";
-import { getCourse } from "../../../../api/course";
+import { deleteYear } from "../../../../api/year";
 import { useDispatch } from "react-redux";
 import {
   ChangeCurrentYearData,
@@ -13,8 +12,8 @@ import {
   RefreshCurrentFolder,
 } from "../../../../actions/file-browser-actions";
 
-import { ConfirmDialog } from "./add-year-dialog";
-import { ConfirmDelDialog } from "./delete-year-dialog";
+import { AddYearDialog } from "./add-year-dialog";
+import { RemoveDialog } from "../remove-dialog";
 import { getSubtreeFileCount } from "../../../../utils/folder-utils";
 import { useNavigate } from "react-router-dom";
 
@@ -29,9 +28,6 @@ const YearInfo = ({
   const navigate = useNavigate();
   const [showConfirm, setShowConfirm] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState(null);
-  const [newYearName, setNewYearName] = useState("");
-  const [isAddingYear, setIsAddingYear] = useState(false);
-  const [isDeletingYear, setIsDeletingYear] = useState(false);
   const user = useSelector((state) => state.user.user);
   const isReadOnlyCourse =
     user?.readOnly?.some(
@@ -46,105 +42,46 @@ const YearInfo = ({
       ),
     );
 
-  const handleAddYear = () => {
-    setNewYearName("");
-    setShowConfirm(true);
-  };
-
-  const handleConfirmAddYear = async () => {
-    if (isAddingYear) return;
-    setIsAddingYear(true);
-    const yearName = newYearName.trim();
-
-    if (!yearName) {
-      setIsAddingYear(false);
-      return;
-    }
-    if (course.some((y) => y.name.toLowerCase() === yearName.toLowerCase())) {
-      toast.error(`Year "${yearName}" already exists.`);
-      setIsAddingYear(false);
-      return;
-    }
-    if (!courseCode) {
-      toast.error("No course selected.");
-      setIsAddingYear(false);
-      return;
-    }
-
-    try {
-      const res = await getCourse(courseCode);
-      if (!res.data?.found) {
-        toast.error("Course not found. Cannot add year.");
-        setIsAddingYear(false);
-        return;
-      }
-      const selectedYearId = course?.[currYear]?._id;
-
-      await addYear({
-        name: yearName.trim(),
-        course: courseCode,
-      });
-
-      const refreshed = await getCourse(courseCode);
-      if (!refreshed.data?.found) {
-        toast.error("Course not found after creating year.");
-        setIsAddingYear(false);
-        return;
-      }
-
-      const latestCourse = refreshed.data;
-      const latestYears = Array.isArray(latestCourse.children)
-        ? latestCourse.children
-        : [];
-
-      let nextYearIndex = 0;
-      if (selectedYearId) {
-        const existingYearIndex = latestYears.findIndex(
-          (y) => y._id === selectedYearId,
-        );
-        if (existingYearIndex >= 0) {
-          nextYearIndex = existingYearIndex;
-        }
-      }
-
-      const nextYearFolder = latestYears[nextYearIndex] || null;
-      const nextYearChildren = Array.isArray(nextYearFolder?.children)
-        ? nextYearFolder.children
-        : [];
-
-      dispatch(UpdateCourses(latestCourse));
-      dispatch(ChangeCurrentCourse(latestYears, latestCourse.code));
-      dispatch(ChangeCurrentYearData(nextYearIndex, nextYearChildren));
-      dispatch(ChangeFolder(nextYearFolder));
-      dispatch(ClearFolderHistory());
-      dispatch(RefreshCurrentFolder());
-
-      if (courseCode && nextYearFolder?._id) {
-        navigate(`/browse/${courseCode}/${nextYearFolder._id}`);
-      }
-
-      toast.success(`Year "${yearName}" added`);
-    } catch {
-      toast.error("Failed to add year.");
-    }
+  const handleAdded = (latestCourse) => {
     setShowConfirm(false);
-    setIsAddingYear(false);
+    const selectedYearId = course?.[currYear]?._id;
+    const latestYears = Array.isArray(latestCourse.children)
+      ? latestCourse.children
+      : [];
+
+    let nextYearIndex = 0;
+    if (selectedYearId) {
+      const existingYearIndex = latestYears.findIndex(
+        (y) => y._id === selectedYearId,
+      );
+      if (existingYearIndex >= 0) {
+        nextYearIndex = existingYearIndex;
+      }
+    }
+
+    const nextYearFolder = latestYears[nextYearIndex] || null;
+    const nextYearChildren = Array.isArray(nextYearFolder?.children)
+      ? nextYearFolder.children
+      : [];
+
+    dispatch(UpdateCourses(latestCourse));
+    dispatch(ChangeCurrentCourse(latestYears, latestCourse.code));
+    dispatch(ChangeCurrentYearData(nextYearIndex, nextYearChildren));
+    dispatch(ChangeFolder(nextYearFolder));
+    dispatch(ClearFolderHistory());
+    dispatch(RefreshCurrentFolder());
+
+    if (courseCode && nextYearFolder?._id) {
+      navigate(`/browse/${courseCode}/${nextYearFolder._id}`);
+    }
   };
 
   const handleConfirmDeleteYear = async () => {
-    if (!deleteTarget || isDeletingYear) return;
-    setIsDeletingYear(true);
-    try {
-      const response = await deleteYear({ folder: deleteTarget, courseCode });
-      if (!response?.success) throw new Error("Year removal failed");
-      onDeleted(deleteTarget);
-      toast.success(`Removed ${deleteTarget.name} from ${courseCode}.`);
-      setDeleteTarget(null);
-    } catch {
-      toast.error("Couldn’t remove the year. Try again.");
-    } finally {
-      setIsDeletingYear(false);
-    }
+    const response = await deleteYear({ folder: deleteTarget, courseCode });
+    if (!response?.success) throw new Error("Year removal failed");
+    onDeleted(deleteTarget);
+    toast.success(`Removed ${deleteTarget.name} from ${courseCode}.`);
+    setDeleteTarget(null);
   };
   return (
     <>
@@ -202,43 +139,30 @@ const YearInfo = ({
         </div>
         {isBR && !isReadOnlyCourse ? (
           <>
-            <ConfirmDelDialog
-              year={deleteTarget}
-              courseCode={courseCode}
-              onConfirm={handleConfirmDeleteYear}
-              onCancel={() => {
-                if (!isDeletingYear) setDeleteTarget(null);
-              }}
-              isLoading={isDeletingYear}
-            />
-            <div className="year-content year add-year">
-              {course && (
-                <div>
-                  <div className="">
-                    <span
-                      className=""
-                      onClick={handleAddYear}
-                      disabled={isAddingYear}
-                    >
-                      <span className="text">
-                        {isAddingYear ? "Creating..." : "New Year"}
-                      </span>
-                    </span>
-                  </div>
-                  <ConfirmDialog
-                    show={showConfirm}
-                    input={true}
-                    yearName={newYearName}
-                    onYearNameChange={setNewYearName}
-                    onConfirm={handleConfirmAddYear}
-                    onCancel={() => setShowConfirm(false)}
-                    confirmText="Create"
-                    cancelText="Cancel"
+            {deleteTarget && (
+              <RemoveDialog
+                kind="year"
+                item={deleteTarget}
+                courseCode={courseCode}
+                onConfirm={handleConfirmDeleteYear}
+                onCancel={() => setDeleteTarget(null)}
+              />
+            )}
+            {course && (
+              <div className="year-content year add-year">
+                <button type="button" onClick={() => setShowConfirm(true)}>
+                  <span className="text">New Year</span>
+                </button>
+                {showConfirm && (
+                  <AddYearDialog
+                    courseCode={courseCode}
                     course={course}
+                    onAdded={handleAdded}
+                    onCancel={() => setShowConfirm(false)}
                   />
-                </div>
-              )}
-            </div>
+                )}
+              </div>
+            )}
           </>
         ) : null}
       </div>

@@ -197,8 +197,11 @@
         margin-top: 10px;
         padding: 10px 20px;
 
-        span {
-          color: #888;
+        button {
+          padding: 0;
+          border: 0;
+          background: transparent;
+          color: var(--ch-muted-on-dark);
           font-size: 0.9rem;
           cursor: pointer;
           display: inline-block;
@@ -570,7 +573,7 @@
         &.add-year {
           padding: 6px 12px;
 
-          span {
+          button {
             font-size: 0.75rem;
           }
         }
@@ -592,54 +595,5 @@
   100% {
     opacity: 1;
     transform: translateX(0);
-  }
-}
-
-.confirm-dialog-overlay {
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background-color: rgba(0, 0, 0, 0.6);
-  -webkit-backdrop-filter: blur(5px);
-  backdrop-filter: blur(5px);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: 1000;
-  animation: confirmOverlayFadeIn 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-
-  .wrapper {
-    box-shadow: 0 20px 40px rgba(0, 0, 0, 0.3);
-    border-radius: 8px;
-    animation: confirmWrapperSpringIn 0.3s cubic-bezier(0.16, 1, 0.3, 1)
-      forwards;
-  }
-
-  .confirm-modal-box {
-    animation: confirmWrapperSpringIn 0.3s cubic-bezier(0.16, 1, 0.3, 1)
-      forwards;
-    box-shadow: 0 20px 40px rgba(0, 0, 0, 0.3) !important;
-  }
-}
-
-@keyframes confirmOverlayFadeIn {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
-}
-
-@keyframes confirmWrapperSpringIn {
-  from {
-    opacity: 0;
-    transform: scale(0.93) translateY(16px);
-  }
-  to {
-    opacity: 1;
-    transform: scale(1) translateY(0);
   }
 }

@@ -45,6 +45,8 @@
     .top {
       position: relative;
       .delete {
+        padding: 0;
+        border: 0;
         background: url(../../../../assets/icons/remove.svg), none;
         position: absolute;
         top: 5px;
@@ -160,7 +162,8 @@
         opacity: 1;
       }
     }
-    .top:hover .delete {
+    .top:hover .delete,
+    .top .delete:focus-visible {
       opacity: 1;
     }
     .bottom {
