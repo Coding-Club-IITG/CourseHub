@@ -102,15 +102,16 @@
   .nav-content {
     padding: 20px 64px;
   }
-  .passive {
-    display: none;
-  }
   @media (max-width: 980px) {
-    .passive {
-      display: flex;
+    .nav-content {
+      flex-wrap: wrap;
+      row-gap: var(--ch-space-3);
     }
-    .nav-content .wrap {
-      display: none;
+    .course-search {
+      order: 1;
+      flex-basis: 100%;
+      max-width: none;
+      margin: 0;
     }
   }
   @media (max-width: 768px) {

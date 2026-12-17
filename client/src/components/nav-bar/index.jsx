@@ -92,11 +92,6 @@ export default function NavBar({ browse = false }) {
           </div>
         </div>
       </div>
-      {!browse && (
-        <div className="passive">
-          <SearchBar type="passive" />
-        </div>
-      )}
     </nav>
   );
 }

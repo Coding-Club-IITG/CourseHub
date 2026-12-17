@@ -1,12 +1,13 @@
 import "./styles.scss";
-import { useState } from "react";
+import { useState, useRef } from "react";
 import { useSelector } from "react-redux";
-import formatLongText from "../../../../utils/format-long-text";
+import { Link } from "react-router-dom";
 import { capitalise } from "../../../../utils/capitalise";
 
 const normalizeCode = (code) => code?.replaceAll(" ", "").toLowerCase();
 
-const SearchBar = ({ type = "" }) => {
+const SearchBar = () => {
+  const input = useRef(null);
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const user = useSelector((state) => state.user.user);
@@ -20,60 +21,68 @@ const SearchBar = ({ type = "" }) => {
       ...(user.readOnly || []),
     ].find((course) => normalizeCode(course?.code) === query);
 
+  const dismiss = () => {
+    input.current.focus();
+    setOpen(false);
+  };
   return (
-    <div className={`wrap ${type}`}>
+    <div
+      className="course-search"
+      onBlur={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false);
+      }}
+      onKeyDown={(event) => {
+        if (event.key === "Escape") dismiss();
+      }}
+    >
       <form
-        className="search"
+        role="search"
         onSubmit={(event) => {
           event.preventDefault();
-          setQuery(normalizeCode(event.currentTarget.elements.course.value));
-        }}
-        onChange={() => setQuery("")}
-        onFocus={() => setOpen(true)}
-        onBlur={() => {
-          if (!result) setOpen(false);
+          setQuery(normalizeCode(input.current.value));
+          setOpen(true);
         }}
       >
         <input
-          type="text"
+          ref={input}
           name="course"
           className="searchTerm"
-          placeholder="Search Courses"
+          placeholder="Search your courses by code"
+          aria-label="Search your courses by full code"
+          onFocus={() => setOpen(true)}
+          onChange={() => {
+            setOpen(true);
+            setQuery("");
+          }}
         />
-        <button className="search-img" aria-label="Search"></button>
+        <button type="submit" aria-label="Search" className="search-img" />
       </form>
       {open && (
         <div className="search-results">
-          {!query ? (
-            "Press Enter to search"
-          ) : (
-            <>
-              {result ? (
-                <>
-                  <a href={`/browse/${query}`} className="search-match">
-                    <span className="code">{query.toUpperCase()}</span>
-                    <span className="name">
-                      {capitalise(formatLongText(result.name || "", 40))}
-                    </span>
-                  </a>
-                  <hr />
-                </>
-              ) : (
-                <>
-                  Not found! <br />
-                  <br /> Please enter the full code like cs101 and you can only
-                  view your own courses
-                </>
-              )}
-              <button className="close-search" onClick={() => setOpen(false)}>
-                Close
-              </button>
-            </>
-          )}
+          <div role="status">
+            {result ? (
+              <Link
+                className="search-match"
+                to={`/browse/${encodeURIComponent(result.code.toUpperCase())}`}
+              >
+                <strong>{result.code.toUpperCase()}</strong>{" "}
+                {capitalise(result.name || "")}
+              </Link>
+            ) : (
+              <>
+                {query && <strong>No matching course. </strong>}
+                Enter a full code like CS201 to search your current, previous
+                and read-only courses. Use Add Course on the dashboard to search
+                the catalog.
+              </>
+            )}
+          </div>
+          <button type="button" className="close-search" onClick={dismiss}>
+            Close
+          </button>
         </div>
       )}
     </div>
   );
 };
-
 export default SearchBar;
