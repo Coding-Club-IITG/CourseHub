@@ -1,3 +1,4 @@
+import { toast } from "../feedback";
 import { useState, useEffect } from "react";
 import {
   FaEye,
@@ -27,6 +28,7 @@ import { ListError } from "@/components/ui/list-error";
 import { Badge } from "@/components/ui/badge";
 import {
   Modal,
+  ConfirmDialog,
   ModalHeader,
   ModalBody,
   ModalFooter,
@@ -61,9 +63,8 @@ function Courses() {
 
   // Delete states
   const [courseToDelete, setCourseToDelete] = useState(null);
-  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
-  const [deleting, setDeleting] = useState(false);
-
+  const [saving, setSaving] = useState(false);
+  const [editError, setEditError] = useState("");
   // CSV Upload states
   const [showUploadModal, setShowUploadModal] = useState(false);
   const [uploadErrors, setUploadErrors] = useState([]);
@@ -95,26 +96,8 @@ function Courses() {
     };
   }, [loading]);
 
-  const handleRename = async (oldCode, newName, newCode) => {
-    try {
-      const updated = await updateCourseName(oldCode, newName, newCode);
-      if (updated && updated.code) {
-        setCourses((courses) =>
-          courses.map((c) =>
-            c.code === oldCode
-              ? { ...c, code: updated.code, name: updated.name }
-              : c,
-          ),
-        );
-      }
-    } catch (error) {
-      if (error.status === 400) {
-        alert(error.message || "Invalid input");
-      }
-    }
-  };
-
   const startEdit = (code, currentName) => {
+    setEditError("");
     setEditingCode(code);
     setEditedCode(code);
     setEditedName(currentName || "");
@@ -126,59 +109,45 @@ function Courses() {
     setEditedName("");
   };
 
-  const saveEdit = () => {
-    if (!editingCode) return;
-    const newCode = editedCode.trim().toUpperCase();
-    const newName = editedName.trim();
-    if (!newCode || !newName) return;
-    handleRename(editingCode, newName, newCode);
-    setEditingCode(null);
-    setEditedCode("");
-    setEditedName("");
-  };
-
-  const handleDeleteClick = (course) => {
-    setCourseToDelete(course);
-    setShowDeleteConfirm(true);
-  };
-
-  const handleDeleteConfirm = async () => {
-    if (!courseToDelete) return;
-
-    setDeleting(true);
+  const saveEdit = async () => {
+    if (!editingCode || saving) return;
+    const code = editedCode.trim().toUpperCase(),
+      name = editedName.trim();
+    if (!code || !name) {
+      setEditError("Enter a course code and name.");
+      return;
+    }
+    setSaving(true);
+    setEditError("");
     try {
-      const result = await deleteCourse(courseToDelete.code);
-
-      // Remove the course from the local state
-      setCourses((prevCourses) =>
-        prevCourses.filter((c) => c.code !== courseToDelete.code),
+      const updated = await updateCourseName(editingCode, name, code);
+      if (!updated?.code) throw new Error();
+      setCourses((rows) =>
+        rows.map((c) =>
+          c.code === editingCode
+            ? { ...c, code: updated.code, name: updated.name }
+            : c,
+        ),
       );
-
-      // Show success message with affected users count
-      const successMessage = `Course "${courseToDelete.code}" deleted successfully.`;
-      const affectedUsersMessage =
-        result.affectedUsers > 0
-          ? ` ${result.affectedUsers} user(s) were updated.`
-          : " No users were affected.";
-
-      alert(successMessage + affectedUsersMessage);
-    } catch (error) {
-      // Show detailed error message
-      const errorMessage =
-        error.response?.data?.message ||
-        error.message ||
-        "Unknown error occurred";
-      alert(`Failed to delete course: ${errorMessage}`);
-      console.error("Delete course error:", error);
+      cancelEdit();
+      toast.success(updated.code + " updated.");
+    } catch {
+      setEditError("Couldn’t save. Check the code and name, then try again.");
     } finally {
-      setDeleting(false);
-      setShowDeleteConfirm(false);
-      setCourseToDelete(null);
+      setSaving(false);
     }
   };
-
-  const handleDeleteCancel = () => {
-    setShowDeleteConfirm(false);
+  const deleted = ({ affectedUsers }) => {
+    setCourses((rows) => rows.filter((c) => c.code !== courseToDelete.code));
+    toast.success(
+      courseToDelete.code +
+        " deleted." +
+        (Number.isInteger(affectedUsers)
+          ? " " +
+            affectedUsers +
+            (affectedUsers === 1 ? " user updated." : " users updated.")
+          : ""),
+    );
     setCourseToDelete(null);
   };
 
@@ -431,7 +400,7 @@ function Courses() {
               <Button
                 variant="primary"
                 className="duration-200 transform hover:scale-105"
-                disabled={loading}
+                disabled={loading || saving}
                 onClick={() => setShowUploadModal(true)}
               >
                 <FaPlus className="mr-2 h-4 w-4" />
@@ -617,6 +586,7 @@ function Courses() {
                             )}
                             {editingCode === course.code ? (
                               <Input
+                                disabled={saving}
                                 value={editedCode}
                                 onChange={(e) => setEditedCode(e.target.value)}
                                 placeholder="Enter course code"
@@ -634,17 +604,30 @@ function Courses() {
                         </TableCell>
                         <TableCell className="max-lg:w-full py-4 pl-6">
                           {editingCode === course.code ? (
-                            <Input
-                              value={editedName}
-                              onChange={(e) => setEditedName(e.target.value)}
-                              placeholder="Enter course name"
-                              aria-label="Course name"
-                              className="h-9 max-w-md"
-                              onKeyDown={(e) => {
-                                if (e.key === "Enter") saveEdit();
-                                if (e.key === "Escape") cancelEdit();
-                              }}
-                            />
+                            <>
+                              {" "}
+                              <Input
+                                disabled={saving}
+                                value={editedName}
+                                onChange={(e) => setEditedName(e.target.value)}
+                                placeholder="Enter course name"
+                                aria-invalid={!!editError}
+                                aria-label="Course name"
+                                className="h-9 max-w-md"
+                                onKeyDown={(e) => {
+                                  if (e.key === "Enter") saveEdit();
+                                  if (e.key === "Escape") cancelEdit();
+                                }}
+                              />
+                              {editError && (
+                                <p
+                                  className="mt-2 text-sm text-danger whitespace-normal"
+                                  role="alert"
+                                >
+                                  {editError}
+                                </p>
+                              )}
+                            </>
                           ) : (
                             <span className="text-gray-900 font-medium">
                               {course.name}
@@ -683,6 +666,7 @@ function Courses() {
                                   variant="ghost"
                                   size="sm"
                                   className="h-8 w-8 p-0 hover:bg-blue-100/80 transition-all duration-200 transform hover:scale-110"
+                                  disabled={saving}
                                   title="Edit course code and name"
                                   onClick={() =>
                                     startEdit(course.code, course.name)
@@ -694,8 +678,9 @@ function Courses() {
                                   variant="ghost"
                                   size="sm"
                                   className="h-8 w-8 p-0 hover:bg-red-100/80 transition-all duration-200 transform hover:scale-110"
+                                  disabled={saving}
                                   title="Delete course"
-                                  onClick={() => handleDeleteClick(course)}
+                                  onClick={() => setCourseToDelete(course)}
                                 >
                                   <FaTrash className="h-4 w-4 text-red-600" />
                                 </Button>
@@ -708,15 +693,23 @@ function Courses() {
                                   size="sm"
                                   className="h-8 w-8 p-0 hover:bg-green-100/80 transition-all duration-200 transform hover:scale-110"
                                   onClick={saveEdit}
+                                  disabled={saving}
                                   title="Save"
                                 >
-                                  <FaCheck className="h-4 w-4 text-green-700" />
+                                  {saving ? (
+                                    <span role="status" aria-label="Saving">
+                                      …
+                                    </span>
+                                  ) : (
+                                    <FaCheck className="h-4 w-4 text-green-700" />
+                                  )}
                                 </Button>
                                 <Button
                                   variant="ghost"
                                   size="sm"
                                   className="h-8 w-8 p-0 hover:bg-red-100/80 transition-all duration-200 transform hover:scale-110"
                                   onClick={cancelEdit}
+                                  disabled={saving}
                                   title="Cancel"
                                 >
                                   <FaTimes className="h-4 w-4 text-red-700" />
@@ -925,58 +918,24 @@ function Courses() {
         </ModalFooter>
       </Modal>
 
-      {/* Delete Confirmation Modal */}
-      <Modal
-        label="Delete course"
-        isOpen={showDeleteConfirm}
-        onClose={handleDeleteCancel}
-      >
-        <ModalHeader>
-          <div className="flex items-center space-x-2">
-            <FaExclamationTriangle className="h-6 w-6 text-red-600" />
-            <span>Delete Course</span>
-          </div>
-        </ModalHeader>
-        <ModalBody>
-          <Alert variant="destructive">
-            <AlertDescription>
-              <div className="mt-2 space-y-2">
-                <p>
-                  You are about to delete the course:{" "}
-                  <strong>{courseToDelete?.code}</strong>
-                  {courseToDelete?.name && (
-                    <span> - {courseToDelete.name}</span>
-                  )}
-                </p>
-                <p className="text-sm">This will:</p>
-                <ul className="text-sm list-disc list-inside space-y-1 ml-4">
-                  <li>Remove the course from all users who have it</li>
-                  <li>Delete all course data from the database</li>
-                </ul>
-                <p className="font-semibold text-red-600">
-                  This action is permanent and cannot be undone.
-                </p>
-              </div>
-            </AlertDescription>
-          </Alert>
-        </ModalBody>
-        <ModalFooter>
-          <Button
-            variant="outline"
-            onClick={handleDeleteCancel}
-            disabled={deleting}
-          >
-            Cancel
-          </Button>
-          <Button
-            onClick={handleDeleteConfirm}
-            disabled={deleting}
-            className="bg-red-600 hover:bg-red-700 text-white"
-          >
-            {deleting ? "Deleting..." : "Delete Course"}
-          </Button>
-        </ModalFooter>
-      </Modal>
+      {courseToDelete && (
+        <ConfirmDialog
+          title="Delete course?"
+          confirm="Delete Course"
+          onConfirm={() => deleteCourse(courseToDelete.code)}
+          onCancel={() => setCourseToDelete(null)}
+          onSuccess={deleted}
+          failure="Couldn’t delete this course. Try again."
+        >
+          <p>
+            <strong>{courseToDelete.code}</strong> {courseToDelete.name}
+          </p>
+          <p className="mt-3">
+            This removes the course from all users and permanently deletes all
+            course data. This cannot be undone.
+          </p>
+        </ConfirmDialog>
+      )}
     </div>
   );
 }

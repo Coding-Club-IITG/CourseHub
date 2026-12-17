@@ -49,6 +49,7 @@ export const updateCourseName = async (code, newName, newCode) => {
         credentials: "include",
       },
     );
+    if (!response.ok) throw new Error("Unable to update course");
     return await response.json();
   } catch (error) {
     console.error("Error updating course name:", error);
