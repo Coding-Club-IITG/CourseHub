@@ -4,7 +4,7 @@
   flex-direction: column;
   min-width: 0;
   border-radius: var(--ch-radius-control);
-  border: 1px solid var(--ch-rule);
+  border: 1px solid rgba(0, 0, 0, 0.32);
   background: var(--ch-paper);
   .file-preview {
     position: relative;
@@ -101,8 +101,17 @@
     }
   }
   .item-name {
-    padding: 12px 6px 0 12px;
+    padding: 12px 6px 0;
     min-height: 52px;
+    justify-content: center;
+    text-align: center;
+    // Balance the rename or save button so the filename stays centered.
+    &:has(.item-button) {
+      padding-left: calc(6px + var(--name-button) + var(--name-gap));
+    }
+    textarea {
+      text-align: inherit;
+    }
   }
   .file-details {
     flex: 1;
@@ -111,7 +120,7 @@
     gap: var(--ch-space-1);
     padding: 4px 12px 12px;
     justify-content: flex-end;
-    text-align: left;
+    text-align: center;
     overflow-wrap: anywhere;
     font: var(--ch-meta);
     color: var(--ch-muted);

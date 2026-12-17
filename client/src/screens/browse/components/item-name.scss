@@ -1,5 +1,6 @@
 .item-name {
   --name-gap: var(--ch-space-2);
+  --name-button: 24px;
   display: flex;
   column-gap: var(--name-gap);
   align-items: flex-start;
@@ -11,7 +12,7 @@
     background: none;
     border: none;
     padding: 0;
-    text-align: left;
+    text-align: inherit;
     color: inherit;
     font: inherit;
     overflow-wrap: inherit;
@@ -59,7 +60,7 @@
   }
 }
 .controller .item-name .item-button {
-  width: var(--name-button, 24px);
+  width: var(--name-button);
 }
 @media (pointer: coarse) {
   .item-name {
@@ -67,6 +68,9 @@
   }
 }
 @media (hover: hover) and (pointer: fine) {
+  .rename-item {
+    transition: opacity 0.2s ease-in-out;
+  }
   .item-name:not(:has(.item-label span:hover, :focus-visible))
     .rename-item:not(:hover) {
     opacity: 0;
@@ -81,7 +85,7 @@
   .name-draft {
     position: relative;
     min-width: 1ch;
-    max-width: calc(100% - var(--name-button, 24px) - var(--name-gap));
+    max-width: calc(100% - var(--name-button) - var(--name-gap));
     max-height: calc(var(--name-lines, 2) * 1.25rem);
     overflow: hidden;
     &::before {
