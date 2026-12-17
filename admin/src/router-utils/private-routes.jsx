@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Navigate } from "react-router-dom";
+import Sidebar from "@/components/sidebar";
 import { checkAdminSession } from "@/apis/auth";
 
 export default function PrivateRoute({ children }) {
@@ -23,7 +24,17 @@ export default function PrivateRoute({ children }) {
     };
   }, []);
 
-  if (loading) return null;
+  if (loading)
+    return (
+      <p className="p-6 text-slate-600" role="status">
+        Checking session…
+      </p>
+    );
   if (!ok) return <Navigate to="/admin/login" replace />;
-  return children;
+  return (
+    <>
+      <Sidebar />
+      <main className="min-w-0 flex-1">{children}</main>
+    </>
+  );
 }
