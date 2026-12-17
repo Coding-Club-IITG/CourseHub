@@ -4,7 +4,7 @@ import FilePondPluginFileValidateSize from "filepond-plugin-file-validate-size";
 import { registerPlugin } from "react-filepond";
 registerPlugin(FilePondPluginFileValidateSize);
 import "filepond/dist/filepond.min.css";
-import { useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import "./styles.scss";
 import { v4 as uuidv4 } from "uuid";
 import { CreateNewContribution } from "../../api/contribution";
@@ -17,19 +17,76 @@ import {
 } from "../../actions/file-browser-actions";
 import { fetchFolder } from "../../api/folder";
 
+import { DuplicateFile } from "./duplicate-file";
+import {
+  filenameKey,
+  visibleFilename,
+  splitFilename,
+} from "../../utils/format-file";
+
 const MAX_SIZE = 50 * 1024 * 1024;
 const complete = (item) => item.status === FileStatus.PROCESSING_COMPLETE;
 const invalid = (item) =>
   item.fileSize > MAX_SIZE || item.status === FileStatus.LOAD_ERROR;
 
+const uploadName = (item) => item.getMetadata("uploadName") || item.filename;
+
+function checkNames(items, children) {
+  const folder = new Set(
+    children.map((file) => filenameKey(visibleFilename(file.name))),
+  );
+  const occupied = new Set(folder);
+  // New items may precede files already uploaded in this batch.
+  const pending = [];
+  for (const item of items) {
+    if (complete(item)) occupied.add(filenameKey(uploadName(item)));
+    else if (!invalid(item)) pending.push(item);
+  }
+  const reserved = new Set(occupied);
+  for (const item of pending) reserved.add(filenameKey(uploadName(item)));
+  const duplicates = new Map();
+  for (const item of pending) {
+    const name = uploadName(item);
+    const key = filenameKey(name);
+    if (!occupied.has(key)) {
+      occupied.add(key);
+      continue;
+    }
+    const [stem, extension] = splitFilename(name);
+    let i = 2;
+    let suggestion;
+    do {
+      suggestion = `${stem} (${i++})`;
+    } while (reserved.has(filenameKey(suggestion + extension)));
+    reserved.add(filenameKey(suggestion + extension));
+    duplicates.set(item.id, {
+      source: folder.has(key) ? "this folder" : "your selection",
+      suggestion,
+      extension,
+    });
+  }
+  return { duplicates, occupied };
+}
+
+// FilePond puts the item's JSON metadata and binary file under the same key.
+function applyUploadName(data) {
+  const [metadata, file] = data.getAll("file");
+  if (typeof metadata === "string" && file) {
+    const { uploadName } = JSON.parse(metadata);
+    if (uploadName) data.set("file", file, uploadName);
+  }
+  return data;
+}
+
 const Contributions = ({ onClose }) => {
   const store = useStore();
   const uploadedBy = useSelector((state) => state.user.user._id);
   const userName = useSelector((state) => state.user.user.name);
-  const currentFolder = useSelector((state) => state.fileBrowser.currentFolder);
-  const currentCourseCode = useSelector(
-    (state) => state.fileBrowser.currentCourseCode,
-  );
+  // Keep the duplicate check and every retry tied to the original destination.
+  const [{ currentFolder, currentCourseCode }] = useState(() => {
+    const { currentFolder, currentCourseCode } = store.getState().fileBrowser;
+    return { currentFolder, currentCourseCode };
+  });
   const [contributionId] = useState(uuidv4);
   const created = useRef(false);
   const dispatch = useDispatch();
@@ -40,11 +97,16 @@ const Contributions = ({ onClose }) => {
   const [fileProgress, setFileProgress] = useState({});
   const pond = useRef();
 
+  const { duplicates, occupied } = useMemo(
+    () => checkNames(fileItems, currentFolder.children || []),
+    [fileItems, currentFolder.children],
+  );
   const totalFiles = fileItems.length;
   const pending = fileItems.filter((item) => !complete(item));
   const uploaded = totalFiles - pending.length;
   const invalidCount = fileItems.filter(invalid).length;
   const canSubmit =
+    duplicates.size === 0 &&
     pending.length > 0 &&
     pending.every(
       (item) =>
@@ -202,13 +264,31 @@ const Contributions = ({ onClose }) => {
           </div>
           {totalFiles > 0 && (
             <div className="upload-count" role="status">
-              {isUploading || uploaded || failed
-                ? `${uploaded} of ${totalFiles} uploaded`
-                : `${totalFiles - invalidCount} of ${totalFiles} valid`}
+              {duplicates.size
+                ? `${duplicates.size} duplicate ${duplicates.size === 1 ? "name" : "names"} to resolve`
+                : isUploading || uploaded || failed
+                  ? `${uploaded} of ${totalFiles} uploaded`
+                  : `${totalFiles - invalidCount} of ${totalFiles} valid`}
             </div>
           )}
           <ul className="upload-file-list" aria-label="Selected files">
             {fileItems.map((item) => {
+              const name = uploadName(item);
+              if (duplicates.has(item.id))
+                return (
+                  <DuplicateFile
+                    key={item.id}
+                    name={name}
+                    {...duplicates.get(item.id)}
+                    occupied={occupied}
+                    onSkip={() => pond.current.removeFile(item.id)}
+                    onRename={(candidate) => {
+                      item.setMetadata("uploadName", candidate, true);
+                      syncFiles();
+                    }}
+                  />
+                );
+
               const tooLarge = item.fileSize > MAX_SIZE;
               const failed =
                 item.status === FileStatus.PROCESSING_ERROR ||
@@ -242,8 +322,8 @@ const Contributions = ({ onClose }) => {
                     </svg>
                   )}
                   <div className="upload-file-details">
-                    <p className="upload-file-name" title={item.filename}>
-                      {item.filename}
+                    <p className="upload-file-name" title={name}>
+                      {name}
                     </p>
                     <p className="upload-file-meta">
                       {formatFileSize(item.fileSize)}
@@ -270,7 +350,7 @@ const Contributions = ({ onClose }) => {
                       <div
                         className="upload-progress-track"
                         role="progressbar"
-                        aria-label={`Upload progress for ${item.filename}`}
+                        aria-label={`Upload progress for ${name}`}
                         aria-valuemin={0}
                         aria-valuemax={100}
                         aria-valuenow={Math.round(progress * 100)}
@@ -293,7 +373,7 @@ const Contributions = ({ onClose }) => {
                     <button
                       type="button"
                       className="upload-remove"
-                      aria-label={`Remove ${item.filename}`}
+                      aria-label={`Remove ${name}`}
                       onClick={() => pond.current?.removeFile(item.id)}
                     >
                       <svg viewBox="0 0 18 18" aria-hidden="true">
@@ -388,6 +468,7 @@ const Contributions = ({ onClose }) => {
             server={{
               url: `${server}/api/contribution/upload`,
               process: {
+                ondata: applyUploadName,
                 headers: {
                   "contribution-id": contributionId,
                   username: userName,
