@@ -1,5 +1,7 @@
 .item-name {
+  --name-gap: var(--ch-space-2);
   display: flex;
+  column-gap: var(--name-gap);
   align-items: flex-start;
   min-width: 0;
   color: var(--ch-ink);
@@ -15,19 +17,26 @@
     overflow-wrap: inherit;
     min-width: 0;
     cursor: pointer;
-    display: -webkit-box;
-    -webkit-line-clamp: var(--name-lines, 2);
-    -webkit-box-orient: vertical;
-    overflow: hidden;
-    &::after {
+    // Keep the card clickable while limiting rename hover to the visible title.
+    &::before {
       content: "";
       position: absolute;
       inset: 0;
     }
+    span {
+      position: relative;
+      display: -webkit-box;
+      -webkit-line-clamp: var(--name-lines, 2);
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+    &:has(+ .rename-item) span {
+      padding-right: var(--name-gap);
+      margin-right: calc(-1 * var(--name-gap));
+    }
   }
   .item-button {
     margin-top: -6px;
-    margin-right: -2px;
   }
 }
 .controller .item-button {
@@ -43,12 +52,6 @@
   color: var(--ch-ink);
   background: transparent;
   border-radius: 6px;
-  &.delete-item {
-    color: var(--ch-danger);
-  }
-  &:hover:not(.save-item) {
-    background: #0001;
-  }
   &:disabled {
     opacity: 0.5;
   }
@@ -62,12 +65,13 @@
   }
 }
 @media (hover: hover) and (pointer: fine) {
-  :is(.browse-folder, .file-display):not(:hover, :focus-within) {
-    .rename-item,
-    &.browse-folder .delete-item {
-      opacity: 0;
-      pointer-events: none;
-    }
+  .item-name:not(:has(.item-label span:hover, :focus-visible))
+    .rename-item:not(:hover) {
+    opacity: 0;
+  }
+  .browse-folder:not(:hover, :focus-within) .delete-item {
+    opacity: 0;
+    pointer-events: none;
   }
 }
 .item-editor {
@@ -75,7 +79,7 @@
   .name-draft {
     position: relative;
     min-width: 1ch;
-    max-width: calc(100% - var(--name-button, 24px) + 2px);
+    max-width: calc(100% - var(--name-button, 24px) - var(--name-gap));
     max-height: calc(var(--name-lines, 2) * 1.25rem);
     overflow: hidden;
     &::before {

@@ -17,7 +17,7 @@
     align-self: flex-end;
     margin: auto 7px 0 0;
   }
-  .delete-item {
+  > .item-button.delete-item {
     position: absolute;
     left: 6px;
     bottom: 6px;

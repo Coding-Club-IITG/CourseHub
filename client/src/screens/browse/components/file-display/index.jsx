@@ -48,7 +48,6 @@ function Thumbnail({ url, fileId, type }) {
 const FileDisplay = ({ file, isMobileView = false }) => {
   const user = useSelector((state) => state.user.user);
   const [review, setReview] = useState(null);
-  const [expanded, setExpanded] = useState(false);
   const { stem, extension, contributor } = fileDetails(file.name);
   const type = extension.slice(1).toUpperCase();
   const isLoggedIn = useSelector((state) => state.user?.loggedIn);
@@ -110,7 +109,7 @@ const FileDisplay = ({ file, isMobileView = false }) => {
   };
 
   return (
-    <div className={`file-display ${expanded ? "expanded" : ""}`}>
+    <div className="file-display">
       <Thumbnail
         key={thumbnailUrl}
         url={thumbnailUrl}
@@ -124,8 +123,7 @@ const FileDisplay = ({ file, isMobileView = false }) => {
         name={stem}
         title={stem + extension}
         description={detailsId}
-        expanded={expanded}
-        onOpen={() => setExpanded(!expanded)}
+        onOpen={handlePreview}
         onRename={canManage ? handleRename : undefined}
       />
       <div className="file-details" id={detailsId}>
@@ -141,7 +139,7 @@ const FileDisplay = ({ file, isMobileView = false }) => {
           onClick={handlePreview}
           aria-label={`View ${stem}`}
         >
-          View
+          <span>View</span>
         </button>
         {canManage && !file.isVerified && (
           <button
@@ -150,7 +148,7 @@ const FileDisplay = ({ file, isMobileView = false }) => {
             onClick={() => setReview("verify")}
             aria-label={`Verify ${stem}`}
           >
-            Verify
+            <span>Verify</span>
           </button>
         )}
         <button

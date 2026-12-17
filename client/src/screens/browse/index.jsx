@@ -444,21 +444,20 @@ const BrowseScreen = ({ isMobile }) => {
             {user.user?.previousCourses?.length > 0 && (
               <h4 className="heading">PREVIOUS COURSES</h4>
             )}
-            {user.user?.previousCourses?.length > 0 &&
-              user.user?.previousCourses?.map((semesterGroup, semIdx) => (
-                <div key={semIdx}>
-                  <h5 className="semester-subheading">
-                    Semester {semesterGroup.semester} ({semesterGroup.year})
-                  </h5>
-                  {semesterGroup.courses.map((course, idx) => (
-                    <Collapsible
-                      color={getColors(idx)}
-                      key={idx}
-                      course={course}
-                    />
-                  ))}
-                </div>
-              ))}
+            {user.user?.previousCourses?.map(({ semester, year, courses }) => (
+              <details className="semester" key={`${year}-${semester}`}>
+                <summary>
+                  Semester {semester} ({year})
+                </summary>
+                {courses.map((course, idx) => (
+                  <Collapsible
+                    color={getColors(idx)}
+                    key={course.code}
+                    course={course}
+                  />
+                ))}
+              </details>
+            ))}
           </div>
         )}
         {!isMobile && (

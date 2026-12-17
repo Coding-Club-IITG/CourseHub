@@ -38,25 +38,23 @@
           font-size: 1rem;
         }
       }
-      .arrow {
-        transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
-        transform: rotateZ(-90deg);
-        width: 20px;
-        height: 20px;
-        background: url(./assets/arrow.svg), none;
-        background-position: center;
-        background-repeat: no-repeat;
-        margin-right: 5px;
-      }
     }
   }
-  &.true {
-    .main {
-      .content {
-        .arrow {
-          transform: rotateZ(0deg);
-        }
-      }
-    }
+}
+.collapsible .arrow,
+.semester > summary::after {
+  content: "";
+  flex: none;
+  transform: rotateZ(-90deg);
+  width: 20px;
+  height: 20px;
+  background: url(./assets/arrow.svg) center no-repeat;
+  margin-right: 5px;
+  @media (prefers-reduced-motion: no-preference) {
+    transition: transform var(--ch-transition) var(--ch-ease);
   }
+}
+.collapsible.true .arrow,
+.semester[open] > summary::after {
+  transform: rotateZ(0deg);
 }

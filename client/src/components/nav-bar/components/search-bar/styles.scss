@@ -157,7 +157,7 @@
       border-radius: 0 0 12px 12px;
       max-height: calc(100dvh - 126px);
     }
-    .search-match {
+    .search-match:not(.catalog-search) {
       flex-wrap: wrap;
       gap: 2px 8px;
       span {

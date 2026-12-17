@@ -33,9 +33,6 @@
     padding: 12px 6px 0 12px;
     min-height: 52px;
   }
-  &.expanded .item-label {
-    display: block;
-  }
   .file-details {
     flex: 1;
     display: flex;
@@ -51,12 +48,10 @@
       width: 100%;
     }
   }
-  &:not(.expanded) {
-    .contributor {
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
+  .contributor {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
   .file-tools {
     display: flex;
@@ -65,7 +60,7 @@
     gap: 2px;
     padding: 0 6px;
     border-top: 1px solid var(--ch-rule);
-    > button:not(.item-button) {
+    > :where(button:not(.item-button)) {
       padding: 0;
       background: none;
       cursor: pointer;
@@ -76,21 +71,26 @@
       min-width: var(--ch-touch);
       min-height: var(--ch-touch);
       font: var(--ch-label);
-      &:hover {
-        background: var(--ch-canvas);
-      }
     }
     .download {
       margin-left: auto;
     }
-    .view {
+    // The title opens the card. Extend View across any gaps in the footer.
+    .view::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+    }
+    .view span,
+    > button:not(.view) {
+      position: relative;
+    }
+    .view,
+    .verify {
       min-width: 48px;
     }
     .verify {
-      font: var(--ch-meta);
-      font-weight: 700;
       color: var(--ch-success);
-      min-width: 48px;
     }
   }
 
@@ -115,7 +115,7 @@
       opacity: 0;
       pointer-events: none;
       transform: translateY(-5px);
-      > button:not(.item-button) {
+      > :where(button:not(.item-button)) {
         min-height: var(--ch-compact);
       }
       @media (prefers-reduced-motion: no-preference) {

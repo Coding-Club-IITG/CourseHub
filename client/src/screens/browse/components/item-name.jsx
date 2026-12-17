@@ -2,9 +2,10 @@ import { useRef, useState } from "react";
 import { useStore } from "react-redux";
 import { ChangeFolder } from "../../../actions/file-browser-actions";
 import { toast } from "../../../feedback";
+import removeIcon from "../../../assets/icons/remove.svg";
 import "./item-name.scss";
 
-function ItemButton({ label, path, className, ...props }) {
+function ItemButton({ label, path, icon, className, ...props }) {
   return (
     <button
       type="button"
@@ -13,19 +14,23 @@ function ItemButton({ label, path, className, ...props }) {
       title={label}
       {...props}
     >
-      <svg
-        width="17"
-        height="17"
-        viewBox="0 0 24 24"
-        aria-hidden="true"
-        stroke="currentColor"
-        strokeWidth="2"
-        fill="none"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      >
-        <path d={path} />
-      </svg>
+      {icon ? (
+        <img src={icon} alt="" width="20" height="20" />
+      ) : (
+        <svg
+          width="17"
+          height="17"
+          viewBox="0 0 24 24"
+          aria-hidden="true"
+          stroke="currentColor"
+          strokeWidth="2"
+          fill="none"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        >
+          <path d={path} />
+        </svg>
+      )}
     </button>
   );
 }
@@ -34,7 +39,7 @@ export function DeleteItem({ name, onClick }) {
     <ItemButton
       className="delete-item"
       label={`Delete ${name}`}
-      path="M3 6h18M5.5 6l1 15h11l1-15M9 6V3h6v3M10 10v7M14 10v7"
+      icon={removeIcon}
       onClick={onClick}
     />
   );
@@ -47,7 +52,6 @@ export function ItemName({
   kind,
   onOpen,
   onRename,
-  expanded,
   description,
 }) {
   const store = useStore();
@@ -71,11 +75,10 @@ export function ItemName({
           type="button"
           className="item-label"
           title={title}
-          aria-expanded={expanded}
           aria-describedby={description}
           onClick={onOpen}
         >
-          {name}
+          <span>{name}</span>
         </button>
         {onRename && (
           <ItemButton

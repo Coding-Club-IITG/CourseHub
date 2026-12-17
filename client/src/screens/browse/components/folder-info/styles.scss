@@ -129,13 +129,6 @@
       border: 0;
       border-radius: var(--ch-radius-control);
       cursor: pointer;
-      transition: background var(--ch-fast) var(--ch-ease);
-      &:hover {
-        background: #222;
-      }
-      &:active {
-        background: var(--ch-ink);
-      }
       &:disabled {
         cursor: wait;
         opacity: 0.65;
