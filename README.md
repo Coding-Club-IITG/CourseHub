@@ -181,6 +181,7 @@ This keeps the library useful without requiring the core team to organise every 
 coursehub/
 ├── client/   # Student-facing React application
 ├── admin/    # Administration portal
+├── ui/       # Shared components, styles, and assets
 ├── server/   # Express API, jobs, integrations, and data models
 ├── docs/     # Architecture and implementation notes
 └── ecosystem.config.js  # PM2 process definition for API
@@ -233,12 +234,20 @@ npm run dev
 
 Set `VITE_API_BASE_URL` to the same API origin used by the student client.
 
-## Formatting
+## Development
+
+### Formatting
 
 Run `npm ci` at the repository root to install Prettier.
 Use `npm run format:check` to check the repository or `npm run format` to rewrite supported files.
 
-## Verification
+### Assets
+
+- Keep shared fonts and assets in `ui/assets/`.
+- Put reusable student client icons in `client/src/assets/icons/`. Reference them with `@/assets/icons/`.
+- Keep screen-specific artwork, alongside its component.
+
+### Verification
 
 Run the relevant checks before opening a pull request:
 
@@ -254,7 +263,7 @@ npm --prefix admin run lint
 npm --prefix admin run build
 ```
 
-## Workflow
+### Workflow
 
 - **`dev`** is the active development branch. Open feature and fix pull requests against it.
 - **`prod`** reflects the deployed application and is updated after changes are considered stable.

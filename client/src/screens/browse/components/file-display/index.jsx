@@ -6,7 +6,7 @@ import { useState, useId, useRef } from "react";
 import { fileDetails, formatFileSize } from "../../../../utils/format-file";
 import { toast } from "../../../../feedback";
 import { useDispatch, useSelector } from "react-redux";
-import downloadIcon from "./assets/download.svg";
+import downloadIcon from "@/assets/icons/download-file.svg";
 import API_BASE_URL from "../../../../api/server";
 import {
   getThumbnail,

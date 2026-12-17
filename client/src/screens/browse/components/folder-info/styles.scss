@@ -158,14 +158,14 @@
         background: center/contain no-repeat;
       }
       .share-icon {
-        background-image: url(./assets/share.svg);
+        background-image: url(@/assets/icons/share.svg);
         filter: brightness(0) invert(1);
       }
       .download-icon {
-        background-image: url(./assets/download.svg);
+        background-image: url(@/assets/icons/download-folder.svg);
       }
       .plus-icon {
-        background-image: url(./assets/plus.svg);
+        background-image: url(@/assets/icons/plus.svg);
       }
     }
   }

@@ -63,7 +63,7 @@
       color: var(--ch-success);
       span {
         background: currentColor;
-        mask: url(./assets/verify.svg) center / contain no-repeat;
+        mask: url(@/assets/icons/verify.svg) center / contain no-repeat;
       }
     }
     &:has(.state-tag) {

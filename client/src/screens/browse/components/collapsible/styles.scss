@@ -52,7 +52,7 @@
   transform: rotateZ(-90deg);
   width: 20px;
   height: 20px;
-  background: url(./assets/arrow.svg) center no-repeat;
+  background: url(@/assets/icons/arrow.svg) center no-repeat;
   margin-right: 5px;
   filter: var(--ch-icon-filter);
   @media (prefers-reduced-motion: no-preference) {

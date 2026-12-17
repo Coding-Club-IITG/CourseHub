@@ -2,7 +2,7 @@ import { useRef, useState } from "react";
 import { useStore } from "react-redux";
 import { ChangeFolder } from "../../../actions/file-browser-actions";
 import { toast } from "../../../feedback";
-import removeIcon from "../../../assets/icons/remove.svg";
+import removeIcon from "@/assets/icons/remove.svg";
 import "./item-name.scss";
 
 export function ItemButton({ label, path, children, className, ...props }) {

@@ -39,7 +39,7 @@
       content: "";
       width: 18px;
       height: 18px;
-      background: url(./search.svg) center/contain no-repeat;
+      background: url(@/assets/icons/search.svg) center/contain no-repeat;
       filter: var(--ch-icon-filter);
     }
     &:focus-within {
@@ -152,7 +152,7 @@
     margin-left: auto;
     .phone-search {
       display: block;
-      background: url(./search.svg) center/20px no-repeat;
+      background: url(@/assets/icons/search.svg) center/20px no-repeat;
       filter: invert(1);
     }
     .close-search {

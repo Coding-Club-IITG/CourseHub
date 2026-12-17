@@ -11,7 +11,7 @@ import LoadError from "../../../../components/ui/load-error";
 import Loader from "../../../../components/loader";
 
 import { useEffect, useState } from "react";
-import emptyContributions from "./empty-contributions.png";
+import emptyContributions from "./empty-contributions.svg";
 
 const Contrisection = () => {
   const { isBR, courses, previousCourses } = useSelector(
@@ -109,11 +109,13 @@ const Contrisection = () => {
             onRetry={retry}
           />
         ) : isEmpty ? (
-          <img
-            className="empty-contributions"
-            src={emptyContributions}
-            alt={isBR ? "" : "No contributions yet"}
-          />
+          <div className="empty-contributions">
+            <span aria-hidden="true">Nothing Here!</span>
+            <img
+              src={emptyContributions}
+              alt={isBR ? "" : "No contributions yet"}
+            />
+          </div>
         ) : (
           result.items.map(({ entry, file }) => (
             <Contribution_card

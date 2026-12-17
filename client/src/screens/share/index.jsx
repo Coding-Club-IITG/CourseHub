@@ -3,7 +3,7 @@ import { Dialog } from "../../components/ui/dialog";
 import { browsePath } from "../../router-utils/destination";
 import { findParentFolder } from "../../utils/folder-utils";
 import banner from "./assets/share-banner.svg";
-import clipboard from "./assets/clipboard.svg";
+import clipboard from "@/assets/icons/clipboard.svg";
 import "./styles.scss";
 
 export default function Share({ courseCode, folder, years, onClose }) {

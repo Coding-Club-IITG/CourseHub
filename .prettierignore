@@ -2,6 +2,6 @@
 **/package-lock.json
 **/dist/
 .worktrees/
-client/src/fonts/
+ui/assets/fonts/
 server/external/
 server/uploads/

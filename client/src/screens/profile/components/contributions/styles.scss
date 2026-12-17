@@ -13,10 +13,15 @@
   }
 
   .empty-contributions {
-    display: block;
-    width: min(100%, 350px);
-    height: auto;
-    margin: 0 auto 32px;
+    padding-top: var(--ch-space-5);
+    text-align: center;
+    font: var(--ch-section);
+
+    img {
+      display: block;
+      width: min(100%, 256px);
+      margin: var(--ch-space-6) auto var(--ch-space-10);
+    }
   }
 
   .main {

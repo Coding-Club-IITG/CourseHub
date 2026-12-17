@@ -1,24 +1,24 @@
 @font-face {
   font-family: "Proxima Nova";
-  src: url("./fonts/proxima-nova-thin.otf") format("opentype");
+  src: url("./assets/fonts/proxima-nova-thin.otf") format("opentype");
   font-weight: 100;
   font-display: swap;
 }
 @font-face {
   font-family: "Proxima Nova";
-  src: url("./fonts/proxima-nova-regular.otf") format("opentype");
+  src: url("./assets/fonts/proxima-nova-regular.otf") format("opentype");
   font-weight: 400;
   font-display: swap;
 }
 @font-face {
   font-family: "Proxima Nova";
-  src: url("./fonts/proxima-nova-bold.otf") format("opentype");
+  src: url("./assets/fonts/proxima-nova-bold.otf") format("opentype");
   font-weight: 700;
   font-display: swap;
 }
 @font-face {
   font-family: "Proxima Nova";
-  src: url("./fonts/proxima-nova-black.otf") format("opentype");
+  src: url("./assets/fonts/proxima-nova-black.otf") format("opentype");
   font-weight: 900;
   font-display: swap;
 }
