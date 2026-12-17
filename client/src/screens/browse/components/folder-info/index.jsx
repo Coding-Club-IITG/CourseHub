@@ -5,7 +5,7 @@ import { createFolder } from "../../../../api/folder";
 import { ChangeFolder } from "../../../../actions/file-browser-actions";
 import { useDispatch, useSelector } from "react-redux";
 import { ConfirmDialog } from "./add-folder-dialog";
-import server from "../../../../api/server";
+import { getFileDownloadLink } from "../../../../api/file";
 import JSZip from "jszip";
 import { saveAs } from "file-saver";
 import { fetchFolder } from "../../../../api/folder";
@@ -14,6 +14,35 @@ import {
   findParentFolder,
 } from "../../../../utils/folder-utils";
 import { useLocation, useNavigate } from "react-router-dom";
+
+async function buildArchive(folderId, courseCode) {
+  const zip = new JSZip();
+  let saved = 0;
+  let failed = 0;
+  async function addFolder(id, path) {
+    const folder = await fetchFolder(id, courseCode);
+    if (!Array.isArray(folder?.children)) throw new Error("Invalid folder");
+    for (const child of folder.children) {
+      try {
+        const entry = path + child.name;
+        if (folder.childType === "Folder") {
+          await addFolder(child._id, entry + "/");
+        } else {
+          if (zip.file(entry)) throw new Error("Duplicate file path");
+          const link = await getFileDownloadLink(child.webUrl);
+          const response = await fetch(link);
+          if (!response.ok) throw new Error("Failed to fetch file");
+          zip.file(entry, await response.blob());
+          saved++;
+        }
+      } catch {
+        failed++;
+      }
+    }
+  }
+  await addFolder(folderId, "");
+  return { zip, saved, failed };
+}
 
 const FolderInfo = ({
   isBR,
@@ -112,83 +141,6 @@ const FolderInfo = ({
     setIsAdding(false);
   };
 
-  const downloadFolder = async (id, folderPath = "") => {
-    try {
-      const data = await fetchFolder(id, courseCode);
-
-      const zip = new JSZip();
-
-      const childType = data.childType || "File";
-
-      for (const child of data.children) {
-        if (childType === "Folder") {
-          const childFolderPath = folderPath
-            ? `${folderPath}/${child.name}`
-            : child.name;
-
-          const childZip = await downloadFolder(child._id, childFolderPath);
-
-          if (childZip) {
-            const promises = [];
-            childZip.forEach((relativePath, file) => {
-              if (!file.dir) {
-                promises.push(
-                  file
-                    .async("blob")
-                    .then((content) => {
-                      zip.file(relativePath, content);
-                    })
-                    .catch((error) => {
-                      console.error(
-                        `Error processing file ${relativePath}:`,
-                        error,
-                      );
-                    }),
-                );
-              }
-            });
-            await Promise.all(promises);
-          }
-        } else {
-          try {
-            const fileResponse = await fetch(`${server}/api/files/download`, {
-              method: "POST",
-              headers: {
-                "Content-Type": "application/json",
-              },
-              body: JSON.stringify({ url: child.webUrl }),
-            });
-
-            if (!fileResponse.ok) {
-              toast.error(`Failed to download file: ${child.name}`);
-              continue;
-            }
-
-            const fileData = await fileResponse.json();
-            const downloadLink = fileData.downloadLink;
-
-            const curfile = await fetch(downloadLink);
-            const fileBlob = await curfile.blob();
-
-            const filePath = folderPath
-              ? `${folderPath}/${child.name}`
-              : child.name;
-            zip.file(filePath, fileBlob);
-          } catch (error) {
-            console.error(`Error downloading file ${child.name}:`, error);
-            toast.error(`Failed to download file: ${child.name}`);
-          }
-        }
-      }
-
-      return zip;
-    } catch (error) {
-      console.error(`Error downloading folder content:`, error);
-      toast.error("Failed to download folder content.");
-      return null;
-    }
-  };
-
   const downloadAndSaveFolder = async (folderId, folderName = "folder") => {
     if (isDownloading) return;
 
@@ -207,14 +159,12 @@ const FolderInfo = ({
         draggable: false,
       });
 
-      const zip = await downloadFolder(folderId);
-
-      if (!zip) {
-        toast.dismiss(toastId);
-        toast.error("Failed to create folder archive.");
+      const { zip, saved, failed } = await buildArchive(folderId, courseCode);
+      if (!saved) {
+        if (failed) toast.error("No files could be downloaded. Try again.");
+        else toast.info("Folder is empty. Nothing to download.");
         return;
       }
-
       const zipBlob = await zip.generateAsync({
         type: "blob",
         compression: "DEFLATE",
@@ -223,15 +173,17 @@ const FolderInfo = ({
 
       saveAs(zipBlob, `${folderName}.zip`);
 
-      toast.dismiss(toastId);
-      toast.success("Folder Ready for download!");
-    } catch (error) {
-      console.error("Error in downloadAndSaveFolder:", error);
-      if (toastId) {
-        toast.dismiss(toastId);
+      if (failed) {
+        toast.warning(
+          `Incomplete ZIP. Included ${saved} file${saved === 1 ? "" : "s"}, skipped ${failed} item${failed === 1 ? "" : "s"}.`,
+        );
+      } else {
+        toast.success("Folder ready for download.");
       }
-      toast.error("Failed to download folder.");
+    } catch {
+      toast.error("Couldn’t prepare the folder. Try again.");
     } finally {
+      if (toastId != null) toast.dismiss(toastId);
       setIsDownloading(false);
     }
   };

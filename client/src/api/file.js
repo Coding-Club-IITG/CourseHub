@@ -43,6 +43,12 @@ export const getFileDownloadLink = async (fileId) => {
   }
 
   const data = await response.json();
+  if (
+    typeof data?.downloadLink !== "string" ||
+    !/^https?:\/\//i.test(data.downloadLink)
+  ) {
+    throw new Error("Missing download link");
+  }
   return data.downloadLink;
 };
 

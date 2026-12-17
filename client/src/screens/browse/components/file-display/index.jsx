@@ -134,20 +134,17 @@ const FileDisplay = ({ file, isMobileView = false, index = 0 }) => {
       return;
     }
 
-    const downloadLink = await getFileDownloadLink(file.webUrl);
-
-    if (!downloadLink) {
-      toast.error("Failed to generate download link.");
-      return;
+    try {
+      const link = await getFileDownloadLink(file.webUrl);
+      const a = document.createElement("a");
+      a.href = link;
+      a.download = file.name;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+    } catch {
+      toast.error("Couldn’t start the download. Try again.");
     }
-
-    const a = document.createElement("a");
-    a.href = downloadLink;
-    a.download = file.name;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    toast.success("Downloading file...");
   };
 
   const handlePreview = async () => {
