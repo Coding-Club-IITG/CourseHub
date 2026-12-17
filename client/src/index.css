@@ -50,3 +50,9 @@ html:has(.dashboard, .landing, .session-loading) {
     color: var(--ch-inverse);
   }
 }
+
+.stat-card {
+  background: var(--ch-selected);
+  color: var(--ch-on-selected);
+  box-shadow: var(--ch-banner-edge);
+}

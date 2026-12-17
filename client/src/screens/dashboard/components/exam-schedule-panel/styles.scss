@@ -29,8 +29,7 @@
     border-radius: 10px 0 0 10px;
     background: #d0c8fa;
     color: #000;
-    font-weight: 700;
-    font-size: 1rem;
+    font: var(--ch-label);
     letter-spacing: 0.02em;
     rotate: -4deg;
     transform-origin: right center;
@@ -65,7 +64,7 @@
   }
 
   &:focus-visible .exam-schedule-bookmark__tag {
-    box-shadow: 0 0 0 3px #fecf6f;
+    box-shadow: 0 0 0 3px var(--ch-gold);
   }
 
   @media (prefers-reduced-motion: reduce) {
@@ -82,340 +81,195 @@
   z-index: 1100;
   display: flex;
   justify-content: flex-end;
-  background: rgba(0, 0, 0, 0.54);
+  background: var(--ch-scrim);
   backdrop-filter: blur(5px);
   animation: exam-schedule-fade-in 0.2s ease both;
 }
 
 .exam-schedule-panel {
-  box-sizing: border-box;
   display: flex;
+  flex-direction: column;
   width: min(396px, 100vw);
   height: 100%;
-  flex-direction: column;
-  background: #0f0f0f;
-  border-left: 1px solid #333;
-  box-shadow: -18px 0 48px rgba(0, 0, 0, 0.36);
-  color: #fff;
+  background: var(--ch-surface);
+  border-left: 1px solid var(--ch-rule);
+  box-shadow: var(--ch-shadow-dialog);
+  color: var(--ch-ink);
+  font: var(--ch-body);
   animation: exam-schedule-slide-in 0.25s cubic-bezier(0.16, 1, 0.3, 1) both;
 
   &__header {
     display: flex;
     align-items: center;
-    gap: 12px;
-    padding: 18px 14px 20px;
-
-    h2,
-    p {
-      margin: 0;
-    }
+    gap: var(--ch-space-3);
+    padding: var(--ch-space-4);
 
     h2 {
-      font-weight: 700;
-      font-size: 1.5rem;
-      line-height: 1.1;
+      font: var(--ch-heading);
     }
   }
 
-  // Tilted date tile (today's date), same style as the cards and the trigger badge.
-  &__header-icon {
+  &__header-icon,
+  &__date-tile {
     display: flex;
-    width: 46px;
-    height: 52px;
-    flex-shrink: 0;
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 2px;
-    border-radius: 9px;
-    background: #d0c8fa;
-    color: #111;
-    line-height: 1;
-    rotate: -4deg;
+    border-radius: var(--ch-radius-control);
+    background: var(--course, #d0c8fa);
+    color: var(--ch-black);
 
+    span,
     small {
-      font-weight: 700;
-      font-size: 0.64rem;
-      letter-spacing: 0.07em;
+      font: var(--ch-badge);
       text-transform: uppercase;
     }
 
     strong {
-      font-weight: 700;
-      font-size: 1.5rem;
+      font: var(--ch-heading);
     }
+  }
+
+  &__header-icon {
+    flex: none;
+    width: 46px;
+    height: 52px;
+    rotate: -4deg;
   }
 
   &__close {
     display: grid;
-    width: 40px;
-    height: 40px;
-    margin-left: auto;
-    padding: 0;
     place-items: center;
-    border: 0;
+    flex: none;
+    width: var(--ch-touch);
+    height: var(--ch-touch);
+    margin-left: auto;
+    border: none;
     border-radius: 50%;
-    background: #1c1c1c;
-    color: #ddd;
+    background: var(--ch-subtle);
+    color: inherit;
     cursor: pointer;
-    transition:
-      background 0.15s ease,
-      color 0.15s ease;
 
-    &:hover,
-    &:focus-visible {
-      background: #2c2c2c;
-      color: #fff;
-      outline: none;
-    }
-
-    &:focus-visible {
-      box-shadow: 0 0 0 2px #fff;
+    &:hover {
+      background: var(--ch-selected);
+      color: var(--ch-on-selected);
     }
   }
 
   &__tabs {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 0;
-    margin: 0 14px;
-    padding: 2px;
-    border: 1px solid #3f3f3f;
-    border-radius: 11px;
-    background: #171717;
+    margin-inline: var(--ch-space-4);
+    padding: 3px;
+    background: var(--ch-canvas);
+    border: 1px solid var(--ch-rule);
+    border-radius: var(--ch-radius-panel);
 
     button {
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
-      padding: 12px 6px;
-      border: 0;
-      border-radius: 8px;
+      display: grid;
+      padding: var(--ch-space-2) var(--ch-space-1);
+      border: none;
+      border-radius: var(--ch-radius-control);
       background: transparent;
-      color: #a8a8a8;
+      color: var(--ch-muted);
+      font: var(--ch-label);
       cursor: pointer;
-      font-weight: 700;
 
-      &:hover,
-      &:focus-visible {
-        background: #242424;
-        color: #fff;
-        outline: none;
+      &:hover {
+        background: var(--ch-raised);
+        color: var(--ch-ink);
       }
-
-      &:focus-visible {
-        box-shadow: inset 0 0 0 2px #fff;
-      }
-
       &.is-active {
-        background: #fecf6f;
-        box-shadow: inset 0 0 0 1px #fecf6f;
-        color: #111;
+        background: var(--ch-gold);
+        color: var(--ch-black);
       }
-
-      span {
-        font-size: 1rem;
-      }
-
       small {
-        font-weight: 400;
-        font-size: 0.78rem;
+        font: var(--ch-meta);
       }
     }
   }
 
   &__content {
-    flex: 1;
-    overflow-y: auto;
-    padding: 18px 14px 12px;
-
     display: flex;
     flex-direction: column;
-  }
-
-  &__list {
-    padding: 0;
-    margin: 0;
-    list-style: none;
-
-    li {
-      padding: 0;
-    }
+    flex: 1;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: var(--ch-space-4);
   }
 
   &__exam-card {
-    position: relative;
     display: grid;
-    grid-template-columns: 58px minmax(0, 1fr);
-    gap: 14px;
-    min-height: 100px;
-    padding: 12px;
-    background: #1b1b1b;
-    border: 1px solid #2d2d2d;
-    border-radius: 15px;
+    grid-template-columns: 56px minmax(0, 1fr);
+    gap: var(--ch-space-3);
+    padding: var(--ch-space-3);
+    border: 1px solid var(--ch-rule);
+    border-radius: var(--ch-radius-panel);
+    background: var(--ch-raised);
 
     &.is-next {
-      background: #1f1e14;
-      border-color: #fecf6f;
+      background: var(--ch-warning-bg);
+      border-color: var(--ch-gold);
     }
   }
 
-  &__date-tile {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    align-self: stretch;
-    border-radius: 9px;
-    color: #111;
-    text-decoration: none;
-
-    span,
-    small {
-      font-weight: 700;
-      font-size: 0.58rem;
-      letter-spacing: 0.07em;
-      text-transform: uppercase;
-    }
-
-    strong {
-      margin: 2px 0;
-      font-weight: 700;
-      font-size: 1.7rem;
-      line-height: 1;
-    }
-  }
-
-  &__exam-details {
-    display: flex;
-    min-width: 0;
-    flex-direction: column;
-    justify-content: center;
-  }
-
-  &__course-meta {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-  }
-
-  &__code {
-    padding: 4px 7px;
-    border-radius: 4px;
-    background: #fff;
-    color: #111;
-    font-weight: 700;
-    font-size: 0.68rem;
-    letter-spacing: 0.04em;
-  }
-
-  &__slot {
-    padding: 3px 6px;
-    border: 1px solid #555;
-    border-radius: 4px;
-    color: #c5c5c5;
-    font-weight: 400;
-    font-size: 0.62rem;
-  }
-
-  &__course-name {
-    overflow: hidden;
-    margin: 7px 0 5px;
-    color: #fff;
-    font-weight: 700;
-    font-size: 0.98rem;
-    line-height: 1.2;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
+  &__course-meta,
   &__time {
     display: flex;
     align-items: center;
-    gap: 5px;
-    margin: 0;
-    color: #b3b3b3;
-    font-weight: 400;
-    font-size: 0.76rem;
+    flex-wrap: wrap;
+    gap: var(--ch-space-2);
+    color: var(--ch-muted);
+    font: var(--ch-meta);
+  }
 
-    > span:first-child {
-      color: #d5d5d5;
-      font-size: 0.85rem;
-    }
+  &__course-name {
+    margin-block: var(--ch-space-1);
+    font: var(--ch-label);
+    overflow-wrap: anywhere;
+  }
+
+  &__time {
+    gap: var(--ch-space-1);
   }
 
   &__next {
-    position: absolute;
-    top: 12px;
-    right: 12px;
-    padding: 3px 8px;
-    border-radius: 999px;
-    background: #fecf6f;
-    color: #111;
-    font-weight: 700;
-    font-size: 0.64rem;
+    margin-left: auto;
+    padding: 2px var(--ch-space-2);
+    border-radius: var(--ch-radius-badge);
+    background: var(--ch-gold);
+    color: var(--ch-black);
+    font: var(--ch-badge);
   }
 
   &__preparation-note {
-    margin: 0 0 8px 29px;
-    padding: 7px 0 0 8px;
-    border-left: 1px dotted #555;
-    color: #989898;
-    font-weight: 400;
-    font-size: 0.68rem;
+    margin-left: calc(var(--ch-space-3) + 28px);
+    padding: var(--ch-space-1) var(--ch-space-3);
+    border-left: 1px dotted var(--ch-border);
+    color: var(--ch-muted);
+    font: var(--ch-meta);
   }
 
   &__empty {
-    flex: 1;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-
-    margin: 0;
-    padding: 26px 0;
-    color: #aaa;
-    font-weight: 400;
-    line-height: 1.5;
+    margin: auto;
     text-align: center;
+    color: var(--ch-muted);
   }
 
   &__footer {
-    flex-shrink: 0;
-    padding: 14px 14px max(14px, env(safe-area-inset-bottom));
-    border-top: 1px solid #292929;
+    padding: var(--ch-space-3) var(--ch-space-4)
+      max(var(--ch-space-3), env(safe-area-inset-bottom));
+    border-top: 1px solid var(--ch-rule);
 
     p {
       display: flex;
       align-items: center;
-      gap: 8px;
-      margin: 0;
-      color: #b8b8b8;
-      font-weight: 400;
-      font-size: 0.72rem;
-      line-height: 1.35;
+      gap: var(--ch-space-2);
+      color: var(--ch-muted);
+      font: var(--ch-meta);
     }
-
-    button {
-      display: flex;
-      width: 100%;
-      min-height: 36px;
-      align-items: center;
-      justify-content: center;
-      gap: 8px;
-      border: 1px solid #555;
-      border-radius: 7px;
-      background: transparent;
-      color: #fff;
-      cursor: pointer;
-      font-weight: 700;
-      font-size: 0.76rem;
-
-      &:hover,
-      &:focus-visible {
-        border-color: #fff;
-        background: #1b1b1b;
-        outline: none;
-      }
+    svg {
+      flex: none;
     }
   }
 }
@@ -468,35 +322,5 @@
     &::before {
       left: 12px;
     }
-  }
-
-  .exam-schedule-panel {
-    &__course-name {
-      font-size: 0.9rem;
-    }
-  }
-}
-
-[data-theme="dark"] .exam-schedule-panel {
-  background: var(--ch-surface);
-  border-color: var(--ch-rule);
-  &__exam-card {
-    background: var(--ch-raised);
-    border-color: var(--ch-rule);
-    &.is-next {
-      background: var(--ch-selected);
-      border-color: var(--ch-gold);
-    }
-  }
-  &__tabs {
-    background: var(--ch-canvas);
-  }
-  &__course-name {
-    color: var(--ch-ink);
-  }
-  &__tabs button:not(.is-active),
-  &__time,
-  &__preparation-note {
-    color: var(--ch-muted);
   }
 }

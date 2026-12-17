@@ -37,6 +37,22 @@
   grid-template-columns: repeat(auto-fill, minmax(184px, 1fr));
   gap: var(--ch-space-4);
 }
+.course-code {
+  max-width: 100%;
+  border-radius: var(--ch-radius-badge);
+  background: var(--ch-black);
+  color: var(--ch-inverse);
+  padding: 3px 6px;
+  font: var(--ch-meta);
+  font-weight: 700;
+  @media (max-width: 768px) {
+    font-size: 0.75rem;
+  }
+  [data-theme="dark"] & {
+    background: var(--course);
+    color: var(--ch-black);
+  }
+}
 .courses-empty {
   grid-column: 1/-1;
   font: var(--ch-body);

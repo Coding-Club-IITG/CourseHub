@@ -1,7 +1,7 @@
 import "./styles.scss";
 const ExamCard = ({ days, name }) => {
   return (
-    <div className="exam-card">
+    <div className="stat-card exam-card">
       <div className="ndays">
         <p className="days">{days ? days : 0}</p>
       </div>

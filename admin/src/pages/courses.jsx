@@ -54,6 +54,7 @@ function useCoverage(courses) {
 
 function Courses() {
   const [courses, setCourses] = useState([]);
+  const duplicates = useMemo(() => duplicateCodes(courses), [courses]);
   const { missing, failed, retry } = useCoverage(courses);
   const location = useLocation();
   const navigate = useNavigate();
@@ -157,7 +158,6 @@ function Courses() {
     setCourseToDelete(null);
   };
 
-  const duplicates = useMemo(() => duplicateCodes(courses), [courses]);
   const term = search.trim().toLowerCase();
   const filtered = courses.filter(
     ({ code, name }) =>

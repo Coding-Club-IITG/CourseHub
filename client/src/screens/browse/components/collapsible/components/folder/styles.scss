@@ -24,11 +24,10 @@
       display: flex;
       align-items: center;
       background-color: var(--ch-surface);
-      padding: 0.3em;
+      padding: 0.3em var(--ch-space-2) 0.3em var(--ch-space-3);
       border-radius: 4px;
       transition:
         background-color 0.2s cubic-bezier(0.16, 1, 0.3, 1),
-        padding-left 0.2s cubic-bezier(0.34, 1.56, 0.64, 1),
         transform 0.15s ease;
 
       &.current {
@@ -45,7 +44,6 @@
         [data-theme="dark"] & {
           background: var(--ch-raised);
         }
-        padding-left: 0.6em;
       }
 
       &:active {

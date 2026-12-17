@@ -71,6 +71,12 @@ header .nav-link {
   width: var(--ch-touch);
   justify-content: center;
   flex: none;
+
+  &::after {
+    right: 0;
+    margin-inline: auto;
+    width: 22px;
+  }
 }
 
 .nav-menu .theme-button {

@@ -40,7 +40,7 @@ function StudentRow({ student, open, toggle, confirm }) {
     confirm({ type, id, email, label: identity, action: label });
   const programme = pending
     ? "Pending"
-    : `${degree || "—"} · Sem ${semester ?? "—"}`;
+    : `${degree || "-"} · Sem ${semester ?? "-"}`;
   return (
     <>
       <tr>
@@ -87,7 +87,7 @@ function StudentRow({ student, open, toggle, confirm }) {
                 }).map(([label, value]) => (
                   <div key={label}>
                     <dt className="text-sm text-muted-foreground">{label}</dt>
-                    <dd>{value || "—"}</dd>
+                    <dd>{value || "-"}</dd>
                   </div>
                 ))}
               </dl>

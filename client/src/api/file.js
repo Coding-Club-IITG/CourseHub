@@ -1,15 +1,7 @@
 import axios from "axios";
 import serverRoot from "./server";
+import API from "./content-client";
 
-const API = axios.create({
-  baseURL: `${serverRoot}/api`,
-  withCredentials: true,
-});
-API.interceptors.request.use((req) => {
-  const user = JSON.parse(localStorage.getItem("profile"));
-  if (user) req.headers.Authorization = `Bearer ${user.token}`;
-  return req;
-});
 export const verifyFile = async (fileId) => {
   const { data } = await API.put(`/files/verify/${fileId}`);
   return data;

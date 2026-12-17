@@ -1,6 +1,6 @@
 import ImageKit, { toFile } from "@imagekit/nodejs";
 
-// Lazy singleton — deferred until first use so env vars are loaded
+// Lazy singleton - deferred until first use so env vars are loaded
 let _ik = null;
 function getClient() {
   if (!_ik) {
@@ -25,7 +25,7 @@ function getClient() {
 /**
  * Upload a raw image buffer to ImageKit as WebP and return the permanent URL.
  * Uses fileId as the filename so re-uploads overwrite the existing file.
- * ImageKit handles WebP conversion at the CDN edge — no sharp needed.
+ * ImageKit handles WebP conversion at the CDN edge - no sharp needed.
  */
 export async function uploadThumbnail(fileId, imageBuffer) {
   const fileObject = await toFile(imageBuffer, `${fileId}.webp`, {

@@ -65,7 +65,7 @@ export const deleteStudent = async (id) => {
   }
 };
 
-// Semester reset — deletes all UserUpdate records and clears courses for every student.
+// Semester reset - deletes all UserUpdate records and clears courses for every student.
 export const semesterReset = async () => {
   try {
     const response = await fetch(`${API_BASE_URL}api/student/semester-reset`, {
