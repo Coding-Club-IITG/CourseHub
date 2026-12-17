@@ -1,3 +1,5 @@
+import { ConfirmDialog } from "@/components/ui/modal";
+import { toast } from "../feedback";
 import { ListError } from "@/components/ui/list-error";
 import ContributionReviews from "@/components/contribution-reviews";
 import { useParams } from "react-router-dom";
@@ -102,23 +104,8 @@ export default function CourseDashboard() {
     };
   }, [code, revision]);
   const loading = result?.code !== code || result.revision !== revision;
-  const handleDelete = async (type, id, name) => {
-    if (
-      !window.confirm(
-        `Are you SURE you want to permanently delete the ${type} "${name}"? This cannot be undone.`,
-      )
-    ) {
-      return;
-    }
-    try {
-      await deleteNode(type, id);
-      loadData();
-    } catch (error) {
-      console.error(error);
-      alert(`Failed to delete the ${type}. Check the console.`);
-    }
-  };
-
+  const [target, setTarget] = useState(null);
+  const handleDelete = (type, id, name) => setTarget({ type, id, name });
   if (loading) {
     return (
       <div className="flex min-h-[60vh] items-center justify-center gap-3 text-sm text-slate-600">
@@ -250,6 +237,24 @@ export default function CourseDashboard() {
           </div>
         </section>
       </div>
+      {target && (
+        <ConfirmDialog
+          title={"Delete " + target.type + "?"}
+          confirm="Delete"
+          onCancel={() => setTarget(null)}
+          onConfirm={() => deleteNode(target.type, target.id)}
+          onSuccess={() => {
+            setTarget(null);
+            loadData();
+            toast.success("Item deleted.");
+          }}
+          failure="Couldn’t delete this item. Try again."
+        >
+          Permanently delete “{target.name}”
+          {target.type === "folder" ? " and its contents" : ""}? This cannot be
+          undone.
+        </ConfirmDialog>
+      )}
     </div>
   );
 }

@@ -1,3 +1,5 @@
+import { ConfirmDialog } from "./ui/modal";
+import { Button } from "./ui/button";
 import { useState } from "react";
 import { handleContribution, getFileDownloadUrl } from "@/apis/courses";
 import { toast } from "../feedback";
@@ -7,32 +9,10 @@ const fileTool =
   "inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-2 py-1 text-xs font-medium text-slate-600 hover:border-slate-300 hover:bg-slate-50";
 
 export default function ContributionReviews({ contributions, onReviewed }) {
-  const [processingId, setProcessingId] = useState(null);
-  const onAction = async (contributionId, action) => {
-    if (processingId) return;
-
-    const confirmMessage =
-      action === "reject"
-        ? "Reject this contribution? Only pending files will be permanently deleted. Published files will be kept. This cannot be undone."
-        : "Approve this contribution and publish its files?";
-    if (!window.confirm(confirmMessage)) return;
-
-    try {
-      setProcessingId(contributionId);
-      await handleContribution(contributionId, action);
-      toast.success(
-        action === "approve"
-          ? "Contribution approved."
-          : "Contribution rejected.",
-      );
-      onReviewed(contributionId);
-    } catch (err) {
-      toast.error(err.message || `Failed to ${action} contribution.`);
-    } finally {
-      setProcessingId(null);
-    }
-  };
-
+  const [review, setReview] = useState(null);
+  const rejecting = review?.action === "reject";
+  const pending =
+    review?.contribution.files?.filter((f) => !f.isVerified) ?? [];
   const onDownload = async (fileId) => {
     try {
       const data = await getFileDownloadUrl(fileId);
@@ -106,23 +86,60 @@ export default function ContributionReviews({ contributions, onReviewed }) {
           </div>
 
           <div className="flex flex-wrap gap-2">
-            <button
-              onClick={() => onAction(contribution.contributionId, "approve")}
-              disabled={processingId !== null}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-green-600 px-3.5 py-2 text-sm font-semibold text-white hover:bg-green-700 disabled:opacity-60"
+            <Button
+              onClick={() => setReview({ contribution, action: "approve" })}
+              className="bg-success text-white hover:bg-success/90"
             >
               <FiCheck /> Approve
-            </button>
-            <button
-              onClick={() => onAction(contribution.contributionId, "reject")}
-              disabled={processingId !== null}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-sm font-semibold text-red-600 hover:border-red-200 hover:bg-red-50 disabled:opacity-60"
+            </Button>
+            <Button
+              onClick={() => setReview({ contribution, action: "reject" })}
+              variant="outline"
+              className="text-danger"
             >
               <FiX /> Reject
-            </button>
+            </Button>
           </div>
         </div>
       ))}
+      {review && (
+        <ConfirmDialog
+          title={
+            (rejecting ? "Reject" : "Approve") +
+            " " +
+            review.contribution.courseCode +
+            " contribution?"
+          }
+          confirm={rejecting ? "Reject" : "Approve"}
+          positive={!rejecting}
+          onCancel={() => setReview(null)}
+          onConfirm={() =>
+            handleContribution(
+              review.contribution.contributionId,
+              review.action,
+            )
+          }
+          onSuccess={() => {
+            setReview(null);
+            toast.success(
+              rejecting ? "Contribution rejected." : "Contribution approved.",
+            );
+            onReviewed(review.contribution.contributionId);
+          }}
+          failure="Couldn’t save this review. Try again."
+        >
+          <p>
+            {rejecting
+              ? "Pending files will be permanently deleted. Published files will be kept. This cannot be undone."
+              : "The pending files will be published."}
+          </p>
+          <ul className="mt-3 list-disc pl-4">
+            {pending.map((f) => (
+              <li key={f._id}>{f.name}</li>
+            ))}
+          </ul>
+        </ConfirmDialog>
+      )}
     </div>
   );
 }
