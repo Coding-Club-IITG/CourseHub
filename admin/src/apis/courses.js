@@ -9,7 +9,24 @@ export const fetchCourses = async () => {
         Authorization: "Bearer admin-coursehub-cc23-golang",
       },
     });
-    return await response.json();
+    if (!response.ok) {
+      throw new Error(`Failed to load courses (${response.status})`);
+    }
+
+    const courses = await response.json();
+    if (
+      !Array.isArray(courses) ||
+      courses.some(
+        (course) =>
+          typeof course?.code !== "string" ||
+          !course.code.trim() ||
+          typeof course.name !== "string" ||
+          (course.children != null && !Array.isArray(course.children)),
+      )
+    ) {
+      throw new Error("Invalid course list");
+    }
+    return courses;
   } catch (error) {
     console.error("Error fetching courses:", error);
     throw error;

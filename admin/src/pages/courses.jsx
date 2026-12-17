@@ -23,6 +23,7 @@ import {
 } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { ListError } from "@/components/ui/list-error";
 import { Badge } from "@/components/ui/badge";
 import {
   Modal,
@@ -39,11 +40,17 @@ import {
 } from "@/apis/courses";
 import { useNavigate } from "react-router-dom";
 
+const pageClassName =
+  "min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-50";
+const headerClassName =
+  "bg-white/80 backdrop-blur-sm rounded-2xl shadow-lg border border-gray-200/50 p-6 transition-all duration-300 hover:shadow-xl";
+
 function Courses() {
   const navigate = useNavigate();
   const [courses, setCourses] = useState([]);
   const [search, setSearch] = useState("");
-  const [loading, setLoading] = useState(true);
+  const [listStatus, setListStatus] = useState("loading");
+  const loading = listStatus === "loading";
   const [currentPage, setCurrentPage] = useState(1);
   const [hoveredRow, setHoveredRow] = useState(null);
   const [showOnlyNameless, setShowOnlyNameless] = useState(false);
@@ -69,19 +76,24 @@ function Courses() {
   const itemsPerPage = 10;
 
   useEffect(() => {
+    if (!loading) return;
+
+    let active = true;
     const loadCourses = async () => {
       try {
         const data = await fetchCourses();
+        if (!active) return;
         setCourses(data);
-        setLoading(false);
-      } catch (error) {
-        console.error("Error loading courses:", error);
-        setCourses([]);
-        setLoading(false);
+        setListStatus("ready");
+      } catch {
+        if (active) setListStatus("error");
       }
     };
     loadCourses();
-  }, []);
+    return () => {
+      active = false;
+    };
+  }, [loading]);
 
   const handleRename = async (oldCode, newName, newCode) => {
     try {
@@ -307,13 +319,9 @@ function Courses() {
         setSyncProgress({ current, total });
       });
       setSyncResults(results);
-
-      // Refresh courses list
-      const data = await fetchCourses();
-      setCourses(data);
-
       setShowConfirmDialog(false);
       setShowUploadModal(false);
+      setListStatus("loading");
     } catch (error) {
       console.error("Error syncing courses:", error);
     } finally {
@@ -363,25 +371,47 @@ function Courses() {
     }
   }, [totalPages, currentPage]);
 
+  const heading = (
+    <div className="flex items-center space-x-4">
+      <div className="p-3 bg-gradient-to-br from-blue-500 to-blue-600 rounded-xl shadow-lg">
+        <FaBook className="h-7 w-7 text-white" />
+      </div>
+      <div>
+        <h1 className="text-4xl font-bold bg-gradient-to-r from-gray-900 to-gray-700 bg-clip-text text-transparent">
+          Courses
+        </h1>
+        {listStatus !== "error" && (
+          <p className="text-gray-600 mt-2 text-lg">
+            Manage and view all courses in the system
+          </p>
+        )}
+      </div>
+    </div>
+  );
+
+  if (listStatus === "error") {
+    return (
+      <div className={pageClassName}>
+        <div className="p-6">
+          <div className={`${headerClassName} space-y-6`}>
+            {heading}
+            <ListError
+              title="Couldn’t load the course list"
+              onRetry={() => setListStatus("loading")}
+            />
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-50">
+    <div className={pageClassName}>
       <div className="p-6 space-y-6">
         {/* Header Section */}
-        <div className="bg-white/80 backdrop-blur-sm rounded-2xl shadow-lg border border-gray-200/50 p-6 transition-all duration-300 hover:shadow-xl">
+        <div className={headerClassName}>
           <div className="flex items-center justify-between mb-6">
-            <div className="flex items-center space-x-4">
-              <div className="p-3 bg-gradient-to-br from-blue-500 to-blue-600 rounded-xl shadow-lg">
-                <FaBook className="h-7 w-7 text-white" />
-              </div>
-              <div>
-                <h1 className="text-4xl font-bold bg-gradient-to-r from-gray-900 to-gray-700 bg-clip-text text-transparent">
-                  Courses
-                </h1>
-                <p className="text-gray-600 mt-2 text-lg">
-                  Manage and view all courses in the system
-                </p>
-              </div>
-            </div>
+            {heading}
             <div className="flex items-center space-x-4">
               <div className="text-right space-y-1">
                 <Badge
@@ -405,7 +435,9 @@ function Courses() {
                 })()}
               </div>
               <Button
-                className="bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 shadow-lg transition-all duration-200 transform hover:scale-105"
+                variant="primary"
+                className="duration-200 transform hover:scale-105"
+                disabled={loading}
                 onClick={() => setShowUploadModal(true)}
               >
                 <FaPlus className="mr-2 h-4 w-4" />
