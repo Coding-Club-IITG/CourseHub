@@ -136,3 +136,23 @@
     padding: 8px;
   }
 }
+
+.course-toggle {
+  --ch-focus: var(--ch-gold);
+  display: inline-flex;
+  align-items: center;
+  text-align: left;
+  gap: var(--ch-space-2);
+  cursor: pointer;
+  background: none;
+  border: 0;
+  min-height: var(--ch-touch);
+  &:before {
+    content: "";
+    border: 0.32em solid transparent;
+    border-left-color: currentColor;
+  }
+  &[aria-expanded="true"]:before {
+    transform: rotate(90deg);
+  }
+}

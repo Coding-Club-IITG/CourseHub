@@ -216,69 +216,27 @@ const Dashboard = () => {
 
           {user.user.previousCourses?.length > 0 && (
             <>
-              <div
+              <button
+                type="button"
+                className="course-toggle subheading bold light"
+                aria-expanded={showPrevious}
                 onClick={() => setShowPrevious(!showPrevious)}
-                style={{
-                  cursor: "pointer",
-                  display: "inline-flex",
-                  alignItems: "center",
-                  gap: "8px",
-                }}
               >
-                <span
-                  style={{
-                    transition: "transform 0.2s",
-                    transform: showPrevious ? "rotate(0deg)" : "rotate(-90deg)",
-                    color: "white",
-                    fontSize: "0.85em",
-                  }}
-                >
-                  ▼
-                </span>
-                <SubHeading
-                  text={
-                    showPrevious
-                      ? "HIDE PREVIOUS COURSES"
-                      : "SHOW PREVIOUS COURSES"
-                  }
-                  color={"light"}
-                  type={"bold"}
-                />
-              </div>
-
+                {showPrevious ? "HIDE" : "SHOW"} PREVIOUS COURSES
+              </button>
               {showPrevious && (
                 <div className="previous-courses-wrapper">
                   {user.user.previousCourses.map((semesterGroup, semIndex) => (
                     <div key={semIndex} style={{ marginLeft: "20px" }}>
                       <Space amount={20} />
-                      <div
-                        style={{
-                          cursor: "pointer",
-                          display: "inline-flex",
-                          alignItems: "center",
-                          gap: "8px",
-                        }}
+                      <button
+                        type="button"
+                        className="course-toggle subheading bold light"
+                        aria-expanded={!!openSemesters[semIndex]}
                         onClick={() => toggleSemester(semIndex)}
                       >
-                        <span
-                          style={{
-                            transition:
-                              "transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1)",
-                            transform: openSemesters[semIndex]
-                              ? "rotate(0deg)"
-                              : "rotate(-90deg)",
-                            color: "white",
-                            fontSize: "0.85em",
-                          }}
-                        >
-                          ▼
-                        </span>
-                        <SubHeading
-                          text={`Semester ${semesterGroup.semester} (${semesterGroup.year})`}
-                          color={"light"}
-                          type={"bold"}
-                        />
-                      </div>
+                        Semester {semesterGroup.semester} ({semesterGroup.year})
+                      </button>
                       {openSemesters[semIndex] && (
                         <div className="previous-courses-wrapper">
                           <Space amount={20} />
