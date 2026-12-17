@@ -2,17 +2,14 @@ import "./styles.scss";
 import { useState } from "react";
 import { useSelector } from "react-redux";
 import { useDispatch } from "react-redux";
-import {
-  ChangeFolder,
-  PushFolderHistory,
-} from "../../../../actions/file-browser-actions";
+import { ChangeFolder } from "../../../../actions/file-browser-actions";
 import { deleteFolder, renameFolder } from "../../../../api/folder";
 import { toast } from "../../../../feedback";
 import { RemoveDialog } from "../remove-dialog";
 import { ItemActions, RenameDialog } from "../item-actions";
 import { getSubtreeFileCount } from "../../../../utils/folder-utils";
 
-import { useLocation, useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 
 const BrowseFolder = ({
   name,
@@ -23,7 +20,7 @@ const BrowseFolder = ({
 }) => {
   const dispatch = useDispatch();
   const navigate = useNavigate();
-  const location = useLocation();
+
   const currentFolder = useSelector((state) => state.fileBrowser.currentFolder);
   const isBR = useSelector((state) => state.user.user.isBR);
   const [showConfirm, setShowConfirm] = useState(false);
@@ -63,20 +60,9 @@ const BrowseFolder = ({
   };
 
   const onClick = (folderData) => {
-    if (currentFolder) {
-      dispatch(PushFolderHistory(currentFolder));
-    }
-    dispatch(ChangeFolder(folderData));
-    if (courseCode && folderData?._id) {
-      // Carry the ancestor path in router state so the back button survives refreshes.
-      const parentPath = [...(location.state?.parentPath || [])];
-      if (currentFolder?._id) parentPath.push(currentFolder._id);
-      navigate(`/browse/${courseCode}/${folderData._id}`, {
-        state: { parentPath },
-      });
-    }
+    if (courseCode && folderData?._id)
+      navigate(`/browse/${courseCode}/${folderData._id}`);
   };
-
   const handleDelete = async () => {
     const response = await deleteFolder({
       folder: folderData,

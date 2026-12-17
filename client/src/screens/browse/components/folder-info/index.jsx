@@ -14,7 +14,7 @@ import {
   getSubtreeFileCount,
   findParentFolder,
 } from "../../../../utils/folder-utils";
-import { useLocation, useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 
 async function buildArchive(folderId, courseCode, isBR) {
   const zip = new JSZip();
@@ -66,14 +66,9 @@ const FolderInfo = ({
   const [isAdding, setIsAdding] = useState(false);
   const [isDownloading, setIsDownloading] = useState(false);
   const navigate = useNavigate();
-  const location = useLocation();
-  const currentCourse = useSelector((state) => state.fileBrowser.currentCourse);
-  const parentPath = location.state?.parentPath || [];
-  // Links opened directly have no router state, so fall back to searching the course tree.
-  const parentFolderId = parentPath.length
-    ? parentPath[parentPath.length - 1]
-    : findParentFolder(currentCourse, folderId)?._id;
 
+  const currentCourse = useSelector((state) => state.fileBrowser.currentCourse);
+  const parent = findParentFolder(currentCourse, folderId);
   const user = useSelector((state) => state.user.user);
   const isReadOnlyCourse =
     user?.readOnly?.some(
@@ -189,26 +184,19 @@ const FolderInfo = ({
     }
   };
 
-  const handleBackButton = () => {
-    if (!parentFolderId) return;
-    navigate(`/browse/${courseCode}/${parentFolderId}`, {
-      state: { parentPath: parentPath.slice(0, -1) },
-    });
-  };
-
   return (
     <>
       <div className="folder-info">
         <div className="info">
-          <p className="path">{path}</p>
+          {!isMobileView && <p className="path">{path}</p>}
           <div className="curr-folder" key={folderId || name}>
-            {parentFolderId && (
+            {parent && (
               <button
                 type="button"
                 className="folder-back-btn"
-                onClick={handleBackButton}
-                title="Go back"
-                aria-label="Go back to previous folder"
+                onClick={() => navigate(`/browse/${courseCode}/${parent._id}`)}
+                title={`Back to ${parent.name}`}
+                aria-label={`Back to ${parent.name}`}
               >
                 <svg
                   className="arrow-out"
@@ -245,7 +233,10 @@ const FolderInfo = ({
               </button>
             )}
 
-            <p className="folder-name">{name}</p>
+            <p className="folder-name" title={name}>
+              {isMobileView && !parent ? courseCode + " · " : ""}
+              {name}
+            </p>
             {currentFolder && (
               <span
                 className="folder-header-count-badge"

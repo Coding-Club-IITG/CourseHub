@@ -8,7 +8,6 @@ import {
   ChangeCurrentCourse,
   ChangeFolder,
   UpdateCourses,
-  ClearFolderHistory,
   RefreshCurrentFolder,
 } from "../../../../actions/file-browser-actions";
 
@@ -68,7 +67,6 @@ const YearInfo = ({
     dispatch(ChangeCurrentCourse(latestYears, latestCourse.code));
     dispatch(ChangeCurrentYearData(nextYearIndex, nextYearChildren));
     dispatch(ChangeFolder(nextYearFolder));
-    dispatch(ClearFolderHistory());
     dispatch(RefreshCurrentFolder());
 
     if (courseCode && nextYearFolder?._id) {
@@ -97,7 +95,6 @@ const YearInfo = ({
                   <span
                     className={`year ${currYear === idx ? "selected" : ""}`}
                     onClick={() => {
-                      dispatch(ClearFolderHistory());
                       dispatch(
                         ChangeCurrentYearData(idx, course[idx]?.children || []),
                       );

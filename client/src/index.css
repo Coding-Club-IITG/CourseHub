@@ -19,10 +19,6 @@
   --ch-notice-top: calc(8vh + 80px + var(--ch-space-4));
 }
 
-.App:has(.mobile-back-btn-circular) {
-  --ch-notice-bottom: 6rem;
-}
-
 @media (prefers-reduced-motion: reduce) {
   *:not(.Toastify__progress-bar),
   *::before,

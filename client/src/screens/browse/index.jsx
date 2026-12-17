@@ -17,8 +17,6 @@ import {
   ChangeFolder,
   LoadCourses,
   UpdateCourses,
-  PopFolderHistory,
-  ClearFolderHistory,
 } from "../../actions/file-browser-actions";
 import { getColors } from "../../utils/colors";
 import {
@@ -61,7 +59,6 @@ const BrowseScreen = () => {
   const isMobile = useIsMobile();
   const user = useSelector((state) => state.user);
   const storedFolder = useSelector((state) => state.fileBrowser.currentFolder);
-  const folderHistory = useSelector((state) => state.fileBrowser.folderHistory);
   const refreshKey = useSelector((state) => state.fileBrowser.refreshKey);
   const storedCourse = useSelector((state) => state.fileBrowser.currentCourse);
   const currCourseCode = useSelector(
@@ -159,7 +156,6 @@ const BrowseScreen = () => {
       dispatch(AddNewCourseLocal(data));
       dispatch(ChangeCurrentCourse(years, code.toUpperCase()));
       dispatch(ChangeCurrentYearData(index, years[index]?.children || []));
-      dispatch(ClearFolderHistory());
       dispatch(
         ChangeFolder(
           folderId ? findFolderById(years, folderId) : years[index] || null,
@@ -172,7 +168,6 @@ const BrowseScreen = () => {
       setCourseLoad({ code, status: "loading" });
       dispatch(ChangeCurrentCourse(null, null));
       dispatch(ChangeFolder(null));
-      dispatch(ClearFolderHistory());
     }
 
     const isStale = () =>
@@ -317,28 +312,6 @@ const BrowseScreen = () => {
           ? "No data available for this course"
           : "Select a course...";
 
-  const handleBackClick = async () => {
-    if (folderHistory.length > 0) {
-      const previousFolder = folderHistory[folderHistory.length - 1];
-      dispatch(PopFolderHistory());
-      if (previousFolder && previousFolder._id) {
-        dispatch(ChangeFolder(previousFolder));
-        const isRootYear = currCourse.some((y) => y._id === previousFolder._id);
-        if (isRootYear) {
-          navigate(`/browse/${currCourseCode}`);
-        } else {
-          navigate(`/browse/${currCourseCode}/${previousFolder._id}`);
-        }
-      } else {
-        navigate(`/browse/${currCourseCode}`);
-      }
-    } else {
-      navigate(`/browse/${currCourseCode}`);
-    }
-  };
-
-  const canGoBack =
-    ready && (folderHistory.length > 0 || !!(folderId && folderData?._id));
   const courses = [
     ...(user.user?.courses || []),
     ...(user.localCourses || []),
@@ -377,7 +350,6 @@ const BrowseScreen = () => {
     if (selectedYearIndex !== currYear && !isNaN(selectedYearIndex)) {
       const selectedYear = allYears[selectedYearIndex];
       if (selectedYear) {
-        dispatch(ClearFolderHistory()); // Clear folder history when changing years
         dispatch(
           ChangeCurrentYearData(selectedYearIndex, selectedYear.children),
         );
@@ -391,6 +363,54 @@ const BrowseScreen = () => {
     }
   };
 
+  const panel = (
+    <>
+      {" "}
+      {folderData && (
+        <FolderInfo
+          isMobileView={isMobile}
+          isBR={user.user.isBR}
+          path={folderData?.path ? folderData.path : ""}
+          name={folderData?.name ? folderData.name : HeaderText}
+          canDownload={folderData?.childType === "File"}
+          contributionHandler={() => setShowUpload(true)}
+          folderId={folderData?._id}
+          courseCode={
+            currCourseCode ||
+            (folderData?.courses ? folderData.courses[0] : folderData.course)
+          }
+        />
+      )}
+      <div className="files">
+        {!folderData ? (
+          noFolder
+        ) : folderData?.childType === "File" ? (
+          <FileController files={folderData.children} isMobileView={isMobile} />
+        ) : folderData?.children?.length === 0 ? (
+          <div
+            className="empty-folder"
+            key={folderData?._id || "empty-folders"}
+          >
+            <p className="empty-message">No folders available.</p>
+          </div>
+        ) : (
+          folderData?.children.map((folder) => (
+            <BrowseFolder
+              key={folder._id}
+              name={folder.name}
+              subject={
+                currCourseCode ||
+                (folder.courses ? folder.courses[0] : folder.course)
+              }
+              folderData={folder}
+              parentFolder={folderData}
+              isMobileView={isMobile}
+            />
+          ))
+        )}
+      </div>
+    </>
+  );
   return (
     <Container color={"light"} type={"fluid"}>
       <div className="navbar-browse-screen">
@@ -436,47 +456,7 @@ const BrowseScreen = () => {
                   />
                 </div>
               </div>
-              <div className="files">
-                {canGoBack && (
-                  <button
-                    className="mobile-back-btn-circular"
-                    onClick={handleBackClick}
-                  >
-                    <i className="fa fa-arrow-left" aria-hidden="true"></i>
-                    <span>Back</span>
-                  </button>
-                )}
-                {!folderData ? (
-                  noFolder
-                ) : folderData?.childType === "File" ? (
-                  <FileController
-                    files={folderData.children}
-                    isMobileView={isMobile}
-                  />
-                ) : folderData?.children?.length === 0 ? (
-                  <div
-                    className="empty-folder"
-                    key={folderData?._id || "empty-folders"}
-                  >
-                    <p className="empty-message">No folders available.</p>
-                  </div>
-                ) : (
-                  folderData?.children.map((folder, idx) => (
-                    <BrowseFolder
-                      key={folder._id}
-                      name={folder.name}
-                      subject={
-                        currCourseCode ||
-                        (folder.courses ? folder.courses[0] : folder.course)
-                      }
-                      folderData={folder}
-                      parentFolder={folderData}
-                      isMobileView={isMobile}
-                      index={idx}
-                    />
-                  ))
-                )}
-              </div>
+              {panel}
             </div>
           </>
         ) : (
@@ -537,55 +517,7 @@ const BrowseScreen = () => {
         )}
         {!isMobile && (
           <>
-            <div className="middle">
-              {folderData && (
-                <FolderInfo
-                  isBR={user.user.isBR}
-                  path={folderData?.path ? folderData.path : ""}
-                  name={folderData?.name ? folderData.name : HeaderText}
-                  canDownload={folderData?.childType === "File"}
-                  contributionHandler={() => setShowUpload(true)}
-                  folderId={folderData?._id}
-                  courseCode={
-                    currCourseCode ||
-                    (folderData?.courses
-                      ? folderData.courses[0]
-                      : folderData.course)
-                  }
-                />
-              )}
-              <div className="files">
-                {!folderData ? (
-                  noFolder
-                ) : folderData?.childType === "File" ? (
-                  <FileController
-                    files={folderData.children}
-                    isMobileView={isMobile}
-                  />
-                ) : folderData?.children?.length === 0 ? (
-                  <div
-                    className="empty-folder"
-                    key={folderData?._id || "empty-folders"}
-                  >
-                    <p className="empty-message">No folders available.</p>
-                  </div>
-                ) : (
-                  folderData?.children.map((folder, idx) => (
-                    <BrowseFolder
-                      key={folder._id}
-                      name={folder.name}
-                      subject={
-                        currCourseCode ||
-                        (folder.courses ? folder.courses[0] : folder.course)
-                      }
-                      folderData={folder}
-                      parentFolder={folderData}
-                      index={idx}
-                    />
-                  ))
-                )}
-              </div>
-            </div>
+            <div className="middle">{panel}</div>
             <div className="right">
               {ready && (
                 <YearInfo
