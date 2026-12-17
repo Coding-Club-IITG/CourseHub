@@ -4,7 +4,7 @@ import { useNavigate } from "react-router-dom";
 import { getUser } from "./api/user";
 import { fetchUserCoursesData } from "./api/course";
 import { toast } from "./feedback";
-import "./loading.css";
+import Loader from "./components/loader";
 import { LoginUser } from "./actions/user-actions";
 import { useDispatch } from "react-redux";
 
@@ -47,12 +47,16 @@ const LoadingPage = () => {
   }, [dispatch, navigate]);
 
   return (
-    <div className="loading-page">
-      <div className="loader"></div>
-      <div className="loading-text">
-        <h2>Fetching your courses</h2>
-        <h2>This may take up to a minute</h2>
-      </div>
+    <div className="loading-page session-loading" role="status">
+      <Loader
+        text={
+          <>
+            Fetching your courses
+            <br />
+            This may take up to a minute
+          </>
+        }
+      />
     </div>
   );
 };

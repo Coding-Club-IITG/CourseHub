@@ -48,7 +48,7 @@ export default function PrivateRoutes() {
     return guest ? (
       <LandingPage />
     ) : (
-      <div className="session-loading">
+      <div className="session-loading" role="status">
         <Loader />
       </div>
     );
