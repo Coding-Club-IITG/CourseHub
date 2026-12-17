@@ -11,7 +11,6 @@ const groups = [
     [
       ["Students", "students"],
       ["Courses", "courses"],
-      ["Courses Without BR", "courses-without-br"],
     ],
   ],
   [

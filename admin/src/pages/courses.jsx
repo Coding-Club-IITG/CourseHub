@@ -1,7 +1,8 @@
 import { toast } from "../feedback";
 import { useEffect, useState, useMemo } from "react";
 import { FiEdit2, FiUpload, FiTrash2, FiX, FiCheck } from "react-icons/fi";
-import { Link } from "react-router-dom";
+import { fetchCoursesWithoutBR } from "@/apis/br";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { Table } from "@/components/ui/table";
 import { PageHeading, FilterBar, EmptyState } from "@/components/ui/page";
 import { Button } from "@/components/ui/button";
@@ -23,8 +24,42 @@ function duplicateCodes(courses) {
   return duplicates;
 }
 
+function useCoverage(courses) {
+  const [result, setResult] = useState(null);
+  const [attempt, retry] = useState(0);
+  useEffect(() => {
+    if (!courses.length) return;
+    let active = true;
+    fetchCoursesWithoutBR()
+      .then(({ coursesWithoutBR }) => {
+        const missing = new Set(coursesWithoutBR.map((c) => normalize(c.code)));
+        if (active) setResult({ courses, missing });
+      })
+      .catch(() => {
+        if (active) setResult({ courses, failed: true });
+      });
+    return () => {
+      active = false;
+    };
+  }, [courses, attempt]);
+  return {
+    ...(result?.courses === courses ? result : null),
+    retry: () => {
+      setResult(null);
+      retry((n) => n + 1);
+    },
+  };
+}
+
 function Courses() {
   const [courses, setCourses] = useState([]);
+  const { missing, failed, retry } = useCoverage(courses);
+  const location = useLocation();
+  const navigate = useNavigate();
+  const withoutBR =
+    new URLSearchParams(location.search).get("br") === "missing";
+  const setWithoutBR = (enabled) =>
+    navigate(enabled ? "?br=missing" : location.pathname, { replace: true });
   const [search, setSearch] = useState("");
   const [listStatus, setListStatus] = useState("loading");
   const loading = listStatus === "loading";
@@ -123,6 +158,7 @@ function Courses() {
     ({ code, name }) =>
       (normalize(code).includes(normalize(term)) ||
         name.toLowerCase().includes(term)) &&
+      (!withoutBR || !missing || missing.has(normalize(code))) &&
       (!showOnlyNameless || name === "Name Unavailable" || !name.trim()) &&
       (!showOnlyDuplicates || duplicates.has(normalize(code))),
   );
@@ -135,6 +171,7 @@ function Courses() {
     setCurrentPage(page);
   };
   const clear = () => {
+    if (withoutBR) setWithoutBR(false);
     setSearch("");
     setShowOnlyDuplicates(false);
     setShowOnlyNameless(false);
@@ -189,13 +226,47 @@ function Courses() {
             }}
           >
             {filter(
+              withoutBR,
+              setWithoutBR,
+              <>
+                Without BR{" "}
+                {missing && <Badge variant="warning">{missing.size}</Badge>}
+              </>,
+            )}
+            {filter(
               showOnlyDuplicates,
               setShowOnlyDuplicates,
               "Duplicate code",
             )}
             {filter(showOnlyNameless, setShowOnlyNameless, "Missing name")}
           </FilterBar>
-          {!rows.length ? (
+          {failed ? (
+            <div
+              className="mb-4 flex flex-wrap items-center justify-between p-3 rounded-lg bg-(--ch-warning-bg) text-warning"
+              role="alert"
+            >
+              BR coverage unavailable. Showing courses without the BR filter.
+              <Button size="sm" variant="outline" onClick={retry}>
+                Retry
+              </Button>
+            </div>
+          ) : (
+            withoutBR &&
+            courses.length > 0 && (
+              <div
+                className="mb-4 flex flex-wrap items-center justify-between p-3 rounded-lg bg-(--ch-warning-bg) text-warning"
+                role="status"
+              >
+                {missing
+                  ? "These courses have no enrolled branch representative."
+                  : "Checking BR coverage…"}
+              </div>
+            )
+          )}
+          {withoutBR &&
+          !missing &&
+          !failed &&
+          courses.length > 0 ? null : !rows.length ? (
             <EmptyState title="No matching courses">
               <p>Try a shorter search or remove a filter.</p>
               <Button variant="outline" onClick={clear}>
@@ -210,6 +281,7 @@ function Courses() {
                     <th className="w-[14%]">Code</th>
                     <th>Course name</th>
                     <th className="w-[10%]">Folders</th>
+                    <th className="w-[16%]">BR coverage</th>
                     <th className="w-[100px]">Actions</th>
                   </tr>
                 </thead>
@@ -279,6 +351,17 @@ function Courses() {
                             {" "}
                             {count === 1 ? "folder" : "folders"}
                           </span>
+                        </td>
+                        <td className="status">
+                          {failed ? (
+                            "Unknown"
+                          ) : !missing ? (
+                            "Checking…"
+                          ) : missing.has(normalize(code)) ? (
+                            <Badge variant="warning">No BR</Badge>
+                          ) : (
+                            "Covered"
+                          )}
                         </td>
                         <td>
                           <div className="flex justify-end">
@@ -360,7 +443,7 @@ function Courses() {
                     </Button>
                   </div>
                 )}
-                {term || showOnlyDuplicates || showOnlyNameless ? (
+                {withoutBR || term || showOnlyDuplicates || showOnlyNameless ? (
                   <Button size="sm" variant="link" onClick={clear}>
                     Clear filters
                   </Button>
