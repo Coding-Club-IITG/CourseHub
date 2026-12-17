@@ -39,12 +39,8 @@
     flex: 3;
     max-width: 300px;
     border-right: 1px solid rgba(0, 0, 0, 0.33);
+    min-width: 0;
     overflow-y: auto;
-    scrollbar-width: none;
-    -ms-overflow-style: none;
-    &::-webkit-scrollbar {
-      display: none;
-    }
     .heading {
       padding: 10px 20px;
       font-weight: 700;
@@ -63,9 +59,10 @@
     }
   }
   .middle {
+    min-width: 0;
     flex: 6;
     border-right: 1px solid rgba(0, 0, 0, 0.33);
-    overflow: scroll;
+    overflow: auto;
     scrollbar-width: none;
     -ms-overflow-style: none;
 
@@ -595,5 +592,25 @@
   100% {
     opacity: 1;
     transform: translateX(0);
+  }
+}
+
+.controller .files:has(> .browse-folder) {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 12rem), 1fr));
+  gap: var(--ch-space-4);
+  padding: var(--ch-space-6);
+  align-content: start;
+  @media (max-width: 768px) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--ch-space-3);
+    padding: var(--ch-space-4);
+  }
+  @media (max-width: 359px) {
+    gap: var(--ch-space-2);
+    padding: var(--ch-space-3);
+  }
+  @media (max-width: 279px) {
+    grid-template-columns: 1fr;
   }
 }

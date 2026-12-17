@@ -33,7 +33,12 @@ const Collapsible = ({ course, color }) => {
     Array.isArray(yearTree);
   return (
     <div className={`collapsible ${open}`}>
-      <div className="main" onClick={onClick}>
+      <button
+        type="button"
+        aria-expanded={open}
+        className="main"
+        onClick={onClick}
+      >
         <div
           className="color"
           style={{ backgroundColor: color ? color : "#6F8FFE" }}
@@ -49,9 +54,9 @@ const Collapsible = ({ course, color }) => {
           </div>
           <div className="arrow"></div>
         </div>
-      </div>
-      <div className="collapsible-content">
-        {showTree && <FolderController folders={yearTree} />}
+      </button>
+      <div className="collapsible-content" hidden={!open}>
+        {open && showTree && <FolderController folders={yearTree} />}
       </div>
     </div>
   );

@@ -9,7 +9,7 @@ import {
 import { deleteFolder, renameFolder } from "../../../../api/folder";
 import { toast } from "../../../../feedback";
 import { RemoveDialog } from "../remove-dialog";
-import { FolderRename } from "./folder-rename.jsx";
+import { ItemActions, RenameDialog } from "../item-actions";
 import { getSubtreeFileCount } from "../../../../utils/folder-utils";
 
 import { useLocation, useNavigate } from "react-router-dom";
@@ -20,7 +20,6 @@ const BrowseFolder = ({
   folderData,
   parentFolder,
   isMobileView = false,
-  index = 0,
 }) => {
   const dispatch = useDispatch();
   const navigate = useNavigate();
@@ -49,22 +48,18 @@ const BrowseFolder = ({
   const [isEditing, setIsEditing] = useState(false);
 
   const setFolderName = async (newName) => {
-    try {
-      const renamedFolder = await renameFolder(folderData._id, newName);
-      toast.success("Folder renamed successfully!");
-      dispatch(
-        ChangeFolder({
-          ...currentFolder,
-          children: (currentFolder?.children || []).map((child) =>
-            child._id === folderData._id
-              ? { ...child, name: renamedFolder.name }
-              : child,
-          ),
-        }),
-      );
-    } catch {
-      toast.error("Failed to rename folder");
-    }
+    const renamedFolder = await renameFolder(folderData._id, newName);
+    toast.success("Folder renamed successfully!");
+    dispatch(
+      ChangeFolder({
+        ...currentFolder,
+        children: (currentFolder?.children || []).map((child) =>
+          child._id === folderData._id
+            ? { ...child, name: renamedFolder.name }
+            : child,
+        ),
+      }),
+    );
   };
 
   const onClick = (folderData) => {
@@ -103,67 +98,39 @@ const BrowseFolder = ({
 
   return (
     <>
-      <div
-        className="browse-folder"
-        onClick={() => onClick(folderData)}
-        style={{ animationDelay: `${Math.min(index * 30, 150)}ms` }}
-      >
-        <div className="content">
-          <div className="top">
-            <p className="path">{""}</p>
-            {!isEditing ? (
-              <div className="name-container">
-                <span className="name">
-                  {name ? name : "Name"}
-                  {!isMobileView && isBR && !isReadOnlyCourse && (
-                    <div
-                      className="rename-tick"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        setIsEditing(true);
-                      }}
-                    ></div>
-                  )}
-                </span>
-                <span
-                  className="file-count"
-                  title={`${fileCount} files in subtree`}
-                >
-                  {fileCount === 0
-                    ? "EMPTY"
-                    : `${fileCount} ${fileCount === 1 ? "FILE" : "FILES"}`}
-                </span>
-              </div>
-            ) : (
-              <FolderRename
-                initialName={name}
-                onCancel={() => setIsEditing(false)}
-                onSave={(newName) => {
-                  setFolderName(newName);
-                  setIsEditing(false);
-                }}
-              />
-            )}
-            {!isMobileView && isBR && !isReadOnlyCourse && (
-              <button
-                type="button"
-                aria-label={`Delete folder ${name}`}
-                className="delete"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  setShowConfirm(true);
-                }}
-                title="Delete folder"
-              />
-            )}
-          </div>
-          <div className="bottom">
-            <p className="subject">
-              {subject ? subject.toUpperCase() : "Subject Here"}
-            </p>
-          </div>
-        </div>
+      <div className="browse-folder">
+        <button
+          type="button"
+          className="folder-open"
+          title={name}
+          onClick={() => onClick(folderData)}
+        >
+          <span className="name">{name}</span>
+          <span className="file-count">
+            {fileCount === 0
+              ? "Empty"
+              : `${fileCount} ${fileCount === 1 ? "file" : "files"}`}
+          </span>
+          <span className="subject">{courseCode}</span>
+        </button>
+        {!isMobileView && isBR && !isReadOnlyCourse && (
+          <ItemActions
+            name={name}
+            actions={{
+              Rename: () => setIsEditing(true),
+              Delete: () => setShowConfirm(true),
+            }}
+          />
+        )}
       </div>
+      {isEditing && (
+        <RenameDialog
+          kind="folder"
+          initialName={name}
+          onSave={setFolderName}
+          onCancel={() => setIsEditing(false)}
+        />
+      )}
       {showConfirm && !isMobileView && isBR && !isReadOnlyCourse && (
         <RemoveDialog
           kind="folder"

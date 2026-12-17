@@ -2,6 +2,11 @@
   max-width: 300px;
   user-select: none;
   .main {
+    border: 0;
+    background: transparent;
+    text-align: left;
+    width: 100%;
+    overflow-wrap: anywhere;
     cursor: pointer;
     display: flex;
     transition: background-color 0.15s ease;
@@ -16,6 +21,7 @@
     }
     .content {
       padding-left: 10px;
+      min-width: 0;
       width: 100%;
 
       border-bottom: 1px solid rgba(0, 0, 0, 0.33);
@@ -52,18 +58,5 @@
         }
       }
     }
-    .collapsible-content {
-      max-height: 1200px;
-      opacity: 1;
-      border-bottom: 1px solid rgba(0, 0, 0, 0.33);
-    }
-  }
-  .collapsible-content {
-    max-height: 0;
-    opacity: 0;
-    overflow: hidden;
-    transition:
-      max-height 0.3s cubic-bezier(0.16, 1, 0.3, 1),
-      opacity 0.25s ease;
   }
 }
