@@ -1,5 +1,4 @@
 import "./styles.scss";
-import Wrapper from "../contributions/components/wrapper";
 import SectionShare from "./components/share-overlay";
 import CopyToClipboard from "react-copy-to-clipboard";
 import { toast } from "../../feedback";
@@ -9,8 +8,10 @@ const Share = (props) => {
   };
   return (
     <SectionShare>
-      <Wrapper>
-        <div className="share-heading">Share the Link</div>
+      <div role="dialog" aria-modal="true" aria-labelledby="share-title">
+        <div className="share-heading" id="share-title">
+          Share the Link
+        </div>
         <div className="encloser">
           <input
             type="text"
@@ -23,7 +24,7 @@ const Share = (props) => {
           </CopyToClipboard>
         </div>
         <div className="bottom-banner"></div>
-      </Wrapper>
+      </div>
     </SectionShare>
   );
 };

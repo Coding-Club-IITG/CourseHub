@@ -101,11 +101,7 @@ const BrowseScreen = () => {
   if (folderData?.childType == "File" && folderData?.children?.length > 1)
     folderData?.children.sort(sortFile); //sorting current folder files by name
 
-  const contributionHandler = () => {
-    const collection = document.getElementsByClassName("contri");
-    const contributionSection = collection[0];
-    contributionSection.classList.add("show");
-  };
+  const [showUpload, setShowUpload] = useState(false);
   const dispatch = useDispatch();
   const [loading, setLoading] = useState(true);
 
@@ -557,7 +553,7 @@ const BrowseScreen = () => {
                   path={folderData?.path ? folderData.path : ""}
                   name={folderData?.name ? folderData.name : HeaderText}
                   canDownload={folderData?.childType === "File"}
-                  contributionHandler={contributionHandler}
+                  contributionHandler={() => setShowUpload(true)}
                   folderId={folderData?._id}
                   courseCode={
                     currCourseCode ||
@@ -626,7 +622,7 @@ const BrowseScreen = () => {
           link={`${window.location.origin}/browse/${currCourseCode}/${folderData._id}`}
         />
       )}
-      {!isMobile && <Contributions />}
+      {showUpload && <Contributions onClose={() => setShowUpload(false)} />}
     </Container>
   );
 };
