@@ -82,13 +82,13 @@ const AddBRs = ({ onSuccess, onClose }) => {
   };
 
   return (
-    <Modal isOpen={true} onClose={onClose}>
+    <Modal label="Add Branch Representatives" isOpen={true} onClose={onClose}>
       <ModalCloseButton onClose={onClose} />
-      <ModalHeader className="text-xl font-bold text-gray-900 mb-0">
+      <ModalHeader className="text-xl font-bold text-gray-900 mb-0 pr-5">
         Add Branch Representatives
       </ModalHeader>
 
-      <div className="flex gap-1 mt-4 mb-5 bg-gray-100 p-1 rounded-lg">
+      <div className="flex flex-wrap gap-1 mt-4 mb-5 bg-gray-100 p-1 rounded-lg">
         <button
           onClick={() => setTab("single")}
           className={`flex-1 flex items-center justify-center gap-2 py-2 px-3 rounded-md text-sm font-medium transition-all duration-200 ${

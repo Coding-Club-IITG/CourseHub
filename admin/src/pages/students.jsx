@@ -8,6 +8,7 @@ import {
 } from "@/apis/student";
 import { deleteBR } from "@/apis/br";
 import { ListError } from "@/components/ui/list-error";
+import { Modal } from "@/components/ui/modal";
 import AddBRs from "../components/add-brs";
 import {
   FaRedo,
@@ -22,40 +23,57 @@ import {
 } from "react-icons/fa";
 import { toast } from "react-toastify";
 
+const studentActions = [
+  {
+    type: "removeBR",
+    label: "Remove BR",
+    color: "text-red-600 hover:bg-red-50",
+  },
+  {
+    type: "refresh",
+    label: "Reset courses",
+    icon: <FaSync />,
+    color: "text-blue-600 hover:bg-blue-50",
+  },
+  {
+    type: "delete",
+    label: "Delete student",
+    icon: <FaTrash />,
+    color: "text-red-500 hover:bg-red-50",
+  },
+];
 const ConfirmDialog = ({ message, onConfirm, onCancel, loading }) => (
-  <div
-    className="fixed inset-0 bg-gray-900/60 backdrop-blur-sm flex items-center justify-center z-50"
-    onClick={onCancel}
+  <Modal
+    isOpen
+    label="Confirm student action"
+    onClose={loading ? undefined : onCancel}
+    className="bg-gray-900/60"
+    panelClassName="rounded-2xl border-gray-200/60 p-6 sm:p-6 max-w-80"
   >
-    <div
-      className="bg-white rounded-2xl shadow-2xl border border-gray-200/60 p-6 w-80"
-      onClick={(e) => e.stopPropagation()}
-    >
-      <h3 className="text-base font-semibold text-gray-900 mb-2">
-        Are you sure?
-      </h3>
-      <p className="text-sm text-gray-500 mb-5">{message}</p>
-      <div className="flex gap-2 justify-end">
-        <button
-          onClick={onCancel}
-          disabled={loading}
-          className="px-4 py-2 text-sm font-medium text-gray-700 bg-gray-100 hover:bg-gray-200 rounded-lg transition-all disabled:opacity-50"
-        >
-          Cancel
-        </button>
-        <button
-          onClick={onConfirm}
-          disabled={loading}
-          className="px-4 py-2 text-sm font-medium text-white bg-red-600 hover:bg-red-700 rounded-lg transition-all disabled:opacity-50 flex items-center gap-2"
-        >
-          {loading && (
-            <div className="animate-spin rounded-full h-3.5 w-3.5 border-2 border-white border-t-transparent" />
-          )}
-          {loading ? "Processing..." : "Confirm"}
-        </button>
-      </div>
+    <h3 className="text-base font-semibold text-gray-900 mb-2">
+      Are you sure?
+    </h3>
+    <p className="text-sm text-gray-500 mb-5">{message}</p>
+    <div className="flex flex-wrap gap-2 justify-end">
+      <button
+        onClick={onCancel}
+        disabled={loading}
+        className="px-4 py-2 text-sm font-medium text-gray-700 bg-gray-100 hover:bg-gray-200 rounded-lg transition-all disabled:opacity-50"
+      >
+        Cancel
+      </button>
+      <button
+        onClick={onConfirm}
+        disabled={loading}
+        className="px-4 py-2 text-sm font-medium text-white bg-red-600 hover:bg-red-700 rounded-lg transition-all disabled:opacity-50 flex items-center gap-2"
+      >
+        {loading && (
+          <div className="animate-spin rounded-full h-3.5 w-3.5 border-2 border-white border-t-transparent" />
+        )}
+        {loading ? "Processing..." : "Confirm"}
+      </button>
     </div>
-  </div>
+  </Modal>
 );
 
 export default function Students() {
@@ -182,10 +200,10 @@ export default function Students() {
   };
 
   return (
-    <div className="p-6 space-y-6">
+    <div className="p-3 sm:p-6 space-y-6">
       {/* Header */}
-      <div className="bg-white/80 backdrop-blur-sm rounded-2xl shadow-lg border border-gray-200/60 p-6">
-        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+      <div className="bg-white/80 backdrop-blur-sm rounded-2xl shadow-lg border border-gray-200/60 p-3 sm:p-6">
+        <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4">
           <div>
             <h1 className="text-2xl font-bold text-gray-900">Students</h1>
             <p className="text-gray-500 mt-1 text-sm">
@@ -212,7 +230,7 @@ export default function Students() {
           </div>
         </div>
 
-        <div className="mt-4 flex flex-col sm:flex-row sm:items-center gap-3">
+        <div className="mt-4 flex flex-col lg:flex-row lg:items-center gap-3">
           <div className="relative">
             <FaSearch className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-gray-400" />
             <input
@@ -220,7 +238,7 @@ export default function Students() {
               placeholder="Search by name or roll number..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full sm:w-72 pl-9 pr-4 py-2 text-sm border border-gray-200 rounded-xl bg-gray-50 focus:outline-none focus:ring-2 focus:ring-blue-400 focus:border-transparent transition-all placeholder:text-gray-400"
+              className="w-full lg:w-72 pl-9 pr-4 py-2 text-sm border border-gray-200 rounded-xl bg-gray-50 focus:outline-none focus:ring-2 focus:ring-blue-400 focus:border-transparent transition-all placeholder:text-gray-400"
             />
             {searching && (
               <div className="absolute right-3 top-1/2 -translate-y-1/2 animate-spin rounded-full h-3.5 w-3.5 border-2 border-blue-500 border-t-transparent" />
@@ -280,8 +298,8 @@ export default function Students() {
       )}
 
       {/* Table card */}
-      <div className="bg-white/80 backdrop-blur-sm rounded-2xl shadow-lg border border-gray-200/60 p-6">
-        <div className="flex items-center justify-between mb-4">
+      <div className="bg-white/80 backdrop-blur-sm rounded-2xl shadow-lg border border-gray-200/60 p-3 sm:p-6">
+        <div className="flex flex-wrap items-center justify-between mb-4">
           <h2 className="text-base font-semibold text-gray-800">
             {showBROnly ? "Branch Representatives" : "Student Table"}
           </h2>
@@ -318,126 +336,105 @@ export default function Students() {
 
         {!isLoading && !error && students.length > 0 && (
           <div className="overflow-x-auto">
-            <table className="min-w-full divide-y divide-gray-100">
+            <table className="w-full wrap-anywhere divide-y divide-gray-100">
               <thead>
                 <tr className="bg-gray-50/80">
-                  <th className="py-3 px-4 text-left text-xs font-semibold text-gray-500 uppercase tracking-wide">
-                    Roll Number
+                  <th className="w-full xl:w-auto py-3 px-4 text-left text-xs font-semibold text-gray-500 uppercase tracking-wide">
+                    <span className="xl:hidden">Student</span>
+                    <span className="hidden xl:inline">Roll Number</span>
                   </th>
-                  <th className="py-3 px-4 text-left text-xs font-semibold text-gray-500 uppercase tracking-wide">
+                  <th className="hidden xl:table-cell py-3 px-4 text-left text-xs font-semibold text-gray-500 uppercase tracking-wide">
                     Name
                   </th>
-                  <th className="py-3 px-4 text-left text-xs font-semibold text-gray-500 uppercase tracking-wide">
+                  <th className="hidden xl:table-cell py-3 px-4 text-left text-xs font-semibold text-gray-500 uppercase tracking-wide">
                     Email
                   </th>
-                  <th className="py-3 px-4 text-left text-xs font-semibold text-gray-500 uppercase tracking-wide">
+                  <th className="hidden xl:table-cell py-3 px-4 text-left text-xs font-semibold text-gray-500 uppercase tracking-wide">
                     Degree
                   </th>
-                  <th className="py-3 px-4 text-left text-xs font-semibold text-gray-500 uppercase tracking-wide">
+                  <th className="hidden xl:table-cell py-3 px-4 text-left text-xs font-semibold text-gray-500 uppercase tracking-wide">
                     Semester
                   </th>
-                  <th className="py-3 px-4 text-left text-xs font-semibold text-gray-500 uppercase tracking-wide">
+                  <th className="hidden xl:table-cell py-3 px-4 text-left text-xs font-semibold text-gray-500 uppercase tracking-wide">
                     Actions
                   </th>
-                  <th className="py-3 px-4 w-8"></th>
+                  <th className="w-14"></th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-100">
                 {students.map((student) => {
                   const isExpanded = expandedId === student._id;
                   const isRowLoading = rowLoadingId === student._id;
+
+                  const identity =
+                    student.name + " (" + student.rollNumber + ")";
+                  const actions = (
+                    <div className="flex flex-wrap items-center gap-2 xl:flex-nowrap">
+                      {studentActions
+                        .filter(({ type }) =>
+                          type === "removeBR"
+                            ? showBROnly && student.isBR
+                            : student.rollNumber !== "PENDING",
+                        )
+                        .map(({ type, label, icon, color }) => (
+                          <button
+                            key={type}
+                            title={label}
+                            aria-label={label + " for " + identity}
+                            onClick={() =>
+                              setRowConfirm({
+                                type,
+                                id: student._id,
+                                label: identity,
+                              })
+                            }
+                            disabled={isRowLoading}
+                            className={`inline-flex items-center gap-2 min-h-11 xl:min-h-0 p-1.5 rounded-lg transition-all disabled:opacity-40 disabled:cursor-not-allowed ${color}`}
+                          >
+                            {isRowLoading && rowConfirm?.type === type ? (
+                              <span className="animate-spin rounded-full size-3.5 border-2 border-t-transparent" />
+                            ) : (
+                              icon
+                            )}
+                            <span className={icon ? "xl:sr-only" : ""}>
+                              {label}
+                            </span>
+                          </button>
+                        ))}
+                    </div>
+                  );
                   return (
                     <React.Fragment key={student._id}>
                       <tr
                         className={`transition-colors ${isExpanded ? "bg-blue-50/40" : "hover:bg-gray-50/60"}`}
                       >
                         <td className="py-3.5 px-4 text-sm font-medium text-gray-900">
+                          <span className="block xl:hidden">
+                            {student.name}
+                          </span>
                           {student.rollNumber}
                         </td>
-                        <td className="py-3.5 px-4 text-sm text-gray-700">
+                        <td className="hidden xl:table-cell py-3.5 px-4 text-sm text-gray-700">
                           {student.name}
                         </td>
-                        <td className="py-3.5 px-4 text-sm text-gray-500">
+                        <td className="hidden xl:table-cell py-3.5 px-4 text-sm text-gray-500">
                           {student.email}
                         </td>
-                        <td className="py-3.5 px-4 text-sm text-gray-500">
+                        <td className="hidden xl:table-cell py-3.5 px-4 text-sm text-gray-500">
                           {student.degree}
                         </td>
-                        <td className="py-3.5 px-4 text-sm text-gray-500">
+                        <td className="hidden xl:table-cell py-3.5 px-4 text-sm text-gray-500">
                           {student.semester}
                         </td>
-                        <td className="py-3.5 px-4">
-                          <div className="flex items-center gap-2">
-                            {showBROnly && student.isBR && (
-                              <button
-                                onClick={() =>
-                                  setRowConfirm({
-                                    type: "removeBR",
-                                    id: student._id,
-                                    label: student.name,
-                                  })
-                                }
-                                disabled={isRowLoading}
-                                title="Remove BR privileges"
-                                className="p-1.5 text-red-600 hover:bg-red-50 rounded-lg transition-all disabled:opacity-40 disabled:cursor-not-allowed"
-                              >
-                                {isRowLoading &&
-                                rowConfirm?.type === "removeBR" ? (
-                                  <div className="animate-spin rounded-full h-3.5 w-3.5 border-2 border-red-600 border-t-transparent" />
-                                ) : (
-                                  "Remove BR"
-                                )}
-                              </button>
-                            )}
-
-                            {student.rollNumber !== "PENDING" && (
-                              <>
-                                <button
-                                  onClick={() =>
-                                    setRowConfirm({
-                                      type: "refresh",
-                                      id: student._id,
-                                      label: student.name,
-                                    })
-                                  }
-                                  disabled={isRowLoading}
-                                  title="Reset courses (re-fetched on next login)"
-                                  className="p-1.5 text-blue-600 hover:bg-blue-50 rounded-lg transition-all disabled:opacity-40 disabled:cursor-not-allowed"
-                                >
-                                  {isRowLoading &&
-                                  rowConfirm?.type === "refresh" ? (
-                                    <div className="animate-spin rounded-full h-3.5 w-3.5 border-2 border-blue-600 border-t-transparent" />
-                                  ) : (
-                                    <FaSync className="h-3.5 w-3.5" />
-                                  )}
-                                </button>
-                                <button
-                                  onClick={() =>
-                                    setRowConfirm({
-                                      type: "delete",
-                                      id: student._id,
-                                      label: student.name,
-                                    })
-                                  }
-                                  disabled={isRowLoading}
-                                  title="Delete student"
-                                  className="p-1.5 text-red-500 hover:bg-red-50 rounded-lg transition-all disabled:opacity-40 disabled:cursor-not-allowed"
-                                >
-                                  {isRowLoading &&
-                                  rowConfirm?.type === "delete" ? (
-                                    <div className="animate-spin rounded-full h-3.5 w-3.5 border-2 border-red-500 border-t-transparent" />
-                                  ) : (
-                                    <FaTrash className="h-3.5 w-3.5" />
-                                  )}
-                                </button>
-                              </>
-                            )}
-                          </div>
+                        <td className="hidden xl:table-cell py-3.5 px-4">
+                          {actions}
                         </td>
-                        <td className="py-3.5 px-4">
+                        <td>
                           <button
+                            aria-label={`Details for ${identity}`}
+                            aria-expanded={isExpanded}
                             onClick={() => handleToggleExpand(student._id)}
-                            className="p-1.5 text-gray-400 hover:text-gray-600 hover:bg-gray-100 rounded-lg transition-all"
+                            className="flex items-center justify-center size-11 text-gray-500 hover:text-gray-600 hover:bg-gray-100 rounded-lg transition-all"
                           >
                             {isExpanded ? (
                               <FaChevronUp className="h-3 w-3" />
@@ -448,10 +445,17 @@ export default function Students() {
                         </td>
                       </tr>
 
-                      {expandedId === student._id && (
+                      {isExpanded && (
                         <tr className="bg-blue-50/30">
-                          <td colSpan={7} className="px-6 py-4">
-                            <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 text-sm mb-3">
+                          <td colSpan={7} className="px-3 sm:px-6 py-4">
+                            <div className="xl:hidden text-sm mb-3">
+                              <p>{student.email}</p>
+                              <p>
+                                {student.degree} · Semester {student.semester}
+                              </p>
+                              {actions}
+                            </div>
+                            <div className="grid grid-cols-2 xl:grid-cols-4 gap-4 text-sm mb-3">
                               <div>
                                 <p className="text-xs font-semibold text-gray-400 uppercase tracking-wide mb-0.5">
                                   Department
