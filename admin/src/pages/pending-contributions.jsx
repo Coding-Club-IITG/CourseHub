@@ -1,5 +1,6 @@
+import { ReviewPages, useReviewPages } from "../../../ui/review-pages";
 import { useState, useEffect } from "react";
-import { fetchAllPendingContributions } from "@/apis/courses";
+import { fetchPendingContributions } from "@/apis/courses";
 import { Link } from "react-router-dom";
 import { PageHeading, EmptyState } from "@/components/ui/page";
 import { Button } from "@/components/ui/button";
@@ -7,7 +8,9 @@ import { ListError } from "@/components/ui/list-error";
 import ContributionReviews from "@/components/contribution-reviews";
 
 export default function PendingApprovals() {
-  const [result, setResult] = useState(null);
+  const page = useReviewPages(),
+    { cursor } = page;
+  const [loaded, setResult] = useState(null);
   const [revision, setRevision] = useState(0);
   const retry = () => {
     setResult(null);
@@ -15,19 +18,21 @@ export default function PendingApprovals() {
   };
   useEffect(() => {
     let active = true;
-    fetchAllPendingContributions()
+    fetchPendingContributions(cursor)
       .then((response) => {
         if (!Array.isArray(response?.pending))
           throw new Error("Invalid pending list");
-        if (active) setResult({ pending: response.pending });
+        if (active)
+          setResult({ cursor, pending: response.pending, next: response.next });
       })
       .catch(() => {
-        if (active) setResult({ error: true });
+        if (active) setResult({ cursor, error: true });
       });
     return () => {
       active = false;
     };
-  }, [revision]);
+  }, [revision, cursor]);
+  const result = loaded?.cursor === cursor ? loaded : null;
   const pending = result?.pending ?? [];
   const loading = !result;
   const loadError = result?.error;
@@ -38,7 +43,7 @@ export default function PendingApprovals() {
         count={result?.pending?.length}
         description={
           pending.length
-            ? "Review each submission before publishing its pending files."
+            ? "Review the files shown on this page before publishing."
             : null
         }
       />
@@ -57,6 +62,9 @@ export default function PendingApprovals() {
         </EmptyState>
       ) : (
         <ContributionReviews contributions={pending} onReviewed={retry} />
+      )}
+      {result && !result.error && (
+        <ReviewPages page={page} next={result.next} />
       )}
     </div>
   );

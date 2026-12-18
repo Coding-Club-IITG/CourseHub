@@ -36,8 +36,10 @@ function Submission({ contribution, onReview }) {
             </Link>
           </h2>
           <p className="text-muted-foreground">
-            {pending} pending {pending === 1 ? "file" : "files"} ·{" "}
-            {files.length - pending} already published
+            {pending} pending {pending === 1 ? "file" : "files"}
+            {contribution.pageOnly
+              ? " on this page"
+              : " · " + (files.length - pending) + " already published"}
           </p>
         </div>
         {date && Number.isFinite(date.getTime()) && (

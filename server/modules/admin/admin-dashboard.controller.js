@@ -1,8 +1,9 @@
+import { reviewPage } from "../contribution/queue.js";
 import { importCourses } from "../course/course-import.js";
 import { publicError } from "../../middleware/api-error.js";
 import { linkCourses } from "../course/link.js";
 import AppError from "../../utils/app-error.js";
-import CourseModel, { FileModel, FolderModel } from "../course/course.model.js";
+import CourseModel, { FolderModel } from "../course/course.model.js";
 import User from "../user/user.model.js";
 import UserUpdate from "../user/user-update.model.js";
 import Contribution from "../contribution/contribution.model.js";
@@ -374,21 +375,7 @@ export async function syncCoursesCacheController(req, res, next) {
   }
 }
 
-export async function getAllPendingContributions(req, res, next) {
-  try {
-    const unverifiedFiles = await FileModel.find({ isVerified: false }).select(
-      "_id",
-    );
-    const unverifiedFilesId = unverifiedFiles.map((file) => file._id);
-
-    const contributions = await Contribution.find({
-      files: { $in: unverifiedFilesId },
-    })
-      .sort({ createdAt: -1 })
-      .populate("files");
-
-    res.json({ pending: contributions });
-  } catch (error) {
-    next(error);
-  }
+export async function getAllPendingContributions(req, res) {
+  const { items: pending, next } = await reviewPage(req);
+  res.set("Cache-Control", "private, no-store").json({ pending, next });
 }

@@ -146,10 +146,11 @@ export const handleContribution = async (
   return await response.json();
 };
 
-export const fetchAllPendingContributions = async () => {
+export const fetchPendingContributions = async (before) => {
   try {
     const response = await fetch(
-      `${API_BASE_URL}api/admin/contribution/pending`,
+      `${API_BASE_URL}api/admin/contribution/pending` +
+        (before ? "?before=" + encodeURIComponent(before) : ""),
       {
         credentials: "include",
       },

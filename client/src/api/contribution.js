@@ -11,8 +11,11 @@ export const GetMyContributions = async () => {
   return resp;
 };
 
-export const GetBrContribution = async () => {
-  const resp = await axios.post(`${root}/api/contribution/br`);
+export const GetBrContribution = async (before) => {
+  const resp = await axios.post(
+    `${root}/api/contribution/br` +
+      (before ? "?before=" + encodeURIComponent(before) : ""),
+  );
   return resp;
 };
 

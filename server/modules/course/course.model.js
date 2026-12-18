@@ -27,6 +27,7 @@ const FileSchema = Schema({
 });
 
 FileSchema.index({ fileId: 1 });
+FileSchema.index({ isVerified: 1, _id: -1 });
 FileSchema.index({ "thumbnail.fileId": 1 }, { sparse: true });
 FileSchema.index({ imagekitFileId: 1 }, { sparse: true });
 export const FileModel = model("File", FileSchema);

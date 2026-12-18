@@ -1,3 +1,4 @@
+import { ReviewPages, useReviewPages } from "../../../../../../ui/review-pages";
 import Rejections from "./rejections";
 import Container from "../../../../components/container";
 import Contribution_card from "./contribution-card";
@@ -16,14 +17,20 @@ import emptyContributions from "./empty-contributions.svg";
 
 const Contrisection = () => {
   const { isBR, sessionTag } = useSelector((state) => state.user.user);
-  const [result, setResult] = useState(null);
+  const page = useReviewPages(),
+    cursor = isBR ? page.cursor : null;
+  const [loaded, setResult] = useState(null);
+  const result =
+    loaded?.cursor === cursor && loaded?.sessionTag === sessionTag
+      ? loaded
+      : null;
   const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     let active = true;
     async function load() {
       try {
         const response = isBR
-          ? await GetBrContribution()
+          ? await GetBrContribution(cursor)
           : await GetMyContributions();
         const entries = isBR
           ? response.data?.unverifiedContributions
@@ -38,25 +45,27 @@ const Contrisection = () => {
             .filter((file) => !isBR || !file.isVerified)
             .map((file) => ({ entry, file })),
         );
-        if (active) setResult({ isBR, items });
+        if (active)
+          setResult({
+            isBR,
+            items,
+            cursor,
+            sessionTag,
+            next: response.data?.next,
+          });
       } catch {
-        if (active) setResult({ isBR, error: true });
+        if (active) setResult({ isBR, error: true, cursor, sessionTag });
       }
     }
     load();
     return () => {
       active = false;
     };
-  }, [isBR, attempt]);
+  }, [isBR, attempt, cursor, sessionTag]);
   const retry = () => {
     setResult(null);
     setAttempt((n) => n + 1);
   };
-  const removeReviewed = (file) =>
-    setResult((current) => ({
-      ...current,
-      items: current.items.filter((item) => item.file !== file),
-    }));
   const isLoading = !result || result.isBR !== isBR;
   const isEmpty = !isLoading && result.items?.length === 0;
   const heading = isBR
@@ -121,10 +130,13 @@ const Contrisection = () => {
               file={file}
               key={file._id}
               parentFolder={entry.parentFolder}
-              onReviewed={() => removeReviewed(file)}
+              onReviewed={retry}
               isBR={isBR}
             />
           ))
+        )}
+        {isBR && !isLoading && !result.error && (
+          <ReviewPages page={page} next={result.next} />
         )}
       </div>
     </Container>

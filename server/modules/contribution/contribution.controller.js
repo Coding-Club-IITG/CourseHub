@@ -1,9 +1,9 @@
-import { reviewableFiles } from "../file/visibility.js";
+import { reviewPage } from "./queue.js";
 import Contribution from "./contribution.model.js";
 import AppError from "../../utils/app-error.js";
 import UploadFile from "../../services/upload-file.js";
 import { uploadName } from "../../utils/file-name.js";
-import { FolderModel, FileModel } from "../course/course.model.js";
+import { FolderModel } from "../course/course.model.js";
 import { normalizeCourseCode } from "../../utils/course.js";
 
 async function GetAllContributions(req, res, next) {
@@ -61,19 +61,10 @@ async function GetContributionsUpdatedSince(req, res, next) {
 }
 
 async function GetBrContribution(req, res) {
-  const pending = await FileModel.distinct("_id", {
-    isVerified: { $ne: true },
-  });
-  const allowed = await reviewableFiles(pending, req.managedCourses);
-  const unverifiedContributions = !allowed.size
-    ? []
-    : await Contribution.find({ files: { $in: [...allowed] } })
-        .populate({
-          path: "files",
-          match: { _id: { $in: [...allowed] }, isVerified: { $ne: true } },
-        })
-        .lean();
-  res.json({ unverifiedContributions });
+  const { items: unverifiedContributions, next } = await reviewPage(req);
+  res
+    .set("Cache-Control", "private, no-store")
+    .json({ unverifiedContributions, next });
 }
 
 export default {
