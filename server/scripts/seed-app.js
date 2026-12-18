@@ -5,6 +5,8 @@ import { fileURLToPath } from "url";
 import { databaseTarget } from "./database-target.js";
 import EventModel, { EXAM_DATES_ID } from "../modules/event/event.model.js";
 import BR from "../modules/br/br.model.js";
+import { emailCollation, normalizeEmail } from "../modules/br/registry.js";
+import { validEmail } from "../utils/email.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -36,48 +38,33 @@ const buildExamDateSeed = (today = new Date()) => {
   };
 };
 
-const seedBrFromEnv = async () => {
-  const emailId = (process.env.EMAIL_ID || "").trim().toLowerCase();
-
-  if (!emailId) {
-    throw new Error("EMAIL_ID is missing in environment");
-  }
-
-  await BR.updateOne(
-    { email: emailId },
-    { $set: { email: emailId } },
-    { upsert: true },
-  );
-
-  console.log(`Added BR email to list: ${emailId}`);
-};
-
-const seedExamDates = async () => {
+async function seed() {
   try {
-    const mongoUri = databaseTarget();
-    console.log("Connecting to MongoDB...");
-    await mongoose.connect(mongoUri, { serverSelectionTimeoutMS: 5000 });
-    console.log("Connected.");
+    const uri = databaseTarget();
+    const email = normalizeEmail(process.env.EMAIL_ID);
+    if (validEmail.validate(email).error) throw new Error("Invalid BR email");
 
-    console.log("Clearing existing exam date documents...");
-    await EventModel.deleteMany({});
-
-    const examDateSeed = buildExamDateSeed();
-
-    console.log("Seeding exam dates...");
-    const created = await EventModel.create(examDateSeed);
-
-    console.log("Seeding BR from EMAIL_ID...");
-    await seedBrFromEnv();
-
-    console.log("Seed completed successfully.");
-    console.log(created);
+    await mongoose.connect(uri, { serverSelectionTimeoutMS: 5000 });
+    // Leave both current and legacy exam schedules to the administrator.
+    if (!(await EventModel.exists({}))) {
+      await EventModel.updateOne(
+        { _id: EXAM_DATES_ID },
+        { $setOnInsert: buildExamDateSeed() },
+        { upsert: true },
+      );
+    }
+    await BR.updateOne(
+      { email },
+      { $setOnInsert: { email } },
+      { upsert: true, collation: emailCollation },
+    );
+    console.log("Seed complete. Existing records have been preserved.");
   } catch {
-    console.error("Failed to seed exam dates. Check MONGO_URI and EMAIL_ID.");
+    console.error("Seed failed. Check MONGO_URI and EMAIL_ID.");
     process.exitCode = 1;
   } finally {
-    await mongoose.connection.close();
+    await mongoose.disconnect();
   }
-};
+}
 
-await seedExamDates();
+await seed();

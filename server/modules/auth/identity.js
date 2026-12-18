@@ -1,5 +1,5 @@
 import axios from "axios";
-import Joi from "joi";
+import { validEmail } from "../../utils/email.js";
 import { instituteTenant } from "../../services/microsoft-oauth.js";
 import AppError from "../../utils/app-error.js";
 import User from "../user/user.model.js";
@@ -7,9 +7,6 @@ import User from "../user/user.model.js";
 const fields =
   "id,userType,displayName,mail,userPrincipalName,surname,department,jobTitle";
 const denied = () => new AppError(401, "Use your institute student account.");
-const validEmail = Joi.string()
-  .email({ tlds: { allow: false } })
-  .required();
 const text = (value) => (typeof value === "string" ? value.trim() : "");
 
 function department(roll, supplied) {
