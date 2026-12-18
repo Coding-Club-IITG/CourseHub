@@ -1,16 +1,16 @@
+import { loginHandler } from "./sign-in.js";
 import express from "express";
 const router = express.Router();
 import catchAsync from "../../utils/catch-async.js";
 import isAuthenticated from "../../middleware/is-authenticated.js";
 import {
   redirectHandler,
-  loginHandler,
   logoutHandler,
   fetchCourses,
   fetchPreviousCourses,
 } from "./auth.controller.js";
 
-router.get("/login", loginHandler);
+router.get("/login", catchAsync(loginHandler));
 router.get("/login/guest", (_req, res) => res.sendStatus(410));
 
 function refreshCourses(load) {

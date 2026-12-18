@@ -5,9 +5,7 @@ import AppError from "../../utils/app-error.js";
 
 import appConfig from "../../config/default.js";
 
-const clientid = process.env.AZURE_CLIENT_ID;
-const clientSecret = process.env.AZURE_CLIENT_SECRET;
-const redirect_uri = process.env.REDIRECT_URI;
+import { completeLogin } from "./sign-in.js";
 
 import {
   findUserWithEmail,
@@ -32,12 +30,6 @@ import logger from "../../utils/logger.js";
 import { needsPreviousCourseSync } from "../../utils/course-history.js";
 
 const normalizeEmail = (email) => email?.toString().trim().toLowerCase();
-
-export const loginHandler = (req, res) => {
-  res.redirect(
-    `https://login.microsoftonline.com/850aa78d-94e1-4bc6-9cf3-8c11b530701c/oauth2/v2.0/authorize?client_id=${clientid}&response_type=code&redirect_uri=${redirect_uri}&scope=user.read%20offline_access&state=12345`,
-  );
-};
 
 // Helper function to get course names from database and courselist
 async function resolveCourseNames(courseCodes, dbCourses) {
@@ -380,38 +372,8 @@ function calculateSemester(rollNumber) {
 }
 
 export const redirectHandler = async (req, res, next) => {
-  const { code } = req.query;
-
-  const data = qs.stringify({
-    client_secret: clientSecret,
-    client_id: clientid,
-    redirect_uri: redirect_uri,
-    scope: "user.read",
-    grant_type: "authorization_code",
-    code: code,
-  });
-
   let newUser = false;
-
-  const config = {
-    method: "post",
-    url: `https://login.microsoftonline.com/850aa78d-94e1-4bc6-9cf3-8c11b530701c/oauth2/v2.0/token`,
-    headers: {
-      "Content-Type": "application/x-www-form-urlencoded",
-      client_secret: clientSecret,
-    },
-    data: data,
-  };
-
-  const response = await axios.post(config.url, config.data, {
-    headers: config.headers,
-  });
-
-  if (!response.data) {
-    throw new AppError(500, "Something went wrong");
-  }
-
-  const AccessToken = response.data.access_token;
+  const AccessToken = await completeLogin(req, res);
 
   const userFromToken = await getUserFromToken(AccessToken);
 
