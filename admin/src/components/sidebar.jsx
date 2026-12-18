@@ -37,7 +37,7 @@ const Sidebar = () => {
       const result = await adminLogout();
       if (!result.success) throw new Error("Logout failed");
     } catch {
-      toast.error("Couldn’t confirm sign out. Please try again.");
+      toast.error("Couldn't confirm sign out. Please try again.");
       return;
     }
     window.location.replace("/admin/login");

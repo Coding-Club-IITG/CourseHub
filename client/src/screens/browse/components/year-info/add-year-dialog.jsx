@@ -48,8 +48,8 @@ export function AddYearDialog({ course, courseCode, onAdded, onCancel }) {
     } catch {
       setError(
         saved
-          ? "Year added. Couldn’t refresh the list. Try again."
-          : "Couldn’t add the year. Try again.",
+          ? "Year added. Couldn't refresh the list. Try again."
+          : "Couldn't add the year. Try again.",
       );
       setBusy(false);
     }

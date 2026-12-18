@@ -38,7 +38,7 @@ const Dashboard = () => {
 
   const [examInfo, setExamInfo] = useState(null);
   const [today, setToday] = useState(examDay);
-  const { dates, schedule, provisional } = examInfo ?? {};
+  const { dates, schedule } = examInfo ?? {};
   const midSem = daysUntil(dates?.midSem, today),
     endSem = daysUntil(dates?.endSem, today);
   useEffect(() => {
@@ -144,20 +144,8 @@ const Dashboard = () => {
             </div>
 
             <div className="exam-card-container">
-              {midSem > 0 && (
-                <ExamCard
-                  announced={provisional?.midSem}
-                  days={midSem}
-                  name={"Mid-Sem Exam"}
-                />
-              )}
-              {endSem > 0 && (
-                <ExamCard
-                  announced={provisional?.endSem}
-                  days={endSem}
-                  name={"End-Sem Exam"}
-                />
-              )}
+              {midSem > 0 && <ExamCard days={midSem} name="Mid-Sem Exam" />}
+              {endSem > 0 && <ExamCard days={endSem} name="End-Sem Exam" />}
             </div>
           </div>
           <Space amount={50} />

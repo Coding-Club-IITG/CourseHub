@@ -54,8 +54,8 @@ export function FileReviewDialog({
     } catch {
       setError(
         deleting
-          ? "Couldn’t delete this file. Close and review it again."
-          : "Couldn’t verify this file. Refresh and review it again.",
+          ? "Couldn't delete this file. Close and review it again."
+          : "Couldn't verify this file. Refresh and review it again.",
       );
       setBusy(false);
       return;

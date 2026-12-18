@@ -356,12 +356,6 @@ const ExamSchedulePanel = ({ midSemDays, schedule: examsByTab }) => {
             </div>
 
             <div className="exam-schedule-panel__content" role="tabpanel">
-              {examsByTab.missing[activeTab].length > 0 && (
-                <p className="exam-schedule-panel__empty">
-                  No confirmed time for{" "}
-                  {examsByTab.missing[activeTab].join(", ")}.
-                </p>
-              )}
               {scheduledExams.length > 0 ? (
                 <ul className="exam-schedule-panel__list">
                   {scheduledExams.map((exam, index) => {

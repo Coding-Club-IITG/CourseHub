@@ -22,7 +22,7 @@ export default function Login() {
       setError(
         [401, 403].includes(error.status)
           ? "Check your user ID and password."
-          : "Couldn’t reach the sign-in service. Try again.",
+          : "Couldn't reach the sign-in service. Try again.",
       );
       setLoading(false);
     }

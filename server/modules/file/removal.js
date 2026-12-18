@@ -121,14 +121,14 @@ export async function removeFile(expected, reason) {
     isVerified: isVerified === true ? true : { $ne: true },
   };
   const current = await FileModel.findOne(match)
-    .select("thumbnail.fileId imagekitFileId")
+    .select("thumbnail.fileId imagekitFileId name contributor")
     .lean();
   if (!current) throw conflict();
   const imageId = current.thumbnail?.fileId || current.imagekitFileId;
   if (await shared(fileId, imageId, _id)) throw conflict();
   const feedback =
     !isVerified && reason !== undefined
-      ? await feedbackFor(_id, reason)
+      ? await feedbackFor(current, reason)
       : undefined;
   const held = lease();
   try {

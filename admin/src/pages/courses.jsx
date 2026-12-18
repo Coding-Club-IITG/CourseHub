@@ -137,7 +137,7 @@ function Courses() {
       cancelEdit();
       toast.success(updated.code + " updated.");
     } catch {
-      setEditError("Couldn’t save. Check the code and name, then try again.");
+      setEditError("Couldn't save. Check the code and name, then try again.");
     } finally {
       setSaving(false);
     }
@@ -218,7 +218,7 @@ function Courses() {
         <p role="status">Loading courses…</p>
       ) : listStatus === "error" ? (
         <ListError
-          title="Couldn’t load courses"
+          title="Couldn't load courses"
           onRetry={() => setListStatus("loading")}
         />
       ) : (

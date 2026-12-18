@@ -1,0 +1,88 @@
+.main_card.rejection {
+  position: relative;
+
+  svg {
+    width: 16px;
+    height: 16px;
+    flex-shrink: 0;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .file-title {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px var(--ch-space-3);
+    strong {
+      font: var(--ch-label);
+    }
+  }
+  .state-tag.rejected {
+    color: var(--ch-danger);
+    background: var(--ch-danger-bg);
+  }
+  .comment {
+    display: flex;
+    align-items: flex-start;
+    margin-top: 6px;
+    gap: 7px;
+    white-space: pre-wrap;
+    svg {
+      margin-top: 2px;
+    }
+  }
+  .retry-controls {
+    display: flex;
+    align-items: center;
+    gap: var(--ch-space-3);
+    margin-right: calc(-1 * var(--ch-space-2));
+  }
+  .retry-folder {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--ch-space-2);
+    background: var(--ch-primary);
+    color: var(--ch-on-primary);
+    text-decoration: none;
+    svg {
+      width: 18px;
+      height: 18px;
+    }
+    &:hover {
+      background: var(--ch-primary-hover);
+    }
+  }
+  .dismiss {
+    display: grid;
+    place-items: center;
+    width: var(--ch-touch);
+    height: var(--ch-touch);
+    border: 0;
+    border-radius: var(--ch-radius-control);
+    color: inherit;
+    background: transparent;
+    cursor: pointer;
+    &:hover {
+      background: var(--ch-danger-bg);
+      color: var(--ch-danger);
+    }
+  }
+  @media (max-width: 768px) {
+    .path {
+      padding-right: var(--ch-space-8);
+    }
+    .retry-controls {
+      position: absolute;
+      top: var(--ch-space-1);
+      right: var(--ch-space-1);
+      margin: 0;
+    }
+    .retry-folder {
+      display: none;
+    }
+  }
+}

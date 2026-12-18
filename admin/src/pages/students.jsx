@@ -34,7 +34,7 @@ function CurrentCourses({ id }) {
       });
     return () => controller.abort();
   }, [id]);
-  if (failed) return <span role="alert">Couldn’t load courses.</span>;
+  if (failed) return <span role="alert">Couldn't load courses.</span>;
   if (!courses) return <span role="status">Loading courses…</span>;
   return courses.length
     ? courses.map(({ code }, i) => (
@@ -264,7 +264,7 @@ export default function Students() {
       {isLoading ? (
         <p role="status">{searching ? "Searching…" : "Loading students…"}</p>
       ) : error ? (
-        <ListError title="Couldn’t load students" onRetry={loadStudents} />
+        <ListError title="Couldn't load students" onRetry={loadStudents} />
       ) : !students.length ? (
         <EmptyState
           title={
@@ -362,7 +362,7 @@ export default function Students() {
                   : "Refresh requested.",
             )
           }
-          failure="Couldn’t update this student. Try again."
+          failure="Couldn't update this student. Try again."
           onCancel={() => setRowConfirm(null)}
         >
           {rowConfirm.type === "delete"

@@ -36,7 +36,7 @@ export default function AddCourseModal({
       );
       setNextPage(data.hasMore ? page + 1 : null);
     } catch {
-      setError("Couldn’t search the catalog. Try again.");
+      setError("Couldn't search the catalog. Try again.");
     } finally {
       setPending("");
     }
@@ -48,7 +48,7 @@ export default function AddCourseModal({
       await handleAddCourse(course);
     } catch {
       setPending("");
-      setError("Couldn’t add the course. Select it to try again.");
+      setError("Couldn't add the course. Select it to try again.");
     }
   }
   return (

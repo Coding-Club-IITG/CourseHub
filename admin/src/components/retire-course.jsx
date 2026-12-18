@@ -26,7 +26,7 @@ export default function RetireCourse({ course, onCancel, onSuccess }) {
       onConfirm={() => deleteCourse(code, impact.revision)}
       onCancel={onCancel}
       onSuccess={onSuccess}
-      failure="Couldn’t retire the course. Close and review the references again."
+      failure="Couldn't retire the course. Close and review the references again."
     >
       <p>
         <strong>{code}</strong> {course.name}
@@ -35,7 +35,7 @@ export default function RetireCourse({ course, onCancel, onSuccess }) {
         {!impact ? (
           "Checking course references…"
         ) : impact.failed ? (
-          "Couldn’t verify the references. No changes made."
+          "Couldn't verify the references. No changes made."
         ) : (
           <>
             This removes the course from student lists and prevents automatic

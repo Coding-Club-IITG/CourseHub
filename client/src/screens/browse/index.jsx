@@ -55,7 +55,7 @@ const Contributions = lazy(() =>
 function UploadUnavailable({ onClose }) {
   return (
     <ActionDialog
-      title="Couldn’t load the uploader"
+      title="Couldn't load the uploader"
       description="Check your connection and reload the page to try again."
       confirm="Reload"
       onConfirm={() => window.location.reload()}
@@ -182,7 +182,7 @@ const BrowseScreen = ({ isMobile }) => {
         .catch(() => {
           if (isStale()) return;
           if (cached)
-            toast.error("Couldn’t refresh the course. Showing saved data.");
+            toast.error("Couldn't refresh the course. Showing saved data.");
           else setCourseLoad({ code, status: "error" });
         });
     }
@@ -312,7 +312,7 @@ const BrowseScreen = ({ isMobile }) => {
           message={
             courseLoad.status === "missing"
               ? "Course not found."
-              : "Couldn’t load this course."
+              : "Couldn't load this course."
           }
           onRetry={() => setAttempt((v) => v + 1)}
         />

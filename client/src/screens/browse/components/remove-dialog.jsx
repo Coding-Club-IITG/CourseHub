@@ -22,7 +22,7 @@ export function RemoveDialog({ item, kind, courseCode, onCancel, onConfirm }) {
       await onConfirm(result);
     } catch {
       setBusy(false);
-      setError(`Couldn’t remove the ${kind}. Close and review it again.`);
+      setError(`Couldn't remove the ${kind}. Close and review it again.`);
     }
   };
 

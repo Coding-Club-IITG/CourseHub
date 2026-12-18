@@ -69,7 +69,7 @@ export default function Timetable({ active }) {
         if (live) setStatus(data);
       })
       .catch(() => {
-        if (live) setError("Couldn’t load the timetable.");
+        if (live) setError("Couldn't load the timetable.");
       });
     return () => {
       live = false;

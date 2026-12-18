@@ -83,11 +83,11 @@ export default function ExamDates() {
       <div className="max-w-[820px]">
         <PageHeading
           title="Exam dates"
-          description="Announce start dates in India Standard Time (IST). Published timetable dates take priority. Leave a date blank to clear its announcement."
+          description="Announce start dates in IST. Published timetable dates take priority. Leave a date blank to clear its announcement."
         />
         {failed ? (
           <ListError
-            title="Couldn’t load exam dates"
+            title="Couldn't load exam dates"
             onRetry={() => {
               setFailed(false);
               retry((v) => v + 1);
@@ -150,7 +150,7 @@ export default function ExamDates() {
             })}
             {saveError && (
               <p role="alert" className="mx-4 mb-4 text-danger">
-                Couldn’t save exam dates. Try again.
+                Couldn't save exam dates. Try again.
               </p>
             )}
             <FormFooter note="Both groups are saved together.">

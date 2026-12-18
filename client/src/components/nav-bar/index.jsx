@@ -43,7 +43,7 @@ export default function NavBar({ onShare }) {
         throw new Error("Logout failed");
       }
     } catch {
-      toast.error("Couldn’t confirm sign out. Please try again.");
+      toast.error("Couldn't confirm sign out. Please try again.");
       return;
     }
     takeDestination();

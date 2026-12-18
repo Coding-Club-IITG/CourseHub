@@ -178,7 +178,7 @@ const Contributions = ({ onClose }) => {
       onClose();
     } catch {
       setFileFeedback(
-        "Couldn’t start this upload. Your selection is saved here. Try again.",
+        "Couldn't start this upload. Your selection is saved here. Try again.",
       );
     } finally {
       setIsUploading(false);
@@ -325,7 +325,7 @@ const Contributions = ({ onClose }) => {
                       {tooLarge
                         ? " · Too large, max 50 MB"
                         : item.status === FileStatus.LOAD_ERROR
-                          ? " · Couldn’t read file"
+                          ? " · Couldn't read file"
                           : failed
                             ? " · Upload failed"
                             : ""}
@@ -387,8 +387,7 @@ const Contributions = ({ onClose }) => {
           )}
           {!isUploading && failed && (
             <p className="upload-feedback" role="alert">
-              Some files failed. Retry or remove them. Uploaded files won’t be
-              sent again.
+              Some files failed. Retry or remove them.
             </p>
           )}
           {fileFeedback && (
@@ -406,7 +405,7 @@ const Contributions = ({ onClose }) => {
               <ol>
                 <li>
                   PDF, JPEG, PNG, WebP, DOCX, XLSX, PPTX, TXT, CSV and ZIP are
-                  supported. Save text as UTF-8.
+                  supported.
                 </li>
                 <li>Keep this window open while files upload.</li>
                 <li>

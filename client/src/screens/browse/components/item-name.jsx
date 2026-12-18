@@ -128,7 +128,7 @@ export function ItemName({
       finish(field.current === document.activeElement);
       toast.success(kind === "folder" ? "Folder renamed." : "File renamed.");
     } catch (err) {
-      setError(err.response?.data?.message || "Couldn’t save. Try again.");
+      setError(err.response?.data?.message || "Couldn't save. Try again.");
       field.current?.focus();
     } finally {
       setBusy(false);

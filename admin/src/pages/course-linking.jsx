@@ -64,7 +64,7 @@ const CourseLinking = () => {
         setFile(null);
       }
     } catch {
-      setError("Couldn’t link these courses. Check your CSV and try again.");
+      setError("Couldn't link these courses. Check your CSV and try again.");
     } finally {
       setUploading(false);
     }
@@ -115,7 +115,7 @@ const CourseLinking = () => {
       setManualNewCode("");
     } catch {
       setManualError(
-        "Couldn’t link these courses. Check both codes and try again.",
+        "Couldn't link these courses. Check both codes and try again.",
       );
     } finally {
       setManualLoading(false);
@@ -130,7 +130,7 @@ const CourseLinking = () => {
       <div className="max-w-[820px]">
         <PageHeading
           title="Course linking"
-          description="Show a legacy course’s folders under a new code. Both courses keep their existing years and files."
+          description="Show a legacy course's folders under a new code. Both courses keep their existing years and files."
         />
         <form
           className="rounded-xl border wrap-anywhere"

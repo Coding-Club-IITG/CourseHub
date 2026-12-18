@@ -19,5 +19,7 @@ export const GetBrContribution = async (before) => {
   return resp;
 };
 
-export const getRejections = () =>
-  axios.get(root + "/api/contribution/rejections");
+const feedbackUrl = root + "/api/contribution/rejections";
+export const getRejections = () => axios.get(feedbackUrl);
+export const clearRejection = (id) =>
+  axios.delete(feedbackUrl + "/" + encodeURIComponent(id));

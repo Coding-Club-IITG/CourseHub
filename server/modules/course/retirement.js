@@ -242,13 +242,11 @@ export async function retireCourse(req, res) {
       { $pull: { courses: filter } },
     );
     await FolderModel.deleteMany({ _id: { $in: exclusive } });
-    res
-      .status(remove.length ? 202 : 200)
-      .json({
-        affectedUsers,
-        cleanupPending: remove.length,
-        preserved: impact.preserved,
-      });
+    res.status(remove.length ? 202 : 200).json({
+      affectedUsers,
+      cleanupPending: remove.length,
+      preserved: impact.preserved,
+    });
   } finally {
     retiring.delete(key);
   }

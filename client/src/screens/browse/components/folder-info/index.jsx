@@ -96,7 +96,7 @@ const FolderInfo = ({
       setShowConfirm(false);
       toast.success(`Folder "${folderName}" created`);
     } catch {
-      setFolderError("Couldn’t create the folder. Try again.");
+      setFolderError("Couldn't create the folder. Try again.");
     } finally {
       setIsAdding(false);
     }
@@ -145,7 +145,7 @@ const FolderInfo = ({
         toast.error(
           error.response?.status === 413
             ? "Download smaller subfolders."
-            : "Couldn’t prepare the folder. Try again.",
+            : "Couldn't prepare the folder. Try again.",
         );
     } finally {
       transfer.current = null;

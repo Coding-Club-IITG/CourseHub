@@ -29,7 +29,7 @@ export function useDeletion(base, type, id) {
   const description = data
     ? `This permanently deletes ${count(data.files, "file")} and ${count(data.folders, "folder")} everywhere. Affected courses include ${data.courses.join(", ") || "no linked course"}.`
     : current?.failed
-      ? "Couldn’t check the affected courses. Close this dialog and try again."
+      ? "Couldn't check the affected courses. Close this dialog and try again."
       : "Checking affected courses…";
 
   async function remove({ reason, pendingName } = {}) {

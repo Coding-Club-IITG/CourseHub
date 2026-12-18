@@ -181,7 +181,7 @@ export default function ContributionReviews({ contributions, onReviewed }) {
             else toast.success(message);
             onReviewed();
           }}
-          failure="Couldn’t save this review. Refresh and review the files again."
+          failure="Couldn't save this review. Refresh and review the files again."
         >
           <p className="font-bold text-foreground mb-2">
             {review.contribution.courseCode}

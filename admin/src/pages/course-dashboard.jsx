@@ -153,7 +153,7 @@ function CourseContent({ code }) {
     return (
       <div className="admin-page">
         <ListError
-          title="Couldn’t load the course dashboard"
+          title="Couldn't load the course dashboard"
           onRetry={loadData}
         />
       </div>
@@ -256,7 +256,7 @@ function CourseContent({ code }) {
             loadData();
             toast.success(removalMessage(result, "Item"));
           }}
-          failure="Couldn’t delete this item. Close and review it again."
+          failure="Couldn't delete this item. Close and review it again."
         >
           <p className="font-bold text-foreground mb-2">{target.path}</p>
           {deletion.description}

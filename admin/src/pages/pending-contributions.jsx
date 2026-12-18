@@ -38,19 +38,25 @@ export default function PendingApprovals() {
   const loadError = result?.error;
   return (
     <div className="admin-page">
-      <PageHeading
-        title="Pending approvals"
-        count={result?.pending?.length}
-        description={
-          pending.length
-            ? "Review the files shown on this page before publishing."
-            : null
-        }
-      />
+      <div
+        ref={page.heading}
+        tabIndex={-1}
+        className="scroll-mt-20 md:scroll-mt-24"
+      >
+        <PageHeading
+          title="Pending approvals"
+          count={result?.pending?.length}
+          description={
+            pending.length
+              ? "Review the files shown on this page before publishing."
+              : null
+          }
+        />
+      </div>
       {loading ? (
         <p role="status">Loading pending approvals…</p>
       ) : loadError ? (
-        <ListError title="Couldn’t load pending approvals" onRetry={retry} />
+        <ListError title="Couldn't load pending approvals" onRetry={retry} />
       ) : pending.length === 0 ? (
         <EmptyState title="All caught up">
           <p className="text-muted-foreground">

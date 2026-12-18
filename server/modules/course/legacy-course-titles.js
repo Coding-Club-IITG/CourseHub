@@ -978,7 +978,7 @@ const courselist = {
   "HS 128": "Introduction to Psychology",
   "HS 129": "Economic Theory: An Introduction",
   "HS 133": "Introduction to Phonetics",
-  "HS 147": "War and Peace: India’s Military History",
+  "HS 147": "War and Peace: India's Military History",
   "HS 158": "Introduction to Language Acquisition",
   "HS 211": "Sound Structure of Language and Speech Analysis",
   "HS 213": "Psychology of Health and Adjustment",

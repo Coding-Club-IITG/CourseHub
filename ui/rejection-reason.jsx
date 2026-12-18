@@ -18,7 +18,7 @@ export function RejectionReason({ value, onChange }) {
           background: "transparent",
         }}
       />
-      Visible only to the uploader for 30 days. Omit links.
+      Visible only to the uploader for 30 days.
     </label>
   );
 }
