@@ -19,7 +19,6 @@ const modes = {
   registrations: "Complete registrations",
   corrections: "Registration corrections",
   titles: "Reference titles · all terms",
-  seed: "Initialize reference catalogue",
   restore: "Restore previous semester revision",
 };
 const descriptions = {
@@ -39,7 +38,6 @@ const descriptions = {
     "Use add or drop with a source reference. An explicit final drop can leave a student with no courses.",
   titles:
     "Fill missing reference names and review replacements individually. Use Courses to rename live courses.",
-  seed: "Copy the bundled catalogue once. Keep the current CE698 name pending review. This creates no folders.",
   restore:
     "Restore the previous calendar, offerings and exam times together. Registrations and names are separate.",
 };
@@ -121,9 +119,7 @@ function ReviewRows({ rows, title }) {
 function Editor({ data, kind, reload }) {
   const { term, columns } = data;
   const [input, setInput] = useState({
-    source: ["settings", "seed", "restore"].includes(kind)
-      ? "Admin review"
-      : "",
+    source: ["settings", "restore"].includes(kind) ? "Admin review" : "",
     asOf: dayInIndia(),
     cutoff: data.cutoff,
     midSem: data.dates.midSem || "",
@@ -277,9 +273,6 @@ function Editor({ data, kind, reload }) {
               {s}
             </Alert>
           ))}
-          {preview.seed > 0 && (
-            <p>Initialize {preview.seed} reference names.</p>
-          )}
           {preview.additions && (
             <p>{preview.additions.length} missing names to fill</p>
           )}
@@ -425,11 +418,7 @@ function Workspace({ data, reload }) {
             onChange={(e) => setKind(e.target.value)}
           >
             {Object.entries(modes)
-              .filter(
-                ([key]) =>
-                  !(key === "seed" && data.catalogue) &&
-                  !(key === "restore" && !data.previous),
-              )
+              .filter(([key]) => !(key === "restore" && !data.previous))
               .map(([key, v]) => (
                 <option key={key} value={key}>
                   {v}
@@ -440,7 +429,7 @@ function Workspace({ data, reload }) {
         </section>
         <aside className={panel + " text-sm"}>
           <h2 className="font-bold text-lg">Pending checks</h2>
-          {!data.catalogue && <p>Initialize the reference catalogue.</p>}
+          {!data.catalogue && <p>Import reference titles from a CSV.</p>}
           {!calendar.length && <p>Review registration and drop deadlines.</p>}
           {!last && <p>Verify the registration snapshot.</p>}
           {edition?.source?.asOf && edition.source.asOf !== last && (
@@ -489,6 +478,10 @@ function Workspace({ data, reload }) {
             )}
           <div className="border-t pt-4 grid gap-2">
             <h3 className="font-bold">Import status</h3>
+            <div className="flex justify-between">
+              <span>Reference titles · all terms</span>
+              <strong>{data.catalogue?.meta?.count ?? 0}</strong>
+            </div>
             {Object.entries({
               offerings: coverage.offerings,
               slots: coverage.slots,

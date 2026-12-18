@@ -1,4 +1,4 @@
-"""python3 collect.py TASK TERM INPUT OUTPUT_DIR
+"""python3 tools/academic-data.py TASK TERM INPUT OUTPUT_DIR
 Tasks: offerings, slots, notice, registrations. TERM looks like 2027/Jan-May.
 Use --window midSem or endSem for notices. For authorized registration
 fetches use portal as INPUT and --authorized. Use --help for column mappings.
@@ -23,7 +23,7 @@ import xml.etree.ElementTree as ET
 import zipfile
 
 
-ROOT = Path(__file__).resolve().parents[2]
+ROOT = Path(__file__).resolve().parents[1]
 COLUMNS = json.loads((ROOT / "server/modules/academic/columns.json").read_text())
 LIMIT = 32 * 1024**2
 

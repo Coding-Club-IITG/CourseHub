@@ -8,7 +8,6 @@ import {
   toISTDateString,
 } from "../../config/academic.js";
 import { defaultStart } from "../../../ui/academic.mjs";
-import { seedTitles, eligible } from "../../utils/course.js";
 import { validTitle } from "../../utils/content-fields.js";
 import { Edition } from "../course/registrations.js";
 import {
@@ -169,7 +168,7 @@ export async function overview(req, res) {
 
 async function references(req, rows, options) {
   const old = await Catalogue.findById("titles").lean();
-  const next = new Map(old?.current?.names ?? seedTitles),
+  const next = new Map(old?.current?.names ?? []),
     conflicts = [],
     additions = [];
   unique(rows, (r) => r.code);
@@ -197,7 +196,6 @@ async function references(req, rows, options) {
       revision,
       conflicts,
       additions,
-      seed: old ? 0 : seedTitles.length,
       count: rows.length,
     };
   if (options.revision !== revision) throw stale();
@@ -215,7 +213,7 @@ async function references(req, rows, options) {
     Catalogue,
     "titles",
     old,
-    { names: [...next], codes: old?.current.codes ?? eligible },
+    { names: [...next] },
     publication(req, "titles", {
       asOf: options.asOf,
       source: options.source,
@@ -264,8 +262,7 @@ async function academicImport(req, options, rows) {
   );
   if (kind === "registrations" || kind === "corrections")
     return enrollment(req, term, kind, rows, options);
-  if (kind === "titles" || kind === "seed")
-    return references(req, rows, options);
+  if (kind === "titles") return references(req, rows, options);
   const old = await readTerm(scope),
     current = old?.current ?? {};
   let changes = {},
@@ -428,7 +425,7 @@ export async function action(req, res) {
   const options = req.body ?? {};
   period(options.term);
   check(
-    ["settings", "restore", "seed", "registrations"].includes(options.kind),
+    ["settings", "restore", "registrations"].includes(options.kind),
     "Choose a semester action",
   );
   const rows =

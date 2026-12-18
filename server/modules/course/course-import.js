@@ -1,7 +1,6 @@
 import { aliasesFor } from "./alias.js";
 import { createHash } from "node:crypto";
 import {
-  catalogueRows,
   getCourseTitle,
   normalizeCourseCode,
   getCourseCodeCaseInsensitiveRegex,
@@ -31,11 +30,11 @@ export async function importCourses(
   refreshReferences,
   approved = "[]",
 ) {
-  const source = rows ? csvRows(rows) : catalogueRows();
+  const source = csvRows(rows);
   if (!source.length) throw new AppError(400, "Include at least one course.");
   const seen = new Set();
   const input = source.map(([rawCode, rawName], i) => {
-    const row = i + (rows ? 2 : 1);
+    const row = i + 2;
     let course;
     try {
       course = courseInput(rawCode, rawName);
@@ -69,16 +68,13 @@ export async function importCourses(
   for (const { row, code, name } of input) {
     const current = existing.get(code);
     if (!current && aliases.has(code)) {
-      if (rows)
-        throw new AppError(
-          409,
-          "Reserved code in row " + row + ". Use the current course code.",
-        );
-      skipped++;
-      continue;
+      throw new AppError(
+        409,
+        "Reserved code in row " + row + ". Use the current course code.",
+      );
     }
     if (!current) missingCourses.push({ row, code, name });
-    else if (rows && current.name !== name) {
+    else if (current.name !== name) {
       const effective = getCourseTitle(code, current.name);
       const change = {
         row,

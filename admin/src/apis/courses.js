@@ -52,23 +52,17 @@ export const updateCourseName = async (code, newName, newCode) => {
 };
 
 export async function importCourses(file, revision, approved = []) {
-  const options = { method: "POST", credentials: "include" };
-  if (file) {
-    options.body = new FormData();
-    options.body.set("file", file);
-    if (revision) {
-      options.body.set("revision", revision);
-      options.body.set("approved", JSON.stringify(approved));
-    }
-  } else {
-    options.body = JSON.stringify({ revision });
-    options.headers = { "Content-Type": "application/json" };
+  const body = new FormData();
+  body.set("file", file);
+  if (revision) {
+    body.set("revision", revision);
+    body.set("approved", JSON.stringify(approved));
   }
-  const endpoint = file ? "upload" : "catalogue";
-  const response = await fetch(
-    `${API_BASE_URL}api/admin/courses/${endpoint}`,
-    options,
-  );
+  const response = await fetch(`${API_BASE_URL}api/admin/courses/upload`, {
+    method: "POST",
+    credentials: "include",
+    body,
+  });
   const data = await response.json();
   if (!response.ok)
     throw new Error(data.message || "Course import unavailable.");

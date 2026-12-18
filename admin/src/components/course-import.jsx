@@ -74,20 +74,6 @@ export default function CourseImport({ onSync, onClose }) {
               }}
               className="mt-3"
             />
-            <div className="mt-5 space-y-2">
-              <p>
-                Add missing courses from the institute catalogue. Existing names
-                and materials stay unchanged.
-              </p>
-              <Button
-                type="button"
-                variant="outline"
-                disabled={busy}
-                onClick={() => preview(null)}
-              >
-                Preview missing courses
-              </Button>
-            </div>
           </>
         ) : results ? (
           <Alert
