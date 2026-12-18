@@ -263,7 +263,7 @@ function Courses() {
                 role="status"
               >
                 {missing
-                  ? "These courses have no enrolled branch representative."
+                  ? "No active BR has a verified current or past registration in these courses."
                   : "Checking BR coverage…"}
                 {missing && (
                   <Link

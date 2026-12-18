@@ -1,3 +1,4 @@
+import { registeredCourses } from "../course/entitlement.js";
 import { directoryPage } from "../student/directory.js";
 import BR from "./br.model.js";
 import User from "../user/user.model.js";
@@ -92,43 +93,31 @@ const getBRs = async (req, res) => {
 
 const getCoursesWithoutBR = async (req, res) => {
   try {
-    // Normalized course codes covered by any registered BR, computed in the DB via a $lookup join.
-    const coveredCodesResult = await BR.aggregate([
-      { $addFields: { emailLower: { $toLower: "$email" } } },
+    const representatives = await BR.aggregate([
       {
         $lookup: {
           from: User.collection.name,
-          let: { emailLower: "$emailLower" },
+          localField: "email",
+          foreignField: "email",
           pipeline: [
-            {
-              $match: {
-                $expr: { $eq: [{ $toLower: "$email" }, "$$emailLower"] },
-              },
-            },
-            { $project: { courses: 1, _id: 0 } },
+            { $match: { disabledAt: null } },
+            { $project: { rollNumber: 1 } },
           ],
-          as: "brUser",
+          as: "student",
         },
       },
-      { $unwind: "$brUser" },
-      {
-        $unwind: { path: "$brUser.courses", preserveNullAndEmptyArrays: false },
-      },
-      {
-        $group: {
-          _id: null,
-          codes: { $addToSet: normalizedCodeExpr("$brUser.courses.code") },
-        },
-      },
-    ]);
-
-    const coveredCodes = coveredCodesResult[0]?.codes || [];
+      { $unwind: "$student" },
+      { $group: { _id: "$student.rollNumber" } },
+    ]).collation(emailCollation);
+    const coveredCodes = [
+      ...(await registeredCourses(representatives.map((row) => row._id))),
+    ];
 
     // Courses whose normalized code isn't in the covered set, filtered at the DB level.
     const coursesWithoutBR = await CourseModel.aggregate([
       { $addFields: { normalizedCode: normalizedCodeExpr("$code") } },
       { $match: { normalizedCode: { $nin: coveredCodes } } },
-      { $project: { normalizedCode: 0 } },
+      { $project: { code: 1, _id: 0 } },
     ]);
 
     res.status(200).json({ coursesWithoutBR });
