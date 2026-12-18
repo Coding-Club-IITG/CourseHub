@@ -13,28 +13,7 @@ export const getThumbnail = async (fileId) => {
   return data;
 };
 
-export const getFileDownloadLink = async (fileId) => {
-  const response = await fetch(serverRoot + "/api/files/download", {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({ url: fileId }),
-  });
-
-  if (!response.ok) {
-    throw new Error(`Error fetching download link: ${response.statusText}`);
-  }
-
-  const data = await response.json();
-  if (
-    typeof data?.downloadLink !== "string" ||
-    !/^https?:\/\//i.test(data.downloadLink)
-  ) {
-    throw new Error("Missing download link");
-  }
-  return data.downloadLink;
-};
+export { fileUrl } from "../../../ui/file-url";
 
 export const renameFile = async (fileId, newName) => {
   const { data } = await API.put(`/files/rename/${fileId}`, { newName });

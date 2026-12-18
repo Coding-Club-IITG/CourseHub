@@ -1,3 +1,4 @@
+import { fileUrl } from "../../../../../api/file";
 import { FileStatus } from "../../../../../components/ui/file-status";
 import { fileDetails } from "../../../../../utils/format-file";
 import "./styles.scss";
@@ -20,7 +21,7 @@ export default function ContributionCard(props) {
       <div className="content">
         <a
           className="file-link"
-          href={props.file.webUrl}
+          href={fileUrl(props.file._id, "preview")}
           target="_blank"
           rel="noreferrer"
         >

@@ -1,7 +1,8 @@
+import { fileUrl } from "../../../ui/file-url";
 import { ConfirmDialog } from "./ui/modal";
 import { Button } from "./ui/button";
 import { useState } from "react";
-import { handleContribution, getFileDownloadUrl } from "@/apis/courses";
+import { handleContribution } from "@/apis/courses";
 import { toast } from "../feedback";
 import { Link } from "react-router-dom";
 import { FiDownload } from "react-icons/fi";
@@ -17,7 +18,7 @@ function fileCount(n) {
   return n === 1 ? "1 file" : n + " files";
 }
 
-function Submission({ contribution, onDownload, onReview }) {
+function Submission({ contribution, onReview }) {
   const { courseCode, files = [], updatedAt } = contribution;
   const pending = files.filter((f) => !f.isVerified).length;
   const date = updatedAt && new Date(updatedAt);
@@ -63,10 +64,10 @@ function Submission({ contribution, onDownload, onReview }) {
               {file.isVerified ? "Published" : "Pending"}
             </Badge>
             <div className="flex gap-1 max-[960px]:basis-full">
-              {file.webUrl && (
+              {file._id && (
                 <Button asChild variant="ghost" size="sm">
                   <a
-                    href={file.webUrl}
+                    href={fileUrl(file._id, "preview", true)}
                     target="_blank"
                     rel="noopener noreferrer"
                     aria-label={`View ${name}`}
@@ -75,14 +76,15 @@ function Submission({ contribution, onDownload, onReview }) {
                   </a>
                 </Button>
               )}
-              {file.fileId && (
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  aria-label={`Download ${name}`}
-                  onClick={() => onDownload(file.fileId)}
-                >
-                  <FiDownload /> Download
+              {file._id && (
+                <Button asChild variant="ghost" size="sm">
+                  <a
+                    href={fileUrl(file._id, "download", true)}
+                    download
+                    aria-label={`Download ${name}`}
+                  >
+                    <FiDownload /> Download
+                  </a>
                 </Button>
               )}
             </div>
@@ -118,15 +120,6 @@ export default function ContributionReviews({ contributions, onReviewed }) {
   const rejecting = review?.action === "reject";
   const pending =
     review?.contribution.files?.filter((f) => !f.isVerified) ?? [];
-  const onDownload = async (fileId) => {
-    try {
-      const data = await getFileDownloadUrl(fileId);
-      if (!data?.url) throw new Error("Missing link");
-      window.location.assign(data.url);
-    } catch {
-      toast.error("Failed to get download link.");
-    }
-  };
 
   return (
     <div className="space-y-5">
@@ -134,7 +127,6 @@ export default function ContributionReviews({ contributions, onReviewed }) {
         <Submission
           key={contribution.contributionId}
           contribution={contribution}
-          onDownload={onDownload}
           onReview={(action) => setReview({ contribution, action })}
         />
       ))}

@@ -7,12 +7,7 @@ import { fileDetails, formatFileSize } from "../../../../utils/format-file";
 import { toast } from "../../../../feedback";
 import { useDispatch, useSelector } from "react-redux";
 import downloadIcon from "@/assets/icons/download-file.svg";
-import API_BASE_URL from "../../../../api/server";
-import {
-  getThumbnail,
-  getFileDownloadLink,
-  renameFile,
-} from "../../../../api/file";
+import { getThumbnail, fileUrl, renameFile } from "../../../../api/file";
 import {
   RemoveFileFromFolder,
   UpdateFileVerificationStatus,
@@ -65,7 +60,6 @@ const FileDisplay = ({ file, isMobileView = false }) => {
   if (!canViewFile(file, user?.isBR)) {
     return null;
   }
-  const preview_url = file.webUrl;
   const thumbnailUrl =
     typeof file.thumbnail === "string" ? file.thumbnail : file.thumbnail?.url;
 
@@ -78,7 +72,7 @@ const FileDisplay = ({ file, isMobileView = false }) => {
     }
 
     try {
-      const link = await getFileDownloadLink(file.webUrl);
+      const link = fileUrl(file._id, "download");
       const a = document.createElement("a");
       a.href = link;
       a.download = file.name;
@@ -96,15 +90,7 @@ const FileDisplay = ({ file, isMobileView = false }) => {
       return;
     }
 
-    const isPdf = file.name.toLowerCase().endsWith(".pdf");
-    if (isPdf) {
-      window.open(
-        `${API_BASE_URL}/api/contribution/view/${file._id}`,
-        "_blank",
-      );
-    } else {
-      window.open(preview_url, "_blank");
-    }
+    window.open(fileUrl(file._id, "preview"), "_blank", "noopener,noreferrer");
   };
 
   return (

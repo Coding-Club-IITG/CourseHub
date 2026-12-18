@@ -6,17 +6,16 @@ import { createFolder } from "../../../../api/folder";
 import { UpdateFolder } from "../../../../actions/file-browser-actions";
 import { useDispatch, useSelector } from "react-redux";
 import { AddFolderDialog } from "./add-folder-dialog";
-import { getFileDownloadLink } from "../../../../api/file";
+import { fileUrl } from "../../../../api/file";
 import { saveAs } from "file-saver";
 import { fetchFolder } from "../../../../api/folder";
 import {
-  canViewFile,
   getSubtreeFileCount,
   findParentFolder,
 } from "../../../../utils/folder-utils";
 import { useNavigate } from "react-router-dom";
 
-async function buildArchive(folderId, courseCode, isBR) {
+async function buildArchive(folderId, courseCode) {
   const { default: JSZip } = await import("jszip");
   const zip = new JSZip();
   let saved = 0;
@@ -30,10 +29,11 @@ async function buildArchive(folderId, courseCode, isBR) {
         if (folder.childType === "Folder") {
           await addFolder(child._id, entry + "/");
         } else {
-          if (!canViewFile(child, isBR)) continue;
+          if (child.isVerified !== true) continue;
           if (zip.file(entry)) throw new Error("Duplicate file path");
-          const link = await getFileDownloadLink(child.webUrl);
-          const response = await fetch(link);
+          const response = await fetch(fileUrl(child._id, "archive"), {
+            credentials: "include",
+          });
           if (!response.ok) throw new Error("Failed to fetch file");
           zip.file(entry, await response.blob());
           saved++;
@@ -143,11 +143,7 @@ const FolderInfo = ({
 
     try {
       setIsDownloading(true);
-      const { zip, saved, failed } = await buildArchive(
-        folderId,
-        courseCode,
-        isBR,
-      );
+      const { zip, saved, failed } = await buildArchive(folderId, courseCode);
       if (!saved) {
         if (failed) toast.error("No files could be downloaded. Try again.");
         else toast.info("Folder is empty. Nothing to download.");

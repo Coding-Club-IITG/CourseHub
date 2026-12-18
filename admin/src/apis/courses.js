@@ -212,21 +212,6 @@ export const handleContribution = async (contributionId, action) => {
   return await response.json();
 };
 
-export const getFileDownloadUrl = async (fileId) => {
-  try {
-    const response = await fetch(`${API_BASE_URL}api/file/download/${fileId}`, {
-      credentials: "include",
-    });
-    if (!response.ok) {
-      throw new Error("Failed to get download link");
-    }
-    return await response.json(); // { url: "..." }
-  } catch (error) {
-    console.error("Error getting download link:", error);
-    throw error;
-  }
-};
-
 export const fetchAllPendingContributions = async () => {
   try {
     const response = await fetch(
