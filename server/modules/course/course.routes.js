@@ -1,3 +1,4 @@
+import isAdmin from "../../middleware/is-admin.js";
 import express from "express";
 import {
   getAllCourses,
@@ -14,7 +15,7 @@ const router = express.Router();
 
 import catchAsync from "../../utils/catch-async.js";
 import isAuthenticated from "../../middleware/is-authenticated.js";
-router.post("/create/:code", async (req, res) => {
+router.post("/create/:code", isAdmin, async (req, res) => {
   try {
     const { code } = req.params;
     const { name } = req.body;
@@ -57,9 +58,9 @@ router.post("/create/:code", async (req, res) => {
     res.status(500).json({ message: "Server Error" });
   }
 });
-router.get("/", catchAsync(getAllCourses));
+router.get("/", isAuthenticated, catchAsync(getAllCourses));
 router.get("/delete/:code", (_req, res) => res.sendStatus(410));
 router.post("/isUpdated", isAuthenticated, catchAsync(isCourseUpdated));
-router.get("/:code", catchAsync(getCourse));
+router.get("/:code", isAuthenticated, catchAsync(getCourse));
 
 export default router;

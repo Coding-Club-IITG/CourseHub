@@ -1,3 +1,5 @@
+import isAdmin from "../../middleware/is-admin.js";
+import isAuthenticated from "../../middleware/is-authenticated.js";
 import { Router } from "express";
 import catchAsync from "../../utils/catch-async.js";
 import SearchResult from "./search.model.js";
@@ -10,6 +12,7 @@ const pageSize = 25;
 
 router.post(
   "/",
+  isAuthenticated,
   catchAsync(async (req, res) => {
     const { words, page = 1 } = req.body ?? {};
     if (
@@ -61,6 +64,7 @@ router.post(
 
 router.post(
   "/feed",
+  isAdmin,
   catchAsync(async (req, res, next) => {
     const { name, code } = req.body;
     const savedDocument = await SearchResult.create({
@@ -73,6 +77,7 @@ router.post(
 
 router.get(
   "/available",
+  isAuthenticated,
   catchAsync(async (req, res, next) => {
     const availableCourses = await SearchResult.find({ isAvailable: true });
     return res.json(availableCourses);
@@ -81,6 +86,7 @@ router.get(
 
 router.post(
   "/isavailable",
+  isAuthenticated,
   catchAsync(async (req, res, next) => {
     const { code } = req.body;
     const course = await SearchResult.findOne({ code: code?.toLowerCase() });
