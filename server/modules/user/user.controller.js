@@ -21,8 +21,7 @@ export const getUser = async (req, res, next) => {
   const user = req.user;
   const semester = currentSemester(user.rollNumber);
 
-  // A direct browse link can restore one existing course with the session.
-  // Never create a missing course or pay for a tree on ordinary profile checks.
+  // Only load a course here when opening a direct link
   const refresh = courseSyncPlan(user);
   const { needsCourseSync } = refresh;
   const requested = req.query.course;
@@ -32,7 +31,7 @@ export const getUser = async (req, res, next) => {
       : "";
   const [isBranchRep, course] = await Promise.all([
     registeredBR(user.email),
-    // If the optional read fails, leave retries to the normal browse screen.
+    // The browse screen can retry without blocking sign-in
     code ? readCourse(code, user).catch(() => null) : null,
   ]);
   const previousCourses = Array.isArray(user.previousCourses)
@@ -79,7 +78,6 @@ export const addToFavouriteController = async (req, res, next) => {
   const data = req.body;
   if (!data.id || !data.name || !data.path || !data.code)
     return res.sendStatus(400);
-  //validate
   const updatedUser = await addToFavourites(
     req.user._id,
     data.name,
@@ -115,7 +113,6 @@ export const deleteReadOnly = async (req, res, next) => {
 export const removeFromFavouritesController = async (req, res, next) => {
   const { id } = req.params;
   if (!id) return res.sendStatus(400);
-  //validate
   const updatedUser = await removeFromFavourites(req.user._id, id);
   return res.status(200).json(updatedUser);
 };

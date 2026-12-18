@@ -1,8 +1,7 @@
 import AppError from "../utils/app-error.js";
 import logger from "../utils/logger.js";
 
-// Only application-owned validation messages are suitable for display.
-// Driver, parser and provider errors can contain submitted data or credentials.
+// Upstream errors can expose credentials or submitted data
 export function publicError(error) {
   if (error instanceof AppError && error.status >= 400 && error.status < 500)
     return { status: error.status, message: error.message };

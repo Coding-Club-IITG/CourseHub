@@ -17,7 +17,7 @@ export default function Login() {
     setLoading(true);
     try {
       await adminLogin({ userId, password });
-      window.location.href = "/admin/"; // redirect to admin home
+      window.location.href = "/admin/";
     } catch (error) {
       setError(
         [401, 403].includes(error.status)

@@ -39,7 +39,7 @@ function Thumbnail({ url, fileId, type, approved }) {
           setSrc(next);
           return;
         }
-        // One batched refresh for a completed job. Never poll a failed image.
+        // Give the thumbnail worker time to finish before one last try
         timer = setTimeout(async () => {
           const ready = await getThumbnail(fileId);
           if (!closed && ready && ready !== url) setSrc(ready);
@@ -108,7 +108,7 @@ const FileDisplay = ({ file, isMobileView = false }) => {
       toast.error("Please log in to " + action + " this file.");
       return;
     }
-    // A failed cross-origin download must not replace the open course.
+    // Open downloads separately so a failed request leaves the course open
     window.open(fileUrl(file._id, action), "_blank", "noopener,noreferrer");
   };
 
@@ -183,7 +183,7 @@ const FileDisplay = ({ file, isMobileView = false }) => {
                 : UpdateFileVerificationStatus(file._id, true),
             );
             setReview(null);
-            // The Verify button no longer exists when the dialog closes.
+            // Move focus to Download once Verify disappears
             if (review === "verify")
               requestAnimationFrame(() =>
                 download.current?.focus({ preventScroll: true }),

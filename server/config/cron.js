@@ -19,7 +19,7 @@ export function initScheduler() {
       try {
         await runSync({ correlationId });
       } catch {
-        /* runSync records the failure */
+        // runSync already logged the failure
       }
     },
     { timezone: timeZone, noOverlap: true },

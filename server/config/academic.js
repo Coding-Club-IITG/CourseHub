@@ -14,8 +14,7 @@ export function toISTDateString(date) {
   return [fields.year, fields.month, fields.day].join("-");
 }
 
-// Capture once per operation so a refresh spanning midnight writes to the
-// same term that it requested from the academic portal.
+// Use the same term even if the sync runs past midnight
 export function academicTerm(now = new Date()) {
   const day = toISTDateString(now);
   return {

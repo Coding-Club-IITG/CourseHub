@@ -1,4 +1,4 @@
-// Runs once in the head, before either app loads its styles or mounts React.
+// Apply the saved theme before the first paint
 (() => {
   const key = "coursehub.appearance.v1";
   const system = matchMedia("(prefers-color-scheme: dark)");
@@ -14,7 +14,7 @@
       const value = localStorage.getItem(key);
       preference = value === "light" || value === "dark" ? value : null;
     } catch {
-      // Keep any in-memory choice when storage is blocked.
+      // Keep the current theme if storage is blocked
     }
     apply();
   }
@@ -36,13 +36,13 @@
     try {
       localStorage.setItem(key, preference);
     } catch {
-      // This tab can still switch without persistence.
+      // This tab can still change themes without saving the choice
     }
     apply();
   }
 
   readPreference();
-  // Styles can finish before or after parsing, independently of React.
+  // Update the browser color when late stylesheets finish loading
   document.addEventListener(
     "readystatechange",
     () => {

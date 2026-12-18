@@ -10,8 +10,7 @@ import courselist from "../modules/course/legacy-course-titles.js";
 
 const require = createRequire(import.meta.url);
 
-// Use full normalized keys. A longer code must never inherit the last
-// three digits of an unrelated legacy course.
+// Courses can share the last three digits, so match the full code
 const titles = new Map();
 export const courseCatalogue = Object.freeze(
   require("../modules/course/course-titles.json"),
@@ -43,7 +42,7 @@ export const getCourseCodeCaseInsensitiveRegex = (code) => {
   return new RegExp(`^${escapeRegex(normalizedCode)}$`, "i");
 };
 
-// Traverse in document order without recursive calls on portal input.
+// Walk the portal HTML in order without recursing through nested tags
 function* descendants(root) {
   const stack = [root];
   while (stack.length) {
@@ -87,14 +86,10 @@ export function* registrationRows(html, strict = false) {
 }
 
 /**
- * Parses course allotments from the IITG Academic Portal HTML.
- * Supports parsing a specific student's courses or all student allotments at once.
- *
- * @param {string} htmlData - Raw HTML string from the academic portal
- * @param {string|number} [rollNumber] - Optional. If provided, returns only this student's courses.
+ * Omit the roll number to group normalized course codes by student
+ * @param {string} htmlData
+ * @param {string|number} [rollNumber]
  * @returns {Array<{original: string, normalized: string}>|Object<string, string[]>}
- *          If rollNumber is provided, returns Array of course objects.
- *          If no rollNumber, returns object mapping student roll to array of normalized course codes.
  */
 export const parseCourseAllotmentsFromHtml = (htmlData, rollNumber = null) => {
   const target = rollNumber == null ? null : String(rollNumber).trim();

@@ -13,6 +13,7 @@ async function plan(req) {
     throw new AppError(400, "Invalid deletion target");
 
   const file = type === "file";
+  // A BR can delete a shared item through any course they manage
   const courses = await coursesForTarget(id, { files: file });
   if (!req.admin && !overlaps(req.managedCourses, courses))
     throw new AppError(403, "Deletion not permitted");
@@ -47,7 +48,7 @@ async function plan(req) {
   ]);
   if (records.length !== files.length)
     throw new AppError(409, "File list changed. Review the item again.");
-  // A descendant or a file may also have a parent outside the chosen tree.
+  // Check for links from outside the selected folder
   if (!file) {
     const links = await targetCourses(parents.map((p) => p._id));
     for (const codes of links.values())
@@ -83,6 +84,7 @@ export async function deleteNode(req, res) {
   const revision = req.body?.revision;
   if (typeof revision !== "string")
     throw new AppError(400, "Review the deletion first");
+  // Check for new links or files since the preview
   const { ids, records, impact } = await plan(req);
   const keys = [...ids, ...records.map((record) => String(record._id))];
   if (revision !== impact.revision || keys.some((id) => deleting.has(id)))

@@ -186,10 +186,9 @@ const ExamSchedulePanel = ({ midSemDays, schedule: examsByTab }) => {
       : "endSem",
   );
 
-  // Exams for the tab that is currently open.
   const scheduledExams = examsByTab[activeTab];
 
-  // The single next upcoming exam across both schedules, so "Next" shows only once.
+  // Only one exam across both tabs gets the Next label
   const nextExam = useMemo(() => {
     const now = Date.now();
 
@@ -198,7 +197,6 @@ const ExamSchedulePanel = ({ midSemDays, schedule: examsByTab }) => {
       .sort((a, b) => a.timestamp - b.timestamp)[0];
   }, [examsByTab]);
 
-  // Today's date, shown on the header tile.
   const today = new Date();
 
   const headerDate = {
@@ -206,8 +204,7 @@ const ExamSchedulePanel = ({ midSemDays, schedule: examsByTab }) => {
     day: today.toLocaleDateString("en-GB", { timeZone, day: "numeric" }),
   };
 
-  // Auto-pick the tab once when the schedule first loads, so later user
-  // updates (e.g. adding a course) don't override the user's own choice.
+  // Pick a tab once so a refresh keeps the student's choice
   const hasAutoSelectedTab = useRef(false);
 
   useEffect(() => {
@@ -270,7 +267,7 @@ const ExamSchedulePanel = ({ midSemDays, schedule: examsByTab }) => {
 
   return createPortal(
     <>
-      {/* Outer button = fixed hit area (never transformed). Inner tag = the visual that moves. */}
+      {/* Keep the button still and animate the tag inside it */}
       <button
         ref={triggerRef}
         className="exam-schedule-bookmark"

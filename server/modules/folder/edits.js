@@ -11,8 +11,7 @@ const editing = new Set();
 const conflict = () =>
   new AppError(409, "Folder changed. Refresh and try again.");
 
-// Serialize conflicting sibling edits in this worker. Match the original
-// child array and revision before publishing anything to the parent.
+// Reject overlapping edits under the same parent
 async function editSiblings(parents, name, except, apply) {
   const keys = parents.map((parent) => String(parent._id));
   if (!keys.length || keys.some((key) => editing.has(key))) throw conflict();

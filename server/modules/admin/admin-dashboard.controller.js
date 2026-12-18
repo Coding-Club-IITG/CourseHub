@@ -77,7 +77,7 @@ async function renameStudentCourses(codeRegex, course) {
     .lean()
     .cursor();
 
-  // Keep unrelated user data and concurrent changes to other courses intact.
+  // Leave concurrent changes to other courses intact
   const batch = [];
   async function flush() {
     const ids = batch.map((user) => user._id);
@@ -103,8 +103,6 @@ async function renameStudentCourses(codeRegex, course) {
         { arrayFilters },
       );
     }
-    // These references are already current. Clearing the student's
-    // sign-in marker here would terminate the next profile request.
     batch.length = 0;
   }
 

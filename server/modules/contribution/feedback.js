@@ -38,7 +38,7 @@ export async function feedbackFor(file, reason) {
     .lean();
   const first = submissions[0];
   const owner = first?.uploadedBy;
-  // Legacy ownership conflicts need manual resolution.
+  // Skip feedback if we can't identify a single owner
   if (
     !objectId.test(owner) ||
     submissions.some((row) => row.uploadedBy !== owner)
@@ -50,7 +50,7 @@ export async function feedbackFor(file, reason) {
     at: new Date(),
     name: visibleFilename(file),
   };
-  // Only offer Retry when the submission identifies a single destination.
+  // Retry needs exactly one destination folder
   if (
     submissions.length === 1 &&
     coursePattern.test(first.courseCode) &&
@@ -87,7 +87,7 @@ export async function rejections(req, res) {
 export async function clearRejection(req, res) {
   const { id } = req.params;
   if (!objectId.test(id)) throw new AppError(400, "Invalid feedback ID");
-  // Leave only the ID and TTL date so a retried removal cannot reinsert feedback.
+  // Keep the ID until expiry so a retry can't restore dismissed feedback
   await Rejection.updateOne(
     { _id: id, owner: String(req.user._id) },
     { $unset: clearDetails },

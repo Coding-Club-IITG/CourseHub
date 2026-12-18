@@ -28,7 +28,7 @@ export function parseRegistrations(data) {
 }
 
 if (workerData?.registrationPage) {
-  // A compact string keeps per-row object cloning out of the serving thread.
+  // Send one string to the main thread to avoid copying individual rows
   parentPort.postMessage(
     JSON.stringify(parseRegistrations(workerData.registrationPage)),
   );

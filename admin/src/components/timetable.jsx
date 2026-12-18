@@ -89,6 +89,7 @@ export default function Timetable({ active }) {
       live = false;
     };
   }, [scope, trigger]);
+  // The selected files and preview belong to one term and student group
   const change = (fields) => {
     setStatus(null);
     setError("");

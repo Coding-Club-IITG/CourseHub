@@ -2,7 +2,7 @@
   font-family: inherit;
 }
 
-/* Keep the keyboard indicator independent of component borders and shadows. */
+/* Keep the focus ring visible over component borders and shadows */
 :where(a, button, input, textarea, select, [tabindex], summary):focus-visible {
   outline: 3px solid var(--ch-focus) !important;
   outline-offset: 2px;

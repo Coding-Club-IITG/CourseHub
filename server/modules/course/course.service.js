@@ -5,7 +5,7 @@ import { academicTerm } from "../../config/academic.js";
 import { FolderModel } from "./course.model.js";
 import CourseModel from "./course.model.js";
 
-// Assign all IDs locally. The parent receives only a fresh, complete subtree.
+// Build from the leaves up so the last folder is the year root
 export function buildYear(name, code) {
   const nodes = [];
   function folder(label, children) {
@@ -31,8 +31,7 @@ export function buildYear(name, code) {
   return nodes;
 }
 
-// Prepare a complete first year before publishing a new course. Never
-// backfill or overwrite an existing course as a side effect of looking it up.
+// Only new courses get a year folder here
 export async function provisionCourse(
   rawCode,
   rawName,
@@ -51,8 +50,7 @@ export async function provisionCourse(
     const course = await CourseModel.create({ code, name, children: [root] });
     return { created: true, course };
   } catch (error) {
-    // Only a confirmed uniqueness conflict proves that our new folders
-    // were not published. Keep uncertain outcomes for operator review.
+    // Remove our folders only if another request created the course first
     if (error.code !== 11000) throw error;
     const winner = await CourseModel.findOne({ code }).lean();
     if (!winner || winner.children.some((id) => id.equals(root))) throw error;
@@ -63,14 +61,13 @@ export async function provisionCourse(
   }
 }
 
-// Legacy operator script only. Application requests use provisionCourse.
+// Backfill missing years only from the maintenance script
 export const bootstrapCourseFolders = async (courseCode) => {
   const currentYear = Number(academicTerm().currentYear);
   const targetYears = Array.from({ length: 5 }, (_, i) =>
     (currentYear - i).toString(),
   );
 
-  // Fetch existing course with children names to avoid duplicates (case-insensitive)
   const course = await CourseModel.findOne({
     code: new RegExp("^" + courseCode + "$", "i"),
   }).populate("children", "name");
@@ -93,7 +90,6 @@ export const bootstrapCourseFolders = async (courseCode) => {
     newYearFolderIds.push(yearFolder._id);
   }
 
-  // Update Course with ONLY the newly created year folders
   await CourseModel.findOneAndUpdate(
     { _id: course._id },
     { $push: { children: { $each: newYearFolderIds } } },

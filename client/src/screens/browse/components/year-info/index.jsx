@@ -19,7 +19,7 @@ import { useNavigate } from "react-router-dom";
 const YearInfo = ({
   isBR,
   courseCode,
-  course, // years list
+  course,
   currYear,
   onDeleted,
   onSelect,

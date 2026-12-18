@@ -12,6 +12,7 @@ function indexTitles(courses, aliases) {
   const titles = new Map();
   for (const { code, name } of courses) {
     const key = normalizeCourseCode(code);
+    // Fall back to the catalogue title if two records share a code
     if (titles.has(key)) titles.set(key, null);
     else titles.set(key, name);
   }

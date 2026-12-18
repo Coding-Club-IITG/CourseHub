@@ -4,8 +4,8 @@ import { coursePattern } from "../../utils/content-fields.js";
 import { normalizeCourseCode } from "../../utils/course.js";
 import Course from "./course.model.js";
 
-// Each historical name points to a stable document, never another name.
-// A missing target reserves the retired name without granting any rights.
+// Aliases point directly to courses so renames never form a chain
+// A retired code stays reserved even after its course is gone
 const Alias = model(
   "CourseAlias",
   new Schema(

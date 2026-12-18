@@ -7,16 +7,13 @@ import { normalizeCourseCode } from "@/lib/course-code";
 import { API_BASE_URL } from "@/apis/server";
 
 const CourseLinking = () => {
-  // UI State for active tab
-  const [activeTab, setActiveTab] = useState("manual"); // 'manual' or 'bulk'
+  const [activeTab, setActiveTab] = useState("manual");
 
-  // Bulk Linking States
   const [file, setFile] = useState(null);
   const [uploading, setUploading] = useState(false);
   const [results, setResults] = useState(null);
   const [error, setError] = useState(null);
 
-  // Manual Linking States
   const [manualOldCode, setManualOldCode] = useState("");
   const [manualNewCode, setManualNewCode] = useState("");
   const [manualLoading, setManualLoading] = useState(false);

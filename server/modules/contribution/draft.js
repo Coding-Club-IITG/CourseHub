@@ -66,8 +66,7 @@ async function authorizeUpload(req) {
     .select("+remaining")
     .lean();
   if (!draft) throw new AppError(403, "Contribution unavailable");
-  // Recheck live authority for every transfer. The batch decision cannot
-  // confer publication rights on a later file.
+  // Check BR access again in case it changed during the batch
   const verified = await authorizeDestination(
     req.user,
     draft.parentFolder,

@@ -118,7 +118,7 @@ const BrowseScreen = ({ isMobile }) => {
     };
   }, [code]);
 
-  // Activate a cached course before the browser can paint the loading state.
+  // Show the cached course before the loading screen can flash
   useLayoutEffect(() => {
     if (!code) return;
     let active = true;
@@ -144,8 +144,7 @@ const BrowseScreen = ({ isMobile }) => {
       dispatch(ChangeFolder(null));
     }
 
-    // Cache entries change by reference on a local edit. A delayed
-    // response for the old tree must not undo it or a later navigation.
+    // Ignore late responses after navigation or a local edit
     const isStale = () => {
       if (!active) return true;
       const state = store.getState();
@@ -189,7 +188,7 @@ const BrowseScreen = ({ isMobile }) => {
     return () => {
       active = false;
     };
-    // Folder navigation uses the already loaded course. Cache writes must not restart the request.
+    // Folder changes and cache updates shouldn't refetch the course
   }, [code, attempt]);
 
   useEffect(() => {

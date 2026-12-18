@@ -21,6 +21,7 @@ export async function readCourse(normalizedCode, user) {
   let courseObj = await load({
     code: getCourseCodeCaseInsensitiveRegex(normalizedCode),
   });
+  // Try old course codes only after a direct lookup misses
   if (!courseObj) {
     const id = await aliasTarget(normalizedCode);
     if (!id) return null;

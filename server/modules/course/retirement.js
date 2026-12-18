@@ -73,7 +73,7 @@ async function plan(rawCode) {
     if (codes.size) shared.add(id);
     else exclusive.push(id);
   }
-  // Inconsistent external links require operator review, not subtree deletion.
+  // Stop if another course still links to a folder marked for deletion
   if (
     exclusive.length &&
     ((await Course.exists({
@@ -109,8 +109,7 @@ async function plan(rawCode) {
     if (batch.files.some((id) => !fileIds.has(String(id)))) throw conflict();
     const left = batch.files.map(String).filter((id) => survivors.has(id));
     if (!left.length) continue;
-    // Keep ownership and pending review associated with a real common
-    // destination. Never merge distinct registrations on account of a link.
+    // Keep the batch together under a parent shared by all its files
     const parents = survivors.get(left[0]);
     const parent = [String(batch.parentFolder), ...parents.keys()].find((p) =>
       left.every((id) => survivors.get(id).has(p)),

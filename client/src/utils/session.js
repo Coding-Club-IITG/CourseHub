@@ -39,7 +39,7 @@ export function watchSession(store) {
         localStorage.setItem(key, next || "logout");
         localStorage.removeItem(key);
       } catch {
-        // Private browsing can disable both mechanisms.
+        // Private browsing can block both storage and BroadcastChannel
       }
     }
   });

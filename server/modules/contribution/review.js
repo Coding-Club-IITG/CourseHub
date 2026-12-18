@@ -10,8 +10,7 @@ const objectId = (id) => typeof id === "string" && /^[a-f0-9]{24}$/.test(id);
 const changed = () =>
   new AppError(409, "Files changed. Refresh and review again.");
 
-// Uploads always create a fresh File ID. A rename must also invalidate a
-// decision made against the prior display name.
+// A rename invalidates a review of the old filename
 export async function publish(id, name) {
   if (!objectId(id) || typeof name !== "string" || !name)
     throw new AppError(400, "Review a file first");

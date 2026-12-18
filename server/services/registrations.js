@@ -54,7 +54,7 @@ async function loadPeriod(session, year) {
   }
 }
 
-// Keep one large parser active to bound peak memory across cold history requests.
+// Parse one term at a time to keep memory use down
 let parsing = Promise.resolve();
 function largePage(registrationPage) {
   const parse = () =>
@@ -85,7 +85,7 @@ function largePage(registrationPage) {
   return result;
 }
 
-// One download per active term shared by login, admin and scheduler.
+// Share one download per term across sign-ins and background syncs
 export function registrationTable(session, year, history = false) {
   const key = session + "/" + year;
   let request = pending.get(key);

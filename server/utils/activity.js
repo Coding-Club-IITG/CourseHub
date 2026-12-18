@@ -12,8 +12,7 @@ const clock = new Intl.DateTimeFormat("en-IN", {
 });
 const limit = 65536;
 
-// Distinct counts are process-local. Retain only keyed digests, rotate the
-// key at local midnight and emit counts without any request dimensions.
+// Count active users per worker and rotate the hashing key at midnight
 export function activityCounters(report) {
   let hour, day, key;
   let opened = 0;

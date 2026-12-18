@@ -72,7 +72,6 @@ function Courses() {
   const [editedCode, setEditedCode] = useState("");
   const [editedName, setEditedName] = useState("");
 
-  // Delete states
   const [courseToDelete, setCourseToDelete] = useState(null);
   const [saving, setSaving] = useState(false);
   const [editError, setEditError] = useState("");

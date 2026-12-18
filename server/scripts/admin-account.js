@@ -1,3 +1,7 @@
+// node --env-file=server/.env server/scripts/admin-account.js <create|reset> <user-id>
+// Enter the password at the hidden prompt or pipe in one line
+// Reset signs the admin out of all sessions
+
 import { createInterface } from "node:readline";
 import { databaseTarget } from "../config/database-target.js";
 import mongoose from "mongoose";
@@ -13,7 +17,7 @@ function fail(message) {
 
 async function readPassword() {
   const terminal = Boolean(process.stdin.isTTY);
-  // Omit the output stream so readline edits the line without echoing it.
+  // Leave out the output stream to hide the password
   const lines = createInterface({
     input: process.stdin,
     terminal,

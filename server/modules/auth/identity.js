@@ -67,8 +67,8 @@ export async function studentIdentity(token) {
   };
 }
 
-// A legacy record may be claimed once, only with both matching email and roll.
-// An already bound account can follow a mail change, never a different object.
+// Link an existing student by email and roll number
+// Keep the same Microsoft account ID across email changes
 export async function resolveStudent({ instituteId, email, roll }) {
   const matches = await User.find({
     $or: [{ instituteId }, { rollNumber: Number(roll) }, { email }],

@@ -36,8 +36,7 @@ const LoadingPage = () => {
       const courses = await current;
       if (!active) return;
       dispatch(LoginUser({ ...user, courses: courses ?? user.courses ?? [] }));
-      // Navigation unmounts this page. The reducer applies a late response
-      // only to the same signed-in session, without resetting the open course.
+      // The reducer checks the session if history arrives after navigation
       history.then((previous) => {
         if (previous) dispatch(UpdateCourseHistory(user.sessionTag, previous));
       });

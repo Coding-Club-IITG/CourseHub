@@ -1,3 +1,6 @@
+// node --env-file=server/.env server/scripts/populate-empty-courses.js
+// Add missing year folders for this year and the previous four
+
 import mongoose from "mongoose";
 import config from "../config/default.js";
 import CourseModel from "../modules/course/course.model.js";

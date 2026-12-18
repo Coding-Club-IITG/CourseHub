@@ -1,3 +1,7 @@
+// EMAIL_ID=br@example.edu npm --prefix server run seed:app
+// Set the initial BR email here or in server/.env
+// Sample exam dates are added only if no schedule exists
+
 import dotenv from "dotenv";
 import mongoose from "mongoose";
 import path from "path";
@@ -44,7 +48,6 @@ async function seed() {
     if (validEmail.validate(email).error) throw new Error("Invalid BR email");
 
     await mongoose.connect(uri, { serverSelectionTimeoutMS: 5000 });
-    // Leave both current and legacy exam schedules to the administrator.
     if (!(await EventModel.exists({}))) {
       await EventModel.updateOne(
         { _id: EXAM_DATES_ID },

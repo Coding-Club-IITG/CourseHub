@@ -16,7 +16,7 @@ import {
   revokeBR,
 } from "./registry.js";
 
-// Mirrors normalizeCourseCode (utils/course.js) as an aggregation expression: uppercase + strip spaces.
+// Match course codes in MongoDB without spaces or case differences
 const normalizedCodeExpr = (field) => ({
   $replaceAll: {
     input: { $toUpper: { $ifNull: [field, ""] } },
@@ -25,8 +25,7 @@ const normalizedCodeExpr = (field) => ({
   },
 });
 
-// A grant is effective immediately. Limit the work triggered by a large
-// import while academic records are refreshed independently of the response.
+// Refresh course history in the background after granting BR access
 async function refreshHistory(emails) {
   for (let i = 0; i < emails.length; i += 4) {
     await Promise.all(
@@ -79,8 +78,7 @@ const updateBRs = async (req, res, csv) => {
   if (!rows.length)
     throw new AppError(400, "Provide at least one email address.");
 
-  // Validate the complete list before granting privileges. A malformed row
-  // must not quietly turn a roster into a partial import.
+  // Check the whole roster before granting anyone BR access
   const invalid = rows.filter((row) => !row.email).map((row) => row.row);
   if (invalid.length)
     return res.status(400).json({
@@ -174,7 +172,6 @@ const getCoursesWithoutBR = async (req, res) => {
       ...(await registeredCourses(representatives.map((row) => row._id))),
     ];
 
-    // Courses whose normalized code isn't in the covered set, filtered at the DB level.
     const coursesWithoutBR = await CourseModel.aggregate([
       { $addFields: { normalizedCode: normalizedCodeExpr("$code") } },
       { $match: { normalizedCode: { $nin: coveredCodes } } },

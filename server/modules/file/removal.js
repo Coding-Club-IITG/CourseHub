@@ -50,7 +50,7 @@ async function detach(id, feedback) {
       { childType: "File", children: id },
       { $pull: { children: id } },
     ),
-    // Keep the draft for later files still in flight.
+    // Other uploads may still need this draft
     Contribution.updateMany({ files: id }, { $pull: { files: id } }),
   ]);
 }
@@ -65,7 +65,7 @@ async function purgeDrive(row, checkpoint, signal) {
       params: { $select: "id,eTag,file,folder,remoteItem,package,root" },
     }));
   } catch (error) {
-    // Only a previously checked operation may have already removed the item.
+    // A 404 counts as success only if we already saved the file's ETag
     if (row.version && error.status === 404) return;
     throw error;
   }
@@ -87,8 +87,7 @@ async function purgeDrive(row, checkpoint, signal) {
 export const removalWorker = createWorker(
   Removal,
   async (row, checkpoint, signal) => {
-    // An interrupted preparation may not have won the conditional removal.
-    // Never delete a stored file while the corresponding local file exists.
+    // Confirm local deletion before removing the OneDrive copy
     if (!row.detached) {
       if (await FileModel.exists({ _id: row._id })) return;
       await detach(row._id, row.feedback);
@@ -109,8 +108,7 @@ export async function discardThumbnail(imageId) {
   removalWorker.wake();
 }
 
-// Persist provider identities first. The pending record is held by this
-// request until the exact reviewed file is no longer accessible.
+// Save the storage IDs first so cleanup can resume after a crash
 export async function removeFile(expected, reason) {
   const { _id, fileId, name, isVerified } = expected;
   if (!fileId || fileId === process.env.ONEDRIVE_FOLDER_ID) throw conflict();

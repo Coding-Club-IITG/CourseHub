@@ -34,8 +34,7 @@ const syncFolderIntoCourseCache = (state, folder, fromRead = false) => {
     };
   }
 
-  // Populated children can differ by course. Keep the edited tree and
-  // discard other views of that folder until they are opened again.
+  // Other courses may show different children of this shared folder
   const others = fromRead
     ? []
     : (folder.courses ?? []).filter(

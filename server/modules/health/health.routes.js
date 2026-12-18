@@ -23,8 +23,7 @@ export default function healthRoutes(connection) {
   let nextCheck = 0;
   let storage;
   function storageStatus() {
-    // Report local provisioning separately from provider availability. Share
-    // the lookup across probes without ever requesting a provider token.
+    // Reuse the local setup check across health probes
     if (Date.now() >= nextCheck) {
       nextCheck = Date.now() + 30000;
       storage = OneDriveCredential.exists({

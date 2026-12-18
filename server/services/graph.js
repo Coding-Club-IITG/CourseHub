@@ -25,8 +25,7 @@ function failure(status) {
   return new AppError(502, "Storage request failed");
 }
 
-// Authenticated requests never leave the fixed Graph host. An explicit
-// rejection permits one token refresh. Only reads retry transient statuses.
+// Refresh the token once on 401 and retry transient errors on reads only
 export async function driveItem(id, options = {}) {
   if (typeof id !== "string" || !id.trim() || id === "." || id === "..")
     throw new AppError(400, "Invalid storage item");
@@ -84,8 +83,7 @@ export async function driveItem(id, options = {}) {
   throw new AppError(504, "Storage request interrupted");
 }
 
-// Only pass URLs returned directly by the provider. Upload and download
-// capabilities do not take Graph credentials and are never logged.
+// OneDrive signs these URLs, so keep them private and omit the Graph token
 export async function transfer(
   url,
   { body, signal, responseType, range, start, end, size } = {},

@@ -32,7 +32,7 @@ export async function getAccessToken() {
   }
 }
 
-// A late 401 for an older token must not discard a refresh in progress.
+// A late 401 for an old token shouldn't clear its replacement
 export function rejectAccessToken(rejected) {
   if (rejected !== cachedAccessToken) return;
   cachedAccessToken = null;

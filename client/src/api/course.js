@@ -12,7 +12,7 @@ async function refresh(path) {
     const { data } = await axios.post(`${root}/api/auth/${path}`);
     return Array.isArray(data.courses) ? data.courses : null;
   } catch {
-    // Keep the last verified list when this particular period is unavailable.
+    // Keep the saved list if the refresh fails
     return null;
   }
 }

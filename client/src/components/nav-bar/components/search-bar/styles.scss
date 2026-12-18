@@ -7,7 +7,7 @@
   @media (min-width: 769px) {
     width: 100%;
     justify-self: center;
-    // Use spare space to keep the original center on wide screens.
+    // Center the search box when both sides have room
     margin-inline-start: clamp(
       calc(-1 * (var(--ch-touch) + var(--gap))),
       var(--search-width) - 100%,

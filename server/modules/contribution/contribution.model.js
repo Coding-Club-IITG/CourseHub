@@ -29,7 +29,7 @@ const ContributionSchema = Schema(
       required: true,
     },
     files: [{ type: Schema.Types.ObjectId, ref: "File" }],
-    // Older batches may have this flag. Only each file determines publication.
+    // Older batches have this flag but approval now belongs to each file
     approved: { type: Boolean, select: false },
     description: { type: String, trim: true, required: true, maxlength: 1000 },
   },

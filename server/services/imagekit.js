@@ -1,6 +1,6 @@
 import ImageKit, { toFile } from "@imagekit/nodejs";
 
-// Lazy singleton - deferred until first use so env vars are loaded
+// Wait for the first request so the environment has loaded
 let _ik = null;
 function getClient() {
   if (!_ik) {
@@ -22,11 +22,7 @@ function getClient() {
   return _ik;
 }
 
-/**
- * Upload a raw image buffer to ImageKit as WebP and return the permanent URL.
- * Uses fileId as the filename so re-uploads overwrite the existing file.
- * ImageKit handles WebP conversion at the CDN edge - no sharp needed.
- */
+// Reuse the CourseHub file ID so retries overwrite the same thumbnail
 export async function uploadThumbnail(fileId, imageBuffer, signal) {
   const fileObject = await toFile(imageBuffer, `${fileId}.webp`, {
     type: "image/webp",
@@ -37,9 +33,9 @@ export async function uploadThumbnail(fileId, imageBuffer, signal) {
       isPrivateFile: true,
       fileName: `${fileId}.webp`,
       folder: "/thumbnails",
-      useUniqueFileName: false, // overwrite same fileId on re-upload
+      useUniqueFileName: false,
       transformation: {
-        pre: "f-webp,q-80", // convert to WebP quality 80 at edge
+        pre: "f-webp,q-80",
       },
     },
     { signal, timeout: 15000, maxRetries: 0 },
@@ -51,9 +47,7 @@ export async function uploadThumbnail(fileId, imageBuffer, signal) {
   };
 }
 
-/**
- * Delete a thumbnail from ImageKit by its internal fileId.
- */
+// Use ImageKit's own file ID for deletion
 export async function deleteThumbnail(imagekitFileId, signal) {
   try {
     await getClient().files.delete(imagekitFileId, {

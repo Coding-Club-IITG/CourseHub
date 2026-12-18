@@ -72,7 +72,7 @@ function ContributionList({ isBR }) {
     setResult(null);
     setAttempt((n) => n + 1);
   };
-  // Personal feedback must never be mixed into the BR review queue.
+  // Keep personal feedback out of the BR review queue
   const items = result?.items ?? [];
   const rows = isBR
     ? items

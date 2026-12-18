@@ -8,8 +8,7 @@ export function courseSyncPlan(user, term = academicTerm()) {
       saved.currentYear === term.currentYear && saved.session === term.session
     );
   };
-  // Legacy lists remain usable until the next term or an explicit refresh.
-  // An old personal list is never a source of management rights.
+  // Keep old lists until the term changes or someone requests a refresh
   const current =
     user.refreshCoursesRequested === true ||
     (user.currentCoursesSyncedAt

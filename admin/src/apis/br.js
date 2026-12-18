@@ -1,6 +1,5 @@
 import { API_BASE_URL } from "./server.js";
 
-// Fetch all courses that don't have a branch representative
 export const fetchCoursesWithoutBR = async () => {
   try {
     const response = await fetch(`${API_BASE_URL}api/br/coursesWithoutBR`, {
@@ -14,7 +13,6 @@ export const fetchCoursesWithoutBR = async () => {
   }
 };
 
-// Create a single BR
 export const createBR = async (email) => {
   try {
     const response = await fetch(`${API_BASE_URL}api/br/create`, {
@@ -39,7 +37,7 @@ export const createBR = async (email) => {
   }
 };
 
-// Submit the original bytes so quoted fields and row numbers are preserved.
+// Keep quoted fields and row numbers intact
 export const uploadBRs = async (file) => {
   const body = new FormData();
   body.set("file", file);

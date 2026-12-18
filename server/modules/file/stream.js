@@ -43,8 +43,7 @@ export async function sendFile(res, { url, file, range, signal, preview }) {
     let body = stream;
     let mime;
     if (preview) {
-      // A later range may start in the middle of a file. Inspect the actual
-      // header from the same temporary location before permitting inline use.
+      // Check the file header even when the requested range starts mid-file
       if (response.status === 206) {
         const head = await transfer(url, {
           range: "bytes=0-11",

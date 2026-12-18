@@ -19,8 +19,7 @@ async function cleanup(directory) {
   }
 }
 
-// Restrict cleanup to private directories created here. Legacy files and
-// unrelated entries must never be swept.
+// Only sweep inactive upload directories older than a day
 async function sweep() {
   const entries = await readdir(root, { withFileTypes: true });
   for (const entry of entries) {

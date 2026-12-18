@@ -58,7 +58,6 @@ export const refreshStudentCourses = async (id) => {
   }
 };
 
-// Delete a single student permanently.
 export const deleteStudent = async (id) => {
   try {
     const response = await fetch(`${API_BASE_URL}api/student/${id}`, {

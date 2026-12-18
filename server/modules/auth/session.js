@@ -50,10 +50,10 @@ function sessions(cookie, secret, lifetime) {
       const now = new Date();
       const expiresAt = new Date(now.getTime() + lifetime * 1000);
       const filter = { _id: account._id, disabledAt: null };
-      // A concurrent password reset must also invalidate a login already in progress.
+      // Reject a login if the password changed during sign-in
       if (account.password) filter.password = account.password;
 
-      // Prune expired entries and append atomically. Concurrent logins keep their own sessions.
+      // Save both sessions if two logins happen at once
       const result = await account.constructor.collection.updateOne(filter, [
         {
           $set: {

@@ -29,7 +29,7 @@ function checkNames(items, children) {
     children.map((file) => filenameKey(visibleFilename(file))),
   );
   const occupied = new Set(folder);
-  // New items may precede files already uploaded in this batch.
+  // Reserve uploaded names first, even if new files appear earlier
   const pending = [];
   for (const item of items) {
     if (complete(item)) occupied.add(filenameKey(item.name));
@@ -74,7 +74,7 @@ function uploadError(error) {
 
 const Contributions = ({ onClose }) => {
   const store = useStore();
-  // Keep the duplicate check and every retry tied to the original destination.
+  // Retry in the original folder even if the user has moved on
   const [{ currentFolder, currentCourseCode }] = useState(() => {
     const { currentFolder, currentCourseCode } = store.getState().fileBrowser;
     return { currentFolder, currentCourseCode };
@@ -175,8 +175,8 @@ const Contributions = ({ onClose }) => {
         signal,
       );
       if (!data.contributionId) throw new Error("Missing contribution");
-      // Both workers consume the same queue. A retry reuses each file's
-      // operation ID with a fresh draft and skips completed uploads.
+      // Two workers share the queue
+      // Retries reuse upload IDs and skip completed files
       const queue = pending.values();
       let anyFailed = false;
       async function worker() {

@@ -1,11 +1,9 @@
-// Outer button: fixed, never transformed. It is the stable hover/click target,
-// so the cursor can sit on the edge without the element moving out from under it.
 .exam-schedule-bookmark {
   position: fixed;
-  right: -3px; // tiny overshoot so the tilt never leaves a gap at the edge
+  right: -3px; // Cover the gap when the tag tilts
   bottom: 64px;
   z-index: 1000;
-  padding: 10px 0 10px 12px; // extra hit area around the visible tag
+  padding: 10px 0 10px 12px;
   border: 0;
   background: none;
   cursor: pointer;
@@ -15,9 +13,7 @@
     outline: none;
   }
 
-  // Inner tag: the only thing that moves.
-  // Resting tilt/slide use the individual `rotate` / `translate` properties so the
-  // jelly keyframes (which animate `transform`) start and end at identity and never snap.
+  // Keep the resting tilt separate from the animated transform
   &__tag {
     position: relative;
     display: inline-flex;
@@ -40,7 +36,7 @@
     will-change: transform;
     backface-visibility: hidden;
 
-    // punched ticket hole
+    // Ticket cutout
     &::before {
       content: "";
       position: absolute;

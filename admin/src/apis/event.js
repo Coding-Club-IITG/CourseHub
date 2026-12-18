@@ -1,6 +1,6 @@
 import { API_BASE_URL } from "./server.js";
 
-// Fetch mid-sem and end-sem dates (YYYY-MM-DD, IST) for 1st year and 2nd+ year.
+// Exam dates use calendar days in IST (YYYY-MM-DD)
 export const fetchExamDates = async () => {
   try {
     const response = await fetch(`${API_BASE_URL}api/event/admin/examdates`, {
@@ -18,7 +18,6 @@ export const fetchExamDates = async () => {
   }
 };
 
-// Create or update the exam dates.
 export const saveExamDates = async (firstYearDates, otherDates) => {
   try {
     const response = await fetch(`${API_BASE_URL}api/event/admin/examdates`, {

@@ -19,8 +19,7 @@ async function validArchive(file, extension) {
     if (!zip.entryCount || zip.entryCount > 4096) return false;
     const office = packages.get(extension);
     const entries = new Set();
-    // Check the directory and local headers only. Never inflate or extract
-    // user-controlled ZIP data, even for Office packages.
+    // Read ZIP headers without unpacking the archive
     for await (const entry of zip.eachEntry()) {
       const name = entry.fileName;
       if (
@@ -60,8 +59,7 @@ async function read(handle, offset, length) {
 }
 async function matches(file, handle, name, extension, size) {
   if (extension === ".txt" || extension === ".csv") {
-    // Leave up to one UTF-8 sequence across each bounded read. The final
-    // pass checks the last sequence, including a truncated character.
+    // Keep partial UTF-8 characters for the next read
     const buffer = Buffer.allocUnsafe(Math.min(size, 2 * 1024 * 1024) + 4);
     let offset = 0,
       carry = 0;
@@ -132,7 +130,7 @@ export async function validateUpload(file, name, extension) {
     if (size > 0 && (await matches(file, handle, name, extension, size)))
       return size;
   } catch {
-    // Do not return parser diagnostics for malformed files.
+    // Hide parser details for malformed uploads
   } finally {
     await handle.close();
   }

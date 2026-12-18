@@ -42,6 +42,7 @@ export async function importCourses(rows, expected, refreshReferences) {
     return { ...course, row };
   });
 
+  // Check for duplicate codes in the existing catalogue
   const existing = new Map();
   for (const item of await Course.find().select("code name").lean()) {
     const code = normalizeCourseCode(item.code);
@@ -80,6 +81,8 @@ export async function importCourses(rows, expected, refreshReferences) {
       });
     else skipped++;
   }
+
+  // Reject a stale preview before writing any courses
   const plan = { missingCourses, nameConflicts, skipped };
   const revision = createHash("sha256")
     .update(JSON.stringify(plan))

@@ -1,6 +1,5 @@
 import { API_BASE_URL } from "./server.js";
 
-// Fetch all courses
 export const fetchCourses = async () => {
   try {
     const response = await fetch(`${API_BASE_URL}api/admin/dbcourses`, {
@@ -30,7 +29,6 @@ export const fetchCourses = async () => {
   }
 };
 
-// Update course name
 export const updateCourseName = async (code, newName, newCode) => {
   try {
     const safeCode = code.toLowerCase().trim();
@@ -74,7 +72,7 @@ export async function importCourses(file, revision) {
   return data;
 }
 
-// Delete a course
+// Preview which files would be deleted or kept
 export async function retirementImpact(code) {
   const result = await fetch(
     API_BASE_URL +

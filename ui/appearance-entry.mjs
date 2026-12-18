@@ -1,7 +1,6 @@
 import { readFileSync } from "node:fs";
 
-// Both Vite roots embed the same small, synchronous script. No extra request
-// or dependency on the other app's output path, including under /admin/.
+// Inline the same theme script in both apps to avoid an extra request
 export function appearanceEntry() {
   const script = readFileSync(
     new URL("./appearance.js", import.meta.url),

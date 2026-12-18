@@ -76,8 +76,7 @@ async function send(row, path, signal) {
 async function attach(row, checkpoint, signal) {
   if (!row.remoteId) {
     const item = await lookup(row, signal);
-    // After repeated definitive misses, only the submitting browser can
-    // supply the bytes. Park the operation and keep the same remote name.
+    // After repeated misses, only the browser can resend the file
     if (!item && row.attempts >= 3) return;
     if (!item) throw missing();
     await checkpoint({ remoteId: item.id });
@@ -121,7 +120,7 @@ async function attach(row, checkpoint, signal) {
   ) {
     await FileModel.updateOne(id, { $set: { isVerified: false } });
   }
-  // A retry may finish interrupted links, never re-create a removed file.
+  // Don't let a retry recreate a deleted file
   if (!(await FileModel.exists(id))) throw conflict();
   const added = await Contribution.updateOne(
     {
@@ -147,8 +146,7 @@ async function finish(key, row) {
     });
     return;
   }
-  // Retain a short receipt for a lost HTTP response. No upload URL, filename
-  // or provider token survives in a completed receipt.
+  // Keep a receipt for a day in case the browser missed the response
   const result = await Upload.updateOne(key, {
     $set: { done: true, due: null, expires: new Date(Date.now() + 86400000) },
     $unset: {
@@ -178,6 +176,7 @@ export default async function UploadFile(
   )
     throw new AppError(400, "Invalid upload reference");
   const size = await validateUpload(path, name, extension);
+  // Keep the destination, name and size fixed across retry drafts
   const identity = digest([draft.parentFolder, draft.courseCode, name, size]);
   const _id = digest([
     draft.uploadedBy,
@@ -227,6 +226,7 @@ export default async function UploadFile(
   };
   try {
     if (!row.remoteId) {
+      // OneDrive may have saved the file before the last request timed out
       const known = resume ? await lookup(row, signal) : null;
       const data = known ?? (await send(row, path, signal));
       await checkpoint({ remoteId: data.id });

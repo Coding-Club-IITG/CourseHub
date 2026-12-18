@@ -3,8 +3,7 @@ import { gzip } from "node:zlib";
 
 const compress = promisify(gzip);
 
-// Limit compression to large trees bundled with session restoration. Normal
-// navigation and folder selection should never compete for compression workers.
+// Only compress large courses sent with the initial session
 export async function sendInitialCourse(req, res, value) {
   res.set("Cache-Control", "private, no-store").vary("Accept-Encoding");
   const json = JSON.stringify(value);

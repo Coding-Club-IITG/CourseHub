@@ -1,3 +1,6 @@
+// node --env-file=server/.env server/scripts/uppercase-course-codes.js
+// Uppercase codes and delete duplicate course and search records after merging
+
 import mongoose from "mongoose";
 import { pathToFileURL } from "node:url";
 import config from "../config/default.js";
@@ -73,6 +76,7 @@ const mergeCourseDocuments = async () => {
       docs.find((doc) => doc.code === normalizedCode) || docs[0];
     const canonicalId = canonical._id.toString();
 
+    // Merge folders and books before deleting duplicate courses
     const mergedChildren = new Map();
     const mergedBooks = new Set();
     for (const doc of docs) {

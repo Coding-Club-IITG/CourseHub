@@ -56,6 +56,7 @@ export default function SearchBar() {
     navigate("/dashboard", { state: { catalogQuery: term } });
   };
   const onKeyDown = (e) => {
+    // Enter may still be confirming a character in the search box
     if (e.nativeEvent.isComposing) return;
     if (e.key === "Escape") {
       e.preventDefault();

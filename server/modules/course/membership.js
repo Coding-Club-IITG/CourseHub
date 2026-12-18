@@ -10,8 +10,7 @@ export function belongsToCourse(folder, code) {
   );
 }
 
-// Propagate only along actual edges. A matching code in a disconnected
-// ancestor, sibling, or the target alone is insufficient.
+// Every folder on the path to the root must include the course code
 function reachableCodes({ courses, parents, roots, _id }) {
   const allowed = new Set();
   for (const root of roots) {
@@ -36,8 +35,7 @@ function reachableCodes({ courses, parents, roots, _id }) {
   return allowed;
 }
 
-// Start at the requested folders or file containers and walk toward roots.
-// One aggregate per group of targets. No course population or provider reads.
+// Check access in one query per batch by walking up to the course roots
 export async function targetCourses(ids, { files = false } = {}) {
   const targets = [...new Set(ids.map(String))]
     .filter((id) => /^[0-9a-f]{24}$/i.test(id))

@@ -1,6 +1,6 @@
 .browse-folder {
   --name-lines: 3;
-  // This artwork stays gold in both themes, including while renaming.
+  // Keep the gold folder artwork in dark mode
   [data-theme="dark"] & {
     color-scheme: light;
     --ch-ink: #151515;

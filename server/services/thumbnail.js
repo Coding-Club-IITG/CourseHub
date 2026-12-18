@@ -3,8 +3,7 @@ import { inlineFormat } from "../utils/inline-format.js";
 import { randomUUID } from "node:crypto";
 import getClient from "./imagekit.js";
 
-// Cache only approved grants. The protected route also checks the live
-// session. Pending images never enter this cache.
+// Only cache links for approved files
 const grants = new Map();
 const lifetime = 300;
 const capacity = 10000;
@@ -23,7 +22,7 @@ export function pathFor(file) {
     return;
   const path = "/thumbnails/" + fileId + ".webp";
   const expected = base + path;
-  // ImageKit may append a cache timestamp. Only sign the canonical path.
+  // Drop ImageKit's optional timestamp before signing the path
   if (
     url === expected ||
     (url.startsWith(expected) &&

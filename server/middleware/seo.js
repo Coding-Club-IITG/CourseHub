@@ -48,8 +48,7 @@ async function loadTemplate() {
   }
 }
 
-// Read once at startup and refresh in the background. A missing template
-// falls back to normal application routing.
+// Refresh the cached HTML in the background
 let template = loadTemplate();
 setInterval(
   () => {

@@ -90,7 +90,7 @@ async function link(targetCode, sourceCode, preview) {
   if (preview || (target && !additions.length))
     return { course: target, impact };
 
-  // Adding a reference does not combine the two registration records.
+  // Sharing a folder keeps the two course rosters separate
   if (included.size) {
     await FolderModel.updateMany(
       { _id: { $in: [...included] }, courses: { $ne: targetCode } },

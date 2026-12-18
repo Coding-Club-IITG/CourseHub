@@ -22,8 +22,7 @@ export function safePart(name) {
   return part;
 }
 
-// Stop reading at the verified length, including when the provider sends
-// no Content-Length. A short or oversized body cannot become a valid entry.
+// Check the byte count even when the server omits Content-Length
 async function download({ id, size }, signal) {
   const response = await fetch(fileUrl(id, "archive"), {
     credentials: "include",

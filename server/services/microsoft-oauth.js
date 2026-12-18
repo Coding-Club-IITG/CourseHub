@@ -55,7 +55,7 @@ export async function exchange(options, code, verifier) {
     if (typeof data?.access_token === "string" && data.access_token)
       return data;
   } catch {
-    // Never pass a provider error containing the secret or code to the logger.
+    // Microsoft errors can include the client secret or authorization code
   }
   throw new AppError(401, "Sign-in failed. Please start again.");
 }

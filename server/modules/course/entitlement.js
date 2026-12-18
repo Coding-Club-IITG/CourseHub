@@ -3,8 +3,7 @@ import { recordsFor } from "./registrations.js";
 import { academicTerm } from "../../config/academic.js";
 import { normalizeCourseCode } from "../../utils/course.js";
 
-// User.courses used to be editable. Authority comes from the portal's
-// term records, including prior registrations, never personal shortcuts.
+// Use portal registrations for BR access, including previous terms
 export async function registeredCourses(rollNumbers) {
   const rolls = [...new Set(rollNumbers.filter(Number.isSafeInteger))];
   if (!rolls.length) return new Set();

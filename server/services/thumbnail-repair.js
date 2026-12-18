@@ -26,8 +26,7 @@ const Repair = model(
   ),
 );
 
-// The file's own ID is the unique queue key. A browser only submits
-// reachable, approved IDs. A worker verifies that relationship again.
+// Use the file ID to queue one repair per file
 export async function queueImages(ids) {
   if (!ids.length || !thumbnailsConfigured()) return;
   try {
@@ -45,7 +44,7 @@ export async function queueImages(ids) {
     );
     if (result.upsertedCount) thumbnailWorker.wake();
   } catch {
-    // A failed enqueue is recoverable from the next visible miss.
+    // The next missing thumbnail can trigger another attempt
     logger.warn("Thumbnail work deferred");
   }
 }
@@ -122,7 +121,7 @@ export const thumbnailWorker = createWorker(
   async (key, row) => {
     if (row.state === "removed") return Repair.deleteOne(key);
     const update = { state: row.state, due: null };
-    // Retain unsupported IDs so the next view won't restart the same job.
+    // Skip repeat repairs for unsupported files
     if (row.state !== "unsupported")
       update.expires = new Date(
         Date.now() + (row.state === "ready" ? 300000 : 86400000),

@@ -5,10 +5,7 @@ import { FolderModel } from "../modules/course/course.model.js";
 import { normalizeCourseCode } from "./course.js";
 import logger from "./logger.js";
 
-/**
- * Recursively calculates and updates totalFileCount for a folder document in DB.
- * Returns the computed total file count.
- */
+// Write totals from the leaves up
 export async function calculateFolderSubtreeCount(folderId) {
   if (!folderId) return 0;
 
@@ -48,8 +45,7 @@ export async function calculateFolderSubtreeCount(folderId) {
   }
 }
 
-// Fetch the visible window in batched levels. Keep both file and folder
-// fields because children use a polymorphic reference.
+// Load one level at a time and keep both file and folder fields
 export const folderFields = "name courses childType children";
 const childFields =
   folderFields + " contributor size fileId thumbnail.url isVerified";
@@ -64,17 +60,14 @@ export function browseChildren(depth = 5) {
   return level;
 }
 
-/**
- * Attaches/computes totalFileCount on populated folder objects for API responses,
- * optionally filtering child folders by courseCode.
- */
+// Count only the folders linked to this course
 export function computePopulatedFolderSubtreeCount(
   folderObj,
   courseCodeFilter = null,
 ) {
   if (!folderObj) return 0;
 
-  // At the depth limit the next level contains references, not display rows.
+  // Children at the depth limit are IDs
   if (folderObj.children?.some((child) => child instanceof Types.ObjectId)) {
     folderObj.children = [];
     folderObj.hasMore = true;

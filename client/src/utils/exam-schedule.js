@@ -18,7 +18,7 @@ export function daysUntil(day, today = examDay()) {
   return Number.isFinite(difference) ? difference / 86400000 : null;
 }
 
-// Two IST calendar midnights are exactly 24 hours apart.
+// The countdown rolls over at midnight IST
 export function nextDayDelay(now = Date.now()) {
   return (
     Date.parse(examDay(new Date(now)) + "T00:00:00+05:30") + 86400000 - now

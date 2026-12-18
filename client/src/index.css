@@ -14,7 +14,7 @@
   --ch-focus: var(--ch-gold);
 }
 
-/* Keep the desktop course toolbar available while a notice is visible. */
+/* Leave room for the desktop course toolbar */
 .App:has(.main-actions) {
   --ch-notice-top: calc(8vh + 80px + var(--ch-space-4));
 }

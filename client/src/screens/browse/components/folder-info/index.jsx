@@ -103,6 +103,7 @@ const FolderInfo = ({
   };
 
   const downloadAndSaveFolder = async (folderId, folderName = "folder") => {
+    // A second click cancels the current download
     if (transfer.current) {
       transfer.current.abort();
       return;

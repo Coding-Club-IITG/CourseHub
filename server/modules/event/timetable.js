@@ -9,7 +9,7 @@ import AppError from "../../utils/app-error.js";
 import { aliasesFor } from "../course/alias.js";
 import { parseISTDate, formatDates, findExamDates } from "./dates.js";
 
-// The current revision and its predecessor move together in a single write.
+// Save the previous timetable alongside the new one for rollback
 const Timetable = model(
   "Timetable",
   new Schema(
@@ -97,8 +97,7 @@ async function parse(input, term) {
           line +
           " repeats a course. Resolve its slot before publication.",
       );
-    // Punctuation remains significant. Flag similar codes pointing to
-    // different slots instead of guessing which section a student attends.
+    // Keep punctuation in section codes and flag conflicting time slots
     const similar = code.replace(/\.+$/, "");
     if (seen.has(similar) && seen.get(similar) !== slot)
       bad(
@@ -210,6 +209,8 @@ export async function timetableAdmin(req, res) {
       old?.current?.courses
         .filter(([code, slot]) => now.get(code) !== slot)
         .map(([code]) => code) ?? [];
+
+  // Changes to the timetable or announced dates require a new preview
   const revision = signature([term, old?.version, next, announced]);
   if (input.action === "preview")
     return res.json({ revision, preview: next, warnings, missing, changed });

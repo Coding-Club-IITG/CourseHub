@@ -28,7 +28,6 @@ import {
 import { getAllPendingContributions } from "./admin-dashboard.controller.js";
 const router = express.Router();
 
-// Admin auth
 router.post("/auth/login", limited(adminLogin, adminPeer, adminAttempts));
 router.post("/auth/logout", catchAsync(adminLogout));
 

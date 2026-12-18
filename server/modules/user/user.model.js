@@ -8,18 +8,17 @@ const userSchema = Schema({
   name: { type: String, required: true },
   email: { type: String, required: true, unique: true },
   rollNumber: { type: Number, required: true, unique: true },
-  // branch: { type: String, required: true },
   semester: { type: Number, reqiured: true },
   degree: { type: String, required: true },
   courses: { type: Array, default: [], required: true },
   readOnly: { type: Array, default: [] },
-  // Historical records may still contain this flag. The registry is authoritative.
+  // Check the BR registry for access because this flag may be stale
   isBR: { type: Boolean, select: false },
   previousCourses: { type: Array, default: [] },
   currentCoursesSyncedAt: Date,
   refreshCoursesRequested: Boolean,
   previousCoursesSyncedAt: { type: Date },
-  department: { type: String, required: true }, //dup
+  department: { type: String, required: true },
   favourites: [
     {
       name: { type: String },
@@ -92,13 +91,11 @@ export const AddReadOnlyCourse = async (userid, code, name) => {
   )
     return UserData;
 
-  // Check if in courses
   const inCourses = UserData.courses.some(
     (course) => normalizeCourseCode(course.code) === normalizedCode,
   );
   if (inCourses) return UserData;
 
-  // Check if in previousCourses
   const inPrevious = UserData.previousCourses?.some((sem) =>
     sem.courses.some(
       (course) => normalizeCourseCode(course.code) === normalizedCode,

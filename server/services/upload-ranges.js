@@ -3,10 +3,9 @@ import { setTimeout as wait } from "node:timers/promises";
 import AppError from "../utils/app-error.js";
 import { transfer } from "./graph.js";
 
-// Graph requires sequential fragments in multiples of 320 KiB, except the last.
+// Graph requires 320 KiB multiples for all but the last chunk
 const unit = 320 * 1024;
-// The current upload ceiling fits one Graph fragment (<60 MiB).
-// Send one streamed range on healthy connections. Only resume missing bytes.
+// The full 50 MiB upload fits in a single Graph request
 const fragment = 160 * unit;
 const incomplete = () =>
   new AppError(502, "Storage did not confirm the upload");
@@ -60,7 +59,7 @@ export async function uploadRanges(url, file, size, signal) {
         throw error;
       body.destroy();
       await wait(error.retryAfter, undefined, { signal });
-      // Never replay a PUT on an ambiguous outcome without querying progress.
+      // Check which bytes OneDrive received before retrying the PUT
       const status = await transfer(url, { signal });
       start = position(status.data, start, end, size);
       continue;

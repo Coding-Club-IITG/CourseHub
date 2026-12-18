@@ -66,7 +66,7 @@ async function UpsertExamDates(req, res) {
   try {
     event = await upsert();
   } catch (err) {
-    // A concurrent first save inserted the record between our match and insert; retry as an update.
+    // Another request created the schedule first
     if (err.code !== 11000) throw err;
     event = await upsert();
   }

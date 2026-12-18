@@ -31,7 +31,7 @@ export const fetchCourses = async (rollNumber) => {
   const academic = academicTerm(started);
   const roll = parseInt(rollNumber);
 
-  // 1. Try to find the cached allotments
+  // 1. Check local registrations before calling the portal
   const [cached] = await recordsFor([roll], {
     session: academic.session,
     year: academic.currentYear,
@@ -45,6 +45,7 @@ export const fetchCourses = async (rollNumber) => {
   if (!cached && rawCodes.length === 0)
     throw new AppError(404, "No courses found for this roll number");
 
+  // 2. Resolve course titles and cache new registrations
   const index = await registeredCatalogue(
     rawCodes,
     cached ? undefined : academic.currentYear,
@@ -60,6 +61,8 @@ export const fetchCourses = async (rollNumber) => {
       { $setOnInsert: { courses: rawCodes } },
       { upsert: true },
     );
+
+  // 3. Update the student's dashboard
   const saved = await User.updateOne(
     { rollNumber },
     {
@@ -86,7 +89,7 @@ export const fetchPreviousCourses = async (rollNumber) => {
   const previousCourses = [];
   const configs = [];
 
-  // Find all semesters cached for this student to minimize network calls
+  // Queue only the missing terms for a portal lookup
   const cachedSemesters = await recordsFor([roll]);
   const titles = await registeredCatalogue();
 
@@ -179,7 +182,7 @@ export const fetchPreviousCourses = async (rollNumber) => {
   return previousCourses;
 };
 
-// Keep existing BR refresh callers compatible with the shared course history fetcher.
+// BRs also need past registrations to manage older courses
 export const fetchCoursesForBr = fetchPreviousCourses;
 
 export const redirectHandler = async (req, res, next) => {

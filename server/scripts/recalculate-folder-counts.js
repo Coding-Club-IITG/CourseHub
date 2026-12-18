@@ -1,3 +1,6 @@
+// node --env-file=server/.env server/scripts/recalculate-folder-counts.js
+// Rebuild file counts from the leaves up and save them to MongoDB
+
 import "dotenv/config";
 import { databaseTarget } from "../config/database-target.js";
 import mongoose from "mongoose";
@@ -14,14 +17,12 @@ async function runRecalculation() {
     const allFolders = await FolderModel.find({}).select("_id name childType");
     console.log(`Found ${allFolders.length} folders.`);
 
-    // Find leaf folders first (childType === 'File')
     const leafFolders = allFolders.filter((f) => f.childType === "File");
     console.log(`Calculating for ${leafFolders.length} leaf folders...`);
     for (const leaf of leafFolders) {
       await calculateFolderSubtreeCount(leaf._id);
     }
 
-    // Now calculate for all branch folders (childType === 'Folder')
     const branchFolders = allFolders.filter((f) => f.childType === "Folder");
     console.log(`Calculating for ${branchFolders.length} branch folders...`);
     for (const branch of branchFolders) {

@@ -133,7 +133,7 @@
     .social-links {
       gap: 15px;
       .link-item span {
-        display: none; // hide text on small screens to save space
+        display: none;
       }
       &.right-links .link-item {
         flex-direction: row;

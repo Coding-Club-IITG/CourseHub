@@ -12,8 +12,8 @@ export function lease() {
   return { claim: randomUUID(), due: new Date(Date.now() + leaseMs) };
 }
 
-// A worker owns one record at a time. Each step must tolerate replay after
-// a process exit. Losing the lease also loses the right to record progress.
+// A crash can repeat any step, so retries must be safe
+// Only the worker holding the lease can save progress
 export function createWorker(
   Model,
   perform,

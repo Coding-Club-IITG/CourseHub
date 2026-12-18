@@ -1,4 +1,4 @@
-// Avoid scheduling every row of an uploaded file at once.
+// Workers take the next row as soon as they finish
 export async function forEachBatch(rows, apply, limit = 4) {
   let offset = 0;
   async function worker() {

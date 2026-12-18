@@ -5,8 +5,7 @@ import AppError from "../../utils/app-error.js";
 
 const pageSize = 40;
 
-// Scan keys first. Resolve the actual shared paths for BRs before fetching
-// names. A cursor is an exclusive bound and never grants access.
+// Check BR access before fetching filenames
 export async function reviewPage(req) {
   const windowSize = req.admin ? pageSize + 1 : 1024;
   let before = req.query.before;
@@ -36,8 +35,7 @@ export async function reviewPage(req) {
     const candidates = accepted
       ? ids.filter((id) => accepted.has(String(id)))
       : ids;
-    // A key window may span many unrelated courses. Hydrate at most
-    // a page plus a lookahead, preserving key order across shared paths.
+    // One extra file tells us if there's another page
     for (let offset = 0; offset < candidates.length; offset += pageSize + 1) {
       const allowed = candidates.slice(offset, offset + pageSize + 1);
       const rows = await Contribution.find({ files: { $in: allowed } })

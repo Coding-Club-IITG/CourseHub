@@ -111,7 +111,7 @@
     min-height: 52px;
     justify-content: center;
     text-align: center;
-    // Balance the rename or save button so the filename stays centered.
+    // Leave equal space on both sides of the filename
     &:has(.item-button) {
       padding-left: calc(6px + var(--name-button) + var(--name-gap));
     }

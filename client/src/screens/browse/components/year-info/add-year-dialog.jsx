@@ -27,7 +27,7 @@ export function AddYearDialog({ course, courseCode, onAdded, onCancel }) {
       const { data } = await getCourse(courseCode);
       if (!data?.found) throw new Error();
       let latest = data;
-      // A failed refresh or another representative may have added this year.
+      // Check again in case another BR already added the year
       if (!saved && !data.children?.some((year) => year.name === name)) {
         await addYear({ name, course: courseCode });
         saved = true;

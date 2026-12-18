@@ -19,8 +19,7 @@ const studentCourses = async (req, res) => {
   res.json({ courses: user.courses || [] });
 };
 
-// A refresh request is independent of the student's session. Keep both
-// lists usable until their own replacements have been saved.
+// Keep each course list until its replacement is ready
 const refreshStudentCourses = async (req, res) => {
   const { id } = req.params;
   if (!/^[a-f0-9]{24}$/i.test(id)) return res.sendStatus(400);
@@ -35,14 +34,11 @@ const refreshStudentCourses = async (req, res) => {
   res.json({ requested: true });
 };
 
-// DELETE /api/student/:id
-// Permanently deletes a student document.
 const deleteStudent = async (req, res) => {
   try {
     const { id } = req.params;
     if (!/^[a-f0-9]{24}$/i.test(id)) return res.sendStatus(400);
-    // Block both existing sessions and concurrent sign-in during cleanup.
-    // Leave a disabled record for retry if a dependent write fails.
+    // Disable sign-in first so a failed cleanup can be retried safely
     const student = await User.findByIdAndUpdate(id, {
       $set: { disabledAt: new Date(), sessions: [] },
     })

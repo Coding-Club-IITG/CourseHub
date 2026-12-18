@@ -1,3 +1,6 @@
+// node --env-file=server/.env server/scripts/generate-onedrive-token.js
+// Open the printed link as the storage owner to replace the saved refresh token
+
 import { databaseTarget } from "../config/database-target.js";
 import { randomBytes } from "node:crypto";
 import http from "node:http";
@@ -168,7 +171,7 @@ export function requestConsent() {
       clearTimeout(timer);
       reject(error);
     });
-    // Keep the listener on loopback even when the registered URL uses localhost.
+    // Listen only on loopback even when the callback uses localhost
     server.listen(Number(redirect.port), "127.0.0.1", () => {
       console.log(
         "Open this one-time link locally with the OneDrive owner account.",

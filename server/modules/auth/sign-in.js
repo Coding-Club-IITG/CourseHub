@@ -45,7 +45,7 @@ export async function completeLogin(req, res) {
   const verifier = req.cookies?.[key];
   if (!valid(verifier)) throw invalid();
   res.clearCookie(key, cookie);
-  // Consume once across workers. Expiry is checked even before TTL cleanup.
+  // Consume the attempt once and reject it if it has expired
   const result = await LoginAttempt.deleteOne({
     _id: challenge(state + verifier),
     expiresAt: { $gt: new Date() },

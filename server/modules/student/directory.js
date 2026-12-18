@@ -7,7 +7,7 @@ import { escapeRegex } from "../../utils/course.js";
 
 const pageSize = 50;
 
-// Start from the registry so an invitation is visible even before signup.
+// Include invited BRs who haven't signed in yet
 const representatives = [
   {
     $lookup: {

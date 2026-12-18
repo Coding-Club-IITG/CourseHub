@@ -33,7 +33,7 @@ async function contentLocation(file, signal) {
     if (url.protocol === "https:" && !url.username && !url.password)
       return url.href;
   } catch {
-    // Missing and invalid provider capabilities have the same response.
+    // Return the same error for a missing or invalid link
   }
   throw new AppError(502, "File download unavailable");
 }
@@ -56,7 +56,7 @@ function deliver(action) {
       if (action === "download" && file.isVerified === true)
         return res.redirect(302, url);
 
-      // Pending transfers never give the browser a provider capability.
+      // Proxy pending files so the browser never sees the OneDrive URL
       await sendFile(res, {
         url,
         file,

@@ -1,6 +1,6 @@
 import { normalizeCode } from "./user-courses";
 
-// An empty array is a loaded, empty course. A missing tree is metadata only.
+// An empty children array still counts as a cache hit
 export function findCachedCourse(courses, code) {
   const key = normalizeCode(code);
   if (!key || !Array.isArray(courses)) return null;

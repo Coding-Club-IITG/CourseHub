@@ -44,8 +44,7 @@ const expressLogging = createExpressOpsLogger({
 
 export const opsHttpMiddleware = expressLogging.middleware;
 export const getCorrelationId = expressLogging.getCorrelationId;
-// Keep application operations and correlation IDs. Raw exception diagnostics
-// can include a provider URL, response body, database URI or submitted data.
+// Omit raw errors because they can include credentials and submitted data
 function applicationLogger(options) {
   const sink = createOpsLogger(options);
   const safe = {

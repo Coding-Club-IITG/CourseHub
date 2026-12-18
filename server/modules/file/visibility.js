@@ -45,8 +45,7 @@ export async function canSeeFile(user, file) {
   return ids.has(String(file._id));
 }
 
-// One collection of pending IDs across the loaded window, before computing
-// display totals. The all-approved path performs no authority queries here.
+// Check pending files in one batch and skip the lookup if all are approved
 export async function filterPending(folders, user) {
   const ids = [];
   const affected = [];

@@ -1,5 +1,4 @@
-// All operations require the application's configured database. Never
-// substitute a different host, an implicit database or a second variable.
+// Require a database name to avoid writing to MongoDB's default
 export function databaseTarget(env = process.env) {
   const { MONGO_URI: uri, MONGODB_URI: alternate } = env;
   if (

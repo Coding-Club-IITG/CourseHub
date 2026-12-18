@@ -1,5 +1,4 @@
-// Process-local limits for the single application worker. Use the transport
-// peer for a broad ceiling. Forwarded headers aren't trusted identities.
+// Limit requests per worker using the socket address
 const peer = (req) => req.socket.remoteAddress;
 const account = (req) => String((req.admin ?? req.user)._id);
 const loginName = (req) => {
@@ -49,7 +48,7 @@ export function budget(keyFor, perMinute, concurrent, failuresOnly = false) {
   };
 }
 
-// Keep slots until the operation finishes, including after a disconnect.
+// Hold the slot until work finishes, even after disconnect
 export function limited(handler, ...policies) {
   return async (req, res, next) => {
     const slots = [];

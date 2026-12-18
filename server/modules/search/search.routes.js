@@ -66,8 +66,7 @@ router.post(
   }),
 );
 
-// The course collection is authoritative. A second feed can go stale after
-// a rename or deletion, so it no longer accepts independent writes.
+// The old search feed could miss course renames and deletions
 router.post("/feed", isAdmin, (_req, res) => res.sendStatus(410));
 
 router.get(

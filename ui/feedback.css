@@ -80,7 +80,7 @@
     animation-duration: 1ms !important;
     transition: none;
   }
-  /* Toastify uses the progress animation's end event to expire timed notices. */
+  /* Toastify closes timed notices when the progress animation ends */
   .ch-notices .Toastify__progress-bar {
     opacity: 0;
   }

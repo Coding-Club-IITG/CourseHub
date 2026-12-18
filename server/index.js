@@ -159,7 +159,7 @@ process.once(
 export async function start() {
   const invalid = invalidSettings();
   if (invalid.length) {
-    // Field names only. Never include supplied values in startup diagnostics.
+    // Log the names of invalid settings without their values
     lifecycleLogger.error("Invalid configuration for " + invalid.join(", "));
     throw new Error("Invalid server configuration");
   }

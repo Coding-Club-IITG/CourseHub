@@ -1,13 +1,9 @@
 export const canViewFile = (file, isBR) => !!(isBR || file?.isVerified);
-/**
- * Recursively computes or retrieves the total number of files in a folder's subtree.
- */
 export const getSubtreeFileCount = (folder, isBR) => {
   if (!folder || typeof folder !== "object") return 0;
 
   if (folder.hasMore) return null;
 
-  // Leaf folder containing files
   if (folder.childType === "File") {
     return Array.isArray(folder.children)
       ? folder.children.reduce(
@@ -17,8 +13,7 @@ export const getSubtreeFileCount = (folder, isBR) => {
       : 0;
   }
 
-  // Branch folder containing subfolders. Prefer live subtree traversal when children are present
-  // so ancestor counts stay accurate immediately after in-memory folder updates.
+  // Recount loaded folders so local edits show up immediately
   if (folder.childType === "Folder" && Array.isArray(folder.children)) {
     let total = 0;
     for (const child of folder.children) {
@@ -29,7 +24,7 @@ export const getSubtreeFileCount = (folder, isBR) => {
     return total;
   }
 
-  // Fallback for partially loaded folder objects without populated children
+  // Stored totals can include pending files, so only BRs use them
   if (isBR && typeof folder.totalFileCount === "number") {
     return folder.totalFileCount;
   }
@@ -37,9 +32,6 @@ export const getSubtreeFileCount = (folder, isBR) => {
   return 0;
 };
 
-/**
- * Recursively finds a folder by its _id within a nested folder structure.
- */
 export const findFolderById = (folders, id) => {
   if (!folders || !Array.isArray(folders) || !id) return null;
   for (const folder of folders) {
@@ -52,9 +44,6 @@ export const findFolderById = (folders, id) => {
   return null;
 };
 
-/**
- * Finds the index of the year within years array that contains targetFolderId either as the year folder itself or in its subtree.
- */
 export const findYearIndexForFolder = (years, targetFolderId) => {
   if (!Array.isArray(years) || !targetFolderId) return -1;
   return years.findIndex(
@@ -63,9 +52,6 @@ export const findYearIndexForFolder = (years, targetFolderId) => {
   );
 };
 
-/**
- * Recursively finds the parent folder of a given folderId in the course tree.
- */
 export const findParentFolder = (folders, targetId) => {
   if (!folders || !Array.isArray(folders) || !targetId) return null;
 

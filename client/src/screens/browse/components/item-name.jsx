@@ -106,7 +106,7 @@ export function ItemName({
     const folderId = store.getState().fileBrowser.currentFolder?._id;
     try {
       const { name: next, courses = [] } = await onRename(value);
-      // The user may navigate or change another item while this request is in flight.
+      // The user may have switched folders during the rename
       const { currentFolder, currentCourseCode } = store.getState().fileBrowser;
       store.dispatch(
         InvalidateCourses(

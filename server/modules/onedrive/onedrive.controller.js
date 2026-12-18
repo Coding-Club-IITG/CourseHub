@@ -15,8 +15,7 @@ const unavailable = () => new AppError(404, "Thumbnail unavailable");
 const valid = (id) => typeof id === "string" && /^[a-f0-9]{24}$/.test(id);
 const fields = "fileId thumbnail.url isVerified";
 
-// Renew all expired grants in a visible batch without one ancestry
-// lookup per item. Only approved, still-reachable files receive grants.
+// Check paths in one batch before renewing links for approved files
 export async function thumbnails(req, res) {
   const ids = req.body?.ids;
   if (

@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 
-// Fetch impact only while a destructive dialog is open. The server derives
-// the target again at confirmation and rejects a changed revision.
+// Send the preview revision so the server can catch changes before deletion
 export function useDeletion(base, type, id) {
   const url = id && type ? `${base}/node/${type}/${id}` : null;
   const [result, setResult] = useState(null);

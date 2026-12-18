@@ -188,6 +188,7 @@ export default function Students() {
         try {
           const data = await fetchStudents({ ...request, signal });
           if (signal.aborted) return;
+          // A deletion can leave the last page empty
           if (page > Math.max(1, data.pageCount))
             setPage(Math.max(1, data.pageCount));
           else setResult({ ...request, ...data });

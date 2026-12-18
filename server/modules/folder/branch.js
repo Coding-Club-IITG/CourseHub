@@ -1,8 +1,7 @@
 import { FolderModel } from "../course/course.model.js";
 import AppError from "../../utils/app-error.js";
 
-// Only structural writes need the complete branch. Browse uses a bounded
-// populated window, and individual permissions start from the target.
+// Load the full branch for downloads and structural edits only
 export async function readBranch(root) {
   const folders = [];
   const ids = new Set();

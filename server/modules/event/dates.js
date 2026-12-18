@@ -15,7 +15,7 @@ export function formatDates(dates) {
   };
 }
 
-// Falls back to the legacy record until the fixed-_id migration has run.
+// Read the old schedule until the fixed ID migration runs
 export async function findExamDates() {
   return (
     (await EventModel.findById(EXAM_DATES_ID)) ?? (await EventModel.findOne())

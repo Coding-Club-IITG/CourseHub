@@ -11,8 +11,7 @@ import { normalizeCourseCode } from "../../utils/course.js";
 import AppError from "../../utils/app-error.js";
 import CourseAllotment from "./course-allotment.model.js";
 
-// A single publication point per period, including the freshness stamp.
-// Prior individual registrations remain the fallback for unpublished terms.
+// Publish the whole term in one write
 const Edition = model(
   "RegistrationEdition",
   new Schema(
@@ -86,7 +85,7 @@ export async function publishRegistrations({ session, currentYear }) {
     for (const code of codes)
       if (!students[roll].includes(normalizeCourseCode(code))) drops++;
   }
-  // Check reductions against a second, independent complete response.
+  // Double-check dropped registrations with a second portal download
   if (drops) {
     const repeat = await registrationTable(session, year);
     if (
@@ -123,8 +122,7 @@ export async function publishRegistrations({ session, currentYear }) {
   };
 }
 
-// Student lists are a display cache. The published edition is authoritative.
-// Replaying a sync repairs an interrupted refresh without rewriting unchanged lists.
+// A repeat sync repairs student lists if the previous run stopped midway
 async function refreshLists(students, catalogue, verifiedAt) {
   const profiles = User.find({
     rollNumber: { $in: Object.keys(students).map((k) => Number(k.slice(1))) },
