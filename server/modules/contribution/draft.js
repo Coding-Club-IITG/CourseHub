@@ -1,3 +1,4 @@
+import { activity } from "../../utils/activity.js";
 import { randomUUID } from "node:crypto";
 import Contribution from "./contribution.model.js";
 import { FolderModel } from "../course/course.model.js";
@@ -49,6 +50,7 @@ export async function createDraft(req, res) {
     approved,
     remaining: count,
   });
+  activity.contributed();
   res.json({ created: true, contributionId });
 }
 

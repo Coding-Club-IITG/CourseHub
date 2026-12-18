@@ -1,3 +1,4 @@
+import { activity } from "./utils/activity.js";
 import "dotenv/config";
 import http from "node:http";
 import path from "node:path";
@@ -42,6 +43,7 @@ const app = express();
 const server = http.createServer(app);
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 let scheduler;
+let activityTimer;
 let shutdownPromise;
 
 app.use(opsHttpMiddleware);
@@ -125,6 +127,8 @@ export function shutdown({ signal, error, exitCode }) {
     scheduler?.stop();
     await closeServer();
     await mongoose.disconnect();
+    clearInterval(activityTimer);
+    activity.rotate(new Date(), true);
     await flushLogging();
   })();
   return shutdownPromise;
@@ -155,6 +159,8 @@ process.once(
 export async function start() {
   await connectDatabase();
   scheduler = initScheduler();
+  activityTimer = setInterval(() => activity.rotate(), 60_000);
+  activityTimer.unref();
   await new Promise((resolve, reject) => {
     server.once("error", reject);
     server.listen(config.port, resolve);

@@ -1,3 +1,4 @@
+import { activity } from "../../utils/activity.js";
 import AppError from "../../utils/app-error.js";
 import CourseModel from "./course.model.js";
 import logger from "../../utils/logger.js";
@@ -8,7 +9,7 @@ import {
   normalizeCourseCode,
   getCourseCodeCaseInsensitiveRegex,
 } from "../../utils/course.js";
-import { readCourse, recordCourseOpen } from "./browse.js";
+import { readCourse } from "./browse.js";
 
 const createCourse = async (code, user) => {
   const normalizedCode = normalizeCourseCode(code);
@@ -37,7 +38,7 @@ export const getCourse = async (req, res, next) => {
     (await createCourse(normalizedCode, req.user));
   if (!courseObj) throw new AppError(500, "Failed to create course");
 
-  recordCourseOpen(courseObj, req.user);
+  activity.courseOpened();
   res.set("Cache-Control", "private, no-store");
   return res.json({ found: true, ...courseObj });
 };

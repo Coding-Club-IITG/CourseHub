@@ -2,7 +2,6 @@ import { filterPending } from "../file/visibility.js";
 import { belongsToCourse } from "./membership.js";
 import CourseModel from "./course.model.js";
 import { getCourseCodeCaseInsensitiveRegex } from "../../utils/course.js";
-import logger from "../../utils/logger.js";
 import {
   browseChildren,
   computePopulatedFolderSubtreeCount,
@@ -36,16 +35,4 @@ export async function readCourse(normalizedCode, user) {
   }
 
   return courseObj;
-}
-
-export function recordCourseOpen(courseObj, user) {
-  logger.metric?.("course_opened", {
-    value: 1,
-    dimensions: {
-      courseCode: courseObj.code,
-      userEmail: user ? user.email : "guest",
-      department: user ? user.department : "unknown",
-      semester: user ? user.semester : 0,
-    },
-  });
 }

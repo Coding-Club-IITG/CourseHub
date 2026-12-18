@@ -1,10 +1,10 @@
+import { activity } from "../../utils/activity.js";
 import { currentSemester } from "../../config/academic.js";
 import { sendInitialCourse } from "../../utils/course-response.js";
-import { readCourse, recordCourseOpen } from "../course/browse.js";
+import { readCourse } from "../course/browse.js";
 import { createHash } from "node:crypto";
 import { studentSessions } from "../auth/session.js";
 import AppError from "../../utils/app-error.js";
-import logger from "../../utils/logger.js";
 import User from "./user.model.js";
 import {
   addToFavourites,
@@ -18,49 +18,9 @@ import { registeredBR } from "../br/registry.js";
 import { normalizeCourseCode } from "../../utils/course.js";
 import { needsPreviousCourseSync } from "../../utils/course-history.js";
 
-let currentDay = new Date().toISOString().split("T")[0];
-let activeUsersToday = new Set();
-
-let currentHour = new Date().toISOString().substring(0, 13);
-let activeUsersThisHour = new Set();
-
 export const getUser = async (req, res, next) => {
   const user = req.user;
   const semester = currentSemester(user.rollNumber);
-
-  const now = new Date();
-  const today = now.toISOString().split("T")[0];
-  const thisHour = now.toISOString().substring(0, 13);
-
-  // 1. Daily Cache
-  if (today !== currentDay) {
-    activeUsersToday.clear();
-    currentDay = today;
-  }
-
-  // 2. Hourly Cache
-  if (thisHour !== currentHour) {
-    activeUsersThisHour.clear();
-    currentHour = thisHour;
-  }
-
-  if (user && user.email) {
-    const dimensions = {
-      userEmail: user.email,
-      department: user.department,
-      semester,
-    };
-
-    if (!activeUsersToday.has(user.email)) {
-      activeUsersToday.add(user.email);
-      logger.metric?.("daily_active_user", { value: 1, dimensions });
-    }
-
-    if (!activeUsersThisHour.has(user.email)) {
-      activeUsersThisHour.add(user.email);
-      logger.metric?.("hourly_active_user", { value: 1, dimensions });
-    }
-  }
 
   // A direct browse link can restore one existing course with the session.
   // Never create a missing course or pay for a tree on ordinary profile checks.
@@ -86,7 +46,8 @@ export const getUser = async (req, res, next) => {
   const previousCourses = Array.isArray(user.previousCourses)
     ? user.previousCourses
     : [];
-  if (course) recordCourseOpen(course, user);
+  activity.active(user._id);
+  if (course) activity.courseOpened();
 
   const responseUser = {
     ...(course && { initialCourse: course }),
