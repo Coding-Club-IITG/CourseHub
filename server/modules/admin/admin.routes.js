@@ -1,7 +1,6 @@
 import express from "express";
 import catchAsync from "../../utils/catch-async.js";
 import adminController from "./admin.controller.js";
-import AppError from "../../utils/app-error.js";
 import isAdmin from "../../middleware/is-admin.js";
 import multer from "multer";
 import { adminLogin, adminLogout } from "./auth.controller.js";
@@ -25,17 +24,6 @@ const upload = multer({ dest: "uploads/" });
 // Admin auth
 router.post("/auth/login", catchAsync(adminLogin));
 router.post("/auth/logout", catchAsync(adminLogout));
-
-router.post(
-  "/",
-  function (req, res, next) {
-    if (req.headers.authorization === "ankit99") {
-      return next();
-    }
-    return next(new AppError(403, "Not Authorized"));
-  },
-  catchAsync(adminController.createAdmin),
-);
 
 router.get(
   "/course/:code/dashboard",

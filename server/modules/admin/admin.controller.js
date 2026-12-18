@@ -6,7 +6,6 @@ import {
   visitCourseById,
 } from "../onedrive/onedrive.controller.js";
 import SearchResults from "../search/search.model.js";
-import Admin from "./admin.model.js";
 import {
   createCourseStructure,
   getFolderIdByName,
@@ -23,12 +22,6 @@ const buildCourseFilePrefixMatcher = (code) => ({
   $regex: `^${normalizeCourseCode(code)}\\s-\\s`,
   $options: "i",
 });
-
-async function createAdmin(req, res, next) {
-  const { body } = req;
-  const newAdmin = await Admin.create(body);
-  return res.json(newAdmin);
-}
 
 async function getAdmin(req, res, next) {
   const admin = req.admin;
@@ -251,7 +244,6 @@ async function markApproved(req, res, next) {
 }
 
 export default {
-  createAdmin,
   getAdmin,
   getOnedriveCourses,
   getDBCourses,
