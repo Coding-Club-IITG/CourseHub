@@ -21,6 +21,7 @@ import {
   opsHttpMiddleware,
 } from "./utils/logger.js";
 import { initScheduler } from "./config/cron.js";
+import { refreshAcademicData } from "./modules/academic/calendar.js";
 import connectDatabase from "./services/connect-db.js";
 import catchAsync from "./utils/catch-async.js";
 import User from "./modules/user/user.model.js";
@@ -47,6 +48,7 @@ const app = express();
 const server = http.createServer(app);
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 let scheduler;
+let portalSync;
 let activityTimer;
 let shutdownPromise;
 
@@ -119,7 +121,8 @@ export function shutdown({ signal, error, exitCode }) {
         error,
       });
     else lifecycleLogger.info("Server shutdown started", details);
-    scheduler?.stop();
+    portalSync?.stop();
+    clearInterval(scheduler);
     await closeServer();
     await Promise.all([
       thumbnailWorker.stop(),
@@ -164,7 +167,16 @@ export async function start() {
     throw new Error("Invalid server configuration");
   }
   await connectDatabase();
-  scheduler = initScheduler();
+  await refreshAcademicData();
+  scheduler = setInterval(
+    () =>
+      refreshAcademicData().catch(() =>
+        lifecycleLogger.warn("Academic refresh failed"),
+      ),
+    30000,
+  );
+  scheduler.unref();
+  portalSync = initScheduler();
   removalWorker.start();
   uploadWorker.start();
   thumbnailWorker.start();
