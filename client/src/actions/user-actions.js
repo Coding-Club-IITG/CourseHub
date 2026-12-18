@@ -20,14 +20,6 @@ export const AddNewCourseLocal = (course) => {
     },
   };
 };
-export const LoadLocalCourses = (courses) => {
-  return {
-    type: "LOAD_LOCAL_COURSES",
-    payload: {
-      courses: courses,
-    },
-  };
-};
 export const UpdateUserAction = (newUserData) => {
   return {
     type: "UPDATE_USER",

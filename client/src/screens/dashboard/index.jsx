@@ -21,7 +21,6 @@ import formatName from "../../utils/format-name";
 import formatBranch from "../../utils/format-branch";
 import { useEffect, useState } from "react";
 import { getColors } from "../../utils/colors";
-import { LoadCourses } from "../../actions/file-browser-actions";
 import {
   ClearLocalCourses,
   UpdateReadOnlyCourses,
@@ -30,10 +29,6 @@ import AddCourseModal from "./components/add-course-modal";
 import { normalizeCode } from "../../utils/user-courses";
 import { AddNewCourseAPI, GetExamDates, getUser } from "../../api/user";
 import { toast } from "../../feedback";
-import {
-  clearLegacySessionLocalCoursesCache,
-  readAllCoursesCache,
-} from "../../utils/frontend-cache";
 
 const Dashboard = () => {
   const dispatch = useDispatch();
@@ -83,13 +78,8 @@ const Dashboard = () => {
   };
 
   useEffect(() => {
-    clearLegacySessionLocalCoursesCache();
     dispatch(ClearLocalCourses());
-    const cleaned = readAllCoursesCache();
-    if (cleaned.length > 0) {
-      dispatch(LoadCourses(cleaned));
-    }
-  }, []);
+  }, [dispatch]);
 
   useEffect(() => {
     async function run() {

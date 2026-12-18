@@ -1,10 +1,3 @@
-import { writeAllCoursesCache } from "../utils/frontend-cache";
-
-const persistAllCourses = (courses) => {
-  writeAllCoursesCache(courses);
-  return courses;
-};
-
 const replaceFolderInTree = (nodes, targetFolder) => {
   if (!Array.isArray(nodes) || !targetFolder?._id) return nodes;
 
@@ -97,8 +90,6 @@ const FileBrowserReducer = (
   action,
 ) => {
   switch (action.type) {
-    case "LOAD_COURSES":
-      return { ...state, allCourseData: action.payload.allCourseData };
     case "CHANGE_CURRENT_COURSE":
       return {
         ...state,
@@ -130,7 +121,6 @@ const FileBrowserReducer = (
 
       arr = arr.filter((course) => course.code?.toLowerCase() !== incomingCode);
       arr.push(nextCourse);
-      persistAllCourses(arr);
       return {
         ...state,
         allCourseData: [...arr],
@@ -147,7 +137,6 @@ const FileBrowserReducer = (
           ? { ...course, children: withoutYear(course.children) }
           : course,
       );
-      persistAllCourses(allCourseData);
       if (!matches(state.currentCourseCode) || !state.currentCourse)
         return { ...state, allCourseData };
       const currentCourse = withoutYear(state.currentCourse);
@@ -179,9 +168,6 @@ const FileBrowserReducer = (
         state,
         action.payload.currentFolder,
       );
-      if (syncedState.allCourseData !== state.allCourseData) {
-        persistAllCourses(syncedState.allCourseData);
-      }
 
       return {
         ...state,
@@ -219,9 +205,6 @@ const FileBrowserReducer = (
         state,
         verifiedFolder,
       );
-      if (verifiedSyncedState.allCourseData !== state.allCourseData) {
-        persistAllCourses(verifiedSyncedState.allCourseData);
-      }
 
       return {
         ...state,
@@ -242,9 +225,6 @@ const FileBrowserReducer = (
         state,
         folderAfterFileRemoval,
       );
-      if (fileRemovedSyncedState.allCourseData !== state.allCourseData) {
-        persistAllCourses(fileRemovedSyncedState.allCourseData);
-      }
 
       return {
         ...state,

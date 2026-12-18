@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Outlet, useLocation, useNavigate } from "react-router-dom";
 import { useDispatch, useSelector } from "react-redux";
 import { getUser } from "../api/user";
+import { UpdateCourses } from "../actions/file-browser-actions";
 import { LoginUser } from "../actions/user-actions";
 import Loader from "../components/loader";
 import LandingPage from "../screens/landing";
@@ -18,7 +19,10 @@ export default function PrivateRoutes() {
     let active = true;
     async function check() {
       try {
-        const { data } = await getUser();
+        const code = pathname.match(
+          /^\/browse\/([a-z0-9._+-]{1,64})(?:\/|$)/i,
+        )?.[1];
+        const { data } = await getUser(code);
         if (!active) return;
         if (!data) {
           setGuest(true);
@@ -32,7 +36,9 @@ export default function PrivateRoutes() {
           navigate("/loading", { replace: true });
           return;
         }
-        dispatch(LoginUser(data));
+        const { initialCourse, ...profile } = data;
+        dispatch(LoginUser(profile));
+        if (initialCourse) dispatch(UpdateCourses(initialCourse));
         if (destination && destination !== pathname)
           navigate(destination, { replace: true });
       } catch {

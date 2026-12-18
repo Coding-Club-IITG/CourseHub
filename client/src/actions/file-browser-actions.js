@@ -30,15 +30,6 @@ export const UpdateFolder = (currentFolder) => ({
   payload: { currentFolder },
 });
 
-export const LoadCourses = (data) => {
-  return {
-    type: "LOAD_COURSES",
-    payload: {
-      allCourseData: data,
-    },
-  };
-};
-
 export const ChangeCurrentYearData = (_currYear, _folderStructure) => {
   return {
     type: "CHANGE_CURRENT_YEAR_DATA",

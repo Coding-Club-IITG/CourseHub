@@ -5,13 +5,11 @@ import { useEffect } from "react";
 import { useLocation } from "react-router-dom";
 import { handleLogin } from "../../api/user";
 import { rememberDestination } from "../../router-utils/destination";
-import { clearLegacySessionLocalCoursesCache } from "../../utils/frontend-cache";
 
 const LandingPage = () => {
   const { pathname } = useLocation();
   useEffect(() => {
     document.title = "CourseHub";
-    clearLegacySessionLocalCoursesCache();
   }, []);
   const signIn = () => {
     rememberDestination(pathname);

@@ -24,7 +24,6 @@ import {
   ChangeCurrentYearData,
   ChangeFolder,
   UpdateFolder,
-  LoadCourses,
   UpdateCourses,
 } from "../../actions/file-browser-actions";
 import { getColors } from "../../utils/colors";
@@ -44,7 +43,6 @@ import FileController from "./components/collapsible/components/file-controller"
 import YearInfo from "./components/year-info";
 
 import { findCachedCourse } from "../../utils/course-cache";
-import { readAllCoursesCache } from "../../utils/frontend-cache";
 import { fetchCourseTree } from "../../utils/refresh-course";
 import LoadError from "../../components/ui/load-error";
 import SmallLoader from "../../components/small-loader";
@@ -118,21 +116,12 @@ const BrowseScreen = ({ isMobile }) => {
     };
   }, [code]);
 
-  useEffect(() => {
-    const cleaned = readAllCoursesCache();
-    if (cleaned.length > 0) {
-      dispatch(LoadCourses(cleaned));
-    }
-  }, []);
-
   // Activate a cached course before the browser can paint the loading state.
   useLayoutEffect(() => {
     if (!code) return;
     let active = true;
     const deletionCount = deletedRoutes.current.size;
-    const cached =
-      findCachedCourse(allCourseData, code) ||
-      findCachedCourse(readAllCoursesCache(), code);
+    const cached = findCachedCourse(allCourseData, code);
     const activate = (data) => {
       const years = data.children;
       const match = folderId ? findYearIndexForFolder(years, folderId) : -1;

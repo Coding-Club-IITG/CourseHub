@@ -1,3 +1,6 @@
+import { sendInitialCourse } from "../../utils/course-response.js";
+import { readCourse, recordCourseOpen } from "../course/browse.js";
+import { createHash } from "node:crypto";
 import { studentSessions } from "../auth/session.js";
 import AppError from "../../utils/app-error.js";
 import logger from "../../utils/logger.js";
@@ -57,9 +60,19 @@ export const getUser = async (req, res, next) => {
     }
   }
 
-  const [userUpdated, isBranchRep] = await Promise.all([
+  // A direct browse link can restore one existing course with the session.
+  // Never create a missing course or pay for a tree on ordinary profile checks.
+  const needsCourseSync = needsPreviousCourseSync(user);
+  const requested = req.query.course;
+  const code =
+    !needsCourseSync && typeof requested === "string" && requested.length <= 64
+      ? normalizeCourseCode(requested)
+      : "";
+  const [userUpdated, isBranchRep, course] = await Promise.all([
     UserUpdate.exists({ rollNumber: user.rollNumber }),
     registeredBR(user.email),
+    // If the optional read fails, leave retries to the normal browse screen.
+    code ? readCourse(code).catch(() => null) : null,
   ]);
   if (!userUpdated) {
     await studentSessions.end(req, res, User);
@@ -71,9 +84,13 @@ export const getUser = async (req, res, next) => {
   const previousCourses = Array.isArray(user.previousCourses)
     ? user.previousCourses
     : [];
-  const needsCourseSync = needsPreviousCourseSync(user);
+  if (course) recordCourseOpen(course, user);
 
   const responseUser = {
+    ...(course && { initialCourse: course }),
+    sessionTag: createHash("sha256")
+      .update(req.cookies.token + ":" + isBranchRep)
+      .digest("base64url"),
     _id: user._id,
     name: user.name,
     email: user.email,
@@ -90,7 +107,11 @@ export const getUser = async (req, res, next) => {
     needsCourseSync,
   };
 
-  return res.status(200).json(responseUser);
+  if (course) return sendInitialCourse(req, res, responseUser);
+  return res
+    .set("Cache-Control", "private, no-store")
+    .status(200)
+    .json(responseUser);
 };
 
 export const updateUserController = async (req, res) => {

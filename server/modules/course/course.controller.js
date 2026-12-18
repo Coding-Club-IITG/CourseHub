@@ -1,6 +1,4 @@
-import { studentSessions } from "../auth/session.js";
 import AppError from "../../utils/app-error.js";
-import User from "../user/user.model.js";
 import CourseModel from "./course.model.js";
 import logger from "../../utils/logger.js";
 import SearchResults from "../search/search.model.js";
@@ -10,16 +8,7 @@ import {
   normalizeCourseCode,
   getCourseCodeCaseInsensitiveRegex,
 } from "../../utils/course.js";
-import {
-  browseChildren,
-  computePopulatedFolderSubtreeCount,
-} from "../../utils/folder.js";
-
-const readCourse = (code) =>
-  CourseModel.findOne({ code: getCourseCodeCaseInsensitiveRegex(code) })
-    .select("name code children")
-    .populate(browseChildren())
-    .lean();
+import { readCourse, recordCourseOpen } from "./browse.js";
 
 const createCourse = async (code) => {
   const normalizedCode = normalizeCourseCode(code);
@@ -47,33 +36,8 @@ export const getCourse = async (req, res, next) => {
     (await readCourse(normalizedCode)) || (await createCourse(normalizedCode));
   if (!courseObj) throw new AppError(500, "Failed to create course");
 
-  const sortYear = (a, b) => {
-    if (a?.name > b?.name) return 1;
-    else if (a?.name < b?.name) return -1;
-    else return 1;
-  };
-
-  if (courseObj?.children && courseObj.children.length > 0) {
-    for (const childFolder of courseObj.children) {
-      computePopulatedFolderSubtreeCount(childFolder, normalizedCode);
-    }
-    if (courseObj.children.length > 1) {
-      courseObj.children.sort(sortYear);
-    }
-  }
-
-  if (!req.user) req.user = await studentSessions.account(req, User);
-
-  logger.metric?.("course_opened", {
-    value: 1,
-    dimensions: {
-      courseCode: courseObj.code,
-      userEmail: req.user ? req.user.email : "guest",
-      department: req.user ? req.user.department : "unknown",
-      semester: req.user ? req.user.semester : 0,
-    },
-  });
-
+  recordCourseOpen(courseObj, req.user);
+  res.set("Cache-Control", "private, no-store");
   return res.json({ found: true, ...courseObj });
 };
 

@@ -13,12 +13,15 @@ const LoadingPage = () => {
   const dispatch = useDispatch();
 
   useEffect(() => {
+    let active = true;
     async function loadData() {
       let user;
       try {
         const { data } = await getUser();
+        if (!active) return;
         user = data;
       } catch (err) {
+        if (!active) return;
         console.error("Failed to fetch user:", err);
         toast.error("Session expired. Please log in again.");
         return navigate("/", { replace: true });
@@ -39,11 +42,15 @@ const LoadingPage = () => {
         user.previousCourses = user.previousCourses || [];
       }
 
+      if (!active) return;
       dispatch(LoginUser(user));
       navigate(takeDestination() || "/dashboard", { replace: true });
     }
 
     loadData();
+    return () => {
+      active = false;
+    };
   }, [dispatch, navigate]);
 
   return (
