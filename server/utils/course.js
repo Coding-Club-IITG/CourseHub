@@ -51,7 +51,7 @@ export const getCourseTitle = (code) => {
   return "Name Unavailable";
 };
 
-const escapeRegex = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+export const escapeRegex = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 export const getCourseCodeCaseInsensitiveRegex = (code) => {
   const normalizedCode = normalizeCourseCode(code);
