@@ -1,31 +1,32 @@
-import { createHash, randomUUID } from "node:crypto";
+import {
+  fingerprint as signature,
+  checkTime,
+  validateEvents,
+  slotPattern,
+} from "../academic/validate.js";
+import { Term as Timetable, saveTerm, stale } from "../academic/store.js";
+import { courseSyncPlan } from "../../utils/course-history.js";
+import {
+  termId,
+  indianTime,
+  currentSemester,
+  windows,
+} from "../../config/academic.js";
 import { Readable } from "node:stream";
-import { Term as Timetable } from "../academic/store.js";
-import { academicTerm, currentSemester } from "../../config/academic.js";
+
 import { readRows } from "../../middleware/csv.js";
 import { coursePattern } from "../../utils/content-fields.js";
 import { normalizeCourseCode } from "../../utils/course.js";
 import AppError from "../../utils/app-error.js";
 import { aliasesFor } from "../course/alias.js";
-import { parseISTDate, formatDates, findExamDates } from "./dates.js";
-
 const bad = (message) => {
   throw new AppError(400, message);
 };
-const stale = () =>
-  new AppError(409, "Review the updated timetable before publishing again.");
-const groups = ["firstYearDates", "otherDates"];
-const exams = ["midSem", "endSem"];
-const clock = /^(?:[01]\d|2[0-3]):[0-5]\d$/;
-const slotPattern = /^[A-Z0-9][A-Z0-9._+-]{0,23}$/;
 const id = ({ session, year, group }) => [year, session, group].join("/");
-const signature = (value) =>
-  createHash("sha256").update(JSON.stringify(value)).digest("hex");
-
 function scope(input) {
   const { session, year, group } = input;
   if (
-    !groups.includes(group) ||
+    group !== "shared" ||
     !["Jan-May", "July-Nov"].includes(session) ||
     !Number.isInteger(year) ||
     year < 2000 ||
@@ -102,19 +103,11 @@ async function parse(input, term) {
     const slot = value.toUpperCase(),
       line = index + 2,
       key = slot + "/" + type;
-    if (!slots.has(slot) || !exams.includes(type))
+    if (!slots.has(slot) || !windows.includes(type))
       bad("Exams row " + line + " needs a mapped slot and midSem or endSem.");
     if (entries.has(key))
       bad("Exams row " + line + " repeats a slot and exam type.");
-    const day = parseISTDate(date);
-    if (
-      !day ||
-      academicTerm(day).session !== term.session ||
-      Number(date.slice(0, 4)) !== term.year
-    )
-      bad("Exams row " + line + " is outside the selected term.");
-    if (!clock.test(start) || !clock.test(end) || start >= end)
-      bad("Exams row " + line + " needs a valid time range in IST.");
+    checkTime({ slot, date, start, end }, termId(term));
     entries.set(key, { slot, type, date, start, end });
     if (!starts[type] || date < starts[type]) starts[type] = date;
   }
@@ -131,27 +124,29 @@ export function publishedTimetable(term) {
   return Timetable.findById(id(term)).select("current version").lean();
 }
 
-async function commit(term, old, current) {
-  const version = randomUUID();
-  try {
-    const result = await Timetable.updateOne(
-      { _id: id(term), version: old?.version ?? null },
-      { $set: { version, current, previous: old?.current ?? null } },
-      { upsert: !old },
-    );
-    if (!result.matchedCount && !result.upsertedCount) throw stale();
-  } catch (error) {
-    if (error.code === 11000) throw stale();
-    throw error;
-  }
-  return { version, current, previous: old?.current ?? null };
-}
-
+const tableData = (current) =>
+  current?.exams?.length
+    ? {
+        courses: current.courses ?? [],
+        exams: current.exams,
+        starts: current.starts,
+      }
+    : null;
 const summary = (record) => ({
   version: record?.version ?? null,
-  current: record?.current ?? null,
-  previous: record?.previous ?? null,
+  current: tableData(record?.current),
+  previous: tableData(record?.previous),
 });
+async function commit(req, term, old, current) {
+  validateEvents(
+    old?.current?.events ?? [],
+    old?.current?.offerings ?? [],
+    termId(term),
+    current.exams,
+  );
+  return saveTerm(req, term, old, current, "timetable");
+}
+
 export async function timetableAdmin(req, res) {
   res.set("Cache-Control", "private, no-store");
   const input =
@@ -162,15 +157,18 @@ export async function timetableAdmin(req, res) {
   const old = await Timetable.findById(id(term)).lean();
   if (input.action === "read") return res.json(summary(old));
   if (input.action === "revert") {
-    if (!old?.previous || old.version !== input.version) throw stale();
-    return res.json(summary(await commit(term, old, old.previous)));
+    if (!tableData(old?.previous) || old.version !== input.version)
+      throw stale();
+    return res.json(
+      summary(await commit(req, term, old, tableData(old.previous))),
+    );
   }
   if (!["preview", "publish"].includes(input.action))
     bad("Choose a timetable action.");
   const next = await parse(input, term);
-  const announced = formatDates((await findExamDates())?.[term.group]);
+  const announced = old?.current?.dates ?? {};
   const warnings = [];
-  for (const type of exams) {
+  for (const type of windows) {
     if (
       announced[type] &&
       next.starts[type] &&
@@ -188,21 +186,27 @@ export async function timetableAdmin(req, res) {
   const scheduled = new Set(next.exams.map((row) => row.slot + "/" + row.type));
   const missing = next.courses
     .filter(([, slot]) =>
-      exams.some((type) => !scheduled.has(slot + "/" + type)),
+      windows.some((type) => !scheduled.has(slot + "/" + type)),
     )
     .map(([code]) => code);
   const now = new Map(next.courses),
     changed =
       old?.current?.courses
-        .filter(([code, slot]) => now.get(code) !== slot)
+        ?.filter(([code, slot]) => now.get(code) !== slot)
         .map(([code]) => code) ?? [];
 
   // Changes to the timetable or announced dates require a new preview
-  const revision = signature([term, old?.version, next, announced]);
+  const revision = signature([
+    String(req.admin._id),
+    term,
+    old?.version,
+    next,
+    announced,
+  ]);
   if (input.action === "preview")
     return res.json({ revision, preview: next, warnings, missing, changed });
   if (input.revision !== revision) throw stale();
-  return res.json(summary(await commit(term, old, next)));
+  return res.json(summary(await commit(req, term, old, next)));
 }
 
 export function audience(user, period) {
@@ -214,36 +218,101 @@ export function audience(user, period) {
     : "otherDates";
 }
 
-export async function studentSchedule(user, period, group) {
-  const record = await publishedTimetable({
-    year: period.currentYear,
-    session: period.session,
-    group,
+// Prefer the assigned offering. Without one, only show times all matching offerings share
+export function eventFor(offerings, assignment, slots, changes, type) {
+  const matches = assignment
+    ? offerings.filter((o) => o.offeringId === assignment)
+    : offerings;
+  if (!matches.length) return null;
+  const rows = matches.map((o) => {
+    const change = changes.get(o.offeringId + "/" + type);
+    if (change) {
+      if (change.status !== "scheduled") return null;
+      if (change.date)
+        return { ...change, slot: change.slot || o.examSlot || "" };
+      return slots.get(change.slot + "/" + type);
+    }
+    if (
+      o.duration === "unknown" ||
+      (o.duration === "pre" && type !== "midSem") ||
+      (o.duration === "post" && type !== "endSem")
+    )
+      return null;
+    return slots.get(o.examSlot + "/" + type);
   });
-  if (!record?.current) return null;
-  const { courses, exams, starts } = record.current;
-  const aliases = await aliasesFor(new Set(courses.map(([code]) => code)));
-  const byCode = new Map();
-  for (const [code, slot] of courses) {
-    const current = aliases.has(code) ? aliases.get(code)?.code : code;
-    if (current) byCode.set(current, byCode.has(current) ? null : slot);
+  const first = rows[0];
+  return first &&
+    rows.every(
+      (row) =>
+        row &&
+        row.date === first.date &&
+        row.start === first.start &&
+        row.end === first.end &&
+        row.slot === first.slot,
+    )
+    ? first
+    : null;
+}
+let cached;
+async function currentSchedule(period) {
+  const id = termId(period) + "/shared";
+  // Only read the full offering list again after a publication
+  if (cached?._id === id) {
+    const head = await Timetable.findById(id).select("version").lean();
+    if (head && cached?.version === head.version) return cached;
   }
-  const bySlot = new Map(exams.map((row) => [row.slot + "/" + row.type, row]));
+  cached = await Timetable.findById(id).select("current version").lean();
+  return cached;
+}
+export async function studentSchedule(user, period) {
+  const shared = await currentSchedule(period);
+  const dates = shared?.current?.dates ?? {};
+  let record = shared;
+  if (!shared?.current?.exams?.length && !shared?.current?.events?.length) {
+    record = await publishedTimetable({
+      year: period.currentYear,
+      session: period.session,
+      group: audience(user, period),
+    });
+  }
+  if (!record?.current || courseSyncPlan(user, period).current)
+    return { dates, schedule: null };
+  const { courses, exams, offerings, events } = record.current;
+  const aliases = await aliasesFor();
+  const canonical = (code) =>
+    aliases.has(code) ? aliases.get(code)?.code : code;
+  const groups = new Map();
+  for (const item of offerings ?? []) {
+    const code = canonical(item.code);
+    if (!code) continue;
+    if (!groups.has(code)) groups.set(code, []);
+    groups.get(code).push(item);
+  }
+  const legacy = new Map();
+  for (const [raw, slot] of courses ?? []) {
+    const code = canonical(raw);
+    if (code) legacy.set(code, legacy.has(code) ? null : slot);
+  }
+  const slots = new Map((exams ?? []).map((e) => [e.slot + "/" + e.type, e]));
+  const changes = new Map(
+    (events ?? []).map((e) => [e.offeringId + "/" + e.window, e]),
+  );
   const schedule = {
     version: record.version,
-    starts,
+    starts: dates,
     midSem: [],
     endSem: [],
     missing: { midSem: [], endSem: [] },
   };
   const seen = new Set();
   for (const [courseIndex, course] of (user.courses ?? []).entries()) {
-    const code = normalizeCourseCode(course?.code);
+    const code = normalizeCourseCode(course.code);
     if (!coursePattern.test(code) || seen.has(code)) continue;
     seen.add(code);
-    const slot = byCode.get(code);
-    for (const type of ["midSem", "endSem"]) {
-      const row = slot && bySlot.get(slot + "/" + type);
+    for (const type of windows) {
+      const row = groups.has(code)
+        ? eventFor(groups.get(code), course.offeringId, slots, changes, type)
+        : slots.get(legacy.get(code) + "/" + type);
       if (!row) {
         schedule.missing[type].push(code);
         continue;
@@ -252,14 +321,14 @@ export async function studentSchedule(user, period, group) {
         courseIndex,
         code,
         name: course.name,
-        slot,
+        slot: row.slot,
         date: row.date,
         time: row.start + "-" + row.end,
-        timestamp: Date.parse(row.date + "T" + row.start + ":00+05:30"),
+        timestamp: indianTime(row.date, row.start).getTime(),
       });
     }
   }
-  for (const type of ["midSem", "endSem"])
+  for (const type of windows)
     schedule[type].sort((a, b) => a.timestamp - b.timestamp);
-  return schedule;
+  return { dates, schedule };
 }

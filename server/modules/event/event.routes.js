@@ -15,15 +15,8 @@ router.get(
   isAuthenticated,
   catchAsync(EventController.GetExamDates),
 );
-router.get(
-  "/admin/examdates",
-  isAdmin,
-  catchAsync(EventController.GetAdminExamDates),
-);
-router.put(
-  "/admin/examdates",
-  isAdmin,
-  catchAsync(EventController.UpsertExamDates),
+router.all("/admin/examdates", isAdmin, (_req, res) =>
+  res.status(410).json({ message: "Use Semester to manage term dates." }),
 );
 router.post("/create", isAdmin, (_req, res) => res.sendStatus(410));
 export default router;
