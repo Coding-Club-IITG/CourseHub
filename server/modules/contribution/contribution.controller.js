@@ -12,7 +12,6 @@ import {
   normalizeCourseCode,
   getCourseCodeCaseInsensitiveRegex,
 } from "../../utils/course.js";
-import { recalculateParentFolderCounts } from "../../utils/folder.js";
 import {
   getAccessToken,
   clearAccessTokenCache,
@@ -55,7 +54,6 @@ async function HandleFileToDB(contributionId, fileId) {
   if (parentFolder) {
     parentFolder.children.push(fileId);
     await parentFolder.save();
-    await recalculateParentFolderCounts(parentFolder._id);
   }
   await existingContribution.save();
   return existingContribution;

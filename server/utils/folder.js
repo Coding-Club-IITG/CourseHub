@@ -46,33 +46,6 @@ export async function calculateFolderSubtreeCount(folderId) {
 }
 
 /**
- * Recalculates subtree count for a parent folder and bubbles up to root folders.
- */
-export async function recalculateParentFolderCounts(parentFolderId) {
-  if (!parentFolderId) return;
-
-  try {
-    await calculateFolderSubtreeCount(parentFolderId);
-
-    // Find any parent folder that has parentFolderId in its children
-    const parents = await FolderModel.find({ children: parentFolderId });
-    for (const parent of parents) {
-      await recalculateParentFolderCounts(parent._id);
-    }
-  } catch (err) {
-    logger.error("Parent folder recalculation failed", {
-      error: err,
-      attributes: {
-        dependency: "mongodb",
-        operation: "recalculate-folder-counts",
-        outcome: "failure",
-        retryable: false,
-      },
-    });
-  }
-}
-
-/**
  * Attaches/computes totalFileCount on populated folder objects for API responses,
  * optionally filtering child folders by courseCode.
  */
