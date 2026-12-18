@@ -1,3 +1,4 @@
+import { aliasTarget } from "../course/alias.js";
 import isAdmin from "../../middleware/is-admin.js";
 import isAuthenticated from "../../middleware/is-authenticated.js";
 import { Router } from "express";
@@ -90,7 +91,11 @@ router.post(
     const exists = await CourseModel.exists({
       code: getCourseCodeCaseInsensitiveRegex(code),
     });
-    return res.json({ isAvailable: Boolean(exists) });
+    if (exists) return res.json({ isAvailable: true });
+    const id = await aliasTarget(code.toUpperCase().replace(/\s+/g, ""));
+    return res.json({
+      isAvailable: Boolean(id && (await CourseModel.exists({ _id: id }))),
+    });
   }),
 );
 

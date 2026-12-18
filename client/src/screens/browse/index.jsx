@@ -168,6 +168,15 @@ const BrowseScreen = ({ isMobile }) => {
             return;
           }
           dispatch(UpdateCourses(data));
+          if (normalizeCode(data.code) !== normalizeCode(code)) {
+            navigate(
+              "/browse/" +
+                encodeURIComponent(data.code) +
+                (folderId ? "/" + folderId : ""),
+              { replace: true },
+            );
+            return;
+          }
           activate(data);
         })
         .catch(() => {

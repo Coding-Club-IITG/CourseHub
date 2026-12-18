@@ -38,7 +38,20 @@ export default function PrivateRoutes() {
         }
         const { initialCourse, ...profile } = data;
         dispatch(LoginUser(profile));
-        if (initialCourse) dispatch(UpdateCourses(initialCourse));
+        if (initialCourse)
+          dispatch(UpdateCourses({ ...initialCourse, requestedCode: code }));
+        if (
+          initialCourse &&
+          code &&
+          code.toUpperCase() !== initialCourse.code.toUpperCase()
+        )
+          return navigate(
+            pathname.replace(
+              /^\/browse\/[^/]+/,
+              "/browse/" + encodeURIComponent(initialCourse.code),
+            ),
+            { replace: true },
+          );
         if (destination && destination !== pathname)
           navigate(destination, { replace: true });
       } catch {

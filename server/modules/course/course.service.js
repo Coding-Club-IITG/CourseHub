@@ -1,3 +1,4 @@
+import { availableCode } from "./alias.js";
 import { courseInput } from "../../utils/content-fields.js";
 import { getCourseCodeCaseInsensitiveRegex } from "../../utils/course.js";
 import { academicTerm } from "../../config/academic.js";
@@ -42,6 +43,7 @@ export async function provisionCourse(
     code: getCourseCodeCaseInsensitiveRegex(code),
   }).lean();
   if (existing) return { created: false, course: existing };
+  await availableCode(code);
   const nodes = buildYear(String(year), code);
   const root = nodes.at(-1)._id;
   await FolderModel.insertMany(nodes);

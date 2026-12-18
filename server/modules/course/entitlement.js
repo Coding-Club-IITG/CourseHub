@@ -1,3 +1,4 @@
+import { aliasesFor, canonicalCodes } from "./alias.js";
 import CourseAllotment from "./course-allotment.model.js";
 import { academicTerm } from "../../config/academic.js";
 import { normalizeCourseCode } from "../../utils/course.js";
@@ -29,7 +30,7 @@ export async function registeredCourses(rollNumbers) {
       if (code) codes.add(code);
     }
   }
-  return codes;
+  return codes.size ? canonicalCodes(codes, await aliasesFor(codes)) : codes;
 }
 
 export function overlaps(allowed, codes) {

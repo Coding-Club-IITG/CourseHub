@@ -1,3 +1,4 @@
+import { availableCode } from "./alias.js";
 import { courseCode } from "../../utils/content-fields.js";
 import CourseModel, { FolderModel } from "./course.model.js";
 import Contribution from "../contribution/contribution.model.js";
@@ -47,6 +48,7 @@ async function link(targetCode, sourceCode, preview) {
     find(sourceCode),
   ]);
   if (!source) throw new AppError(404, "Legacy course not found");
+  if (!target) await availableCode(targetCode);
   const existing = target?.children ?? [];
   const attached = new Set(existing.map(String));
   const additions = source.children.filter((id) => !attached.has(String(id)));

@@ -7,7 +7,9 @@ export function findCachedCourse(courses, code) {
   return (
     courses.findLast(
       (item) =>
-        normalizeCode(item?.code) === key && Array.isArray(item.children),
+        (normalizeCode(item?.code) === key ||
+          normalizeCode(item?.requestedCode) === key) &&
+        Array.isArray(item.children),
     ) ?? null
   );
 }

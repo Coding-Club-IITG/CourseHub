@@ -1,3 +1,4 @@
+import { availableCode, reserveCode } from "../course/alias.js";
 import { courseInput } from "../../utils/content-fields.js";
 import { reviewPage } from "../contribution/queue.js";
 import { importCourses } from "../course/course-import.js";
@@ -130,6 +131,21 @@ export async function renameCourse(req, res, next) {
     return next(new AppError(400, "Course code already exists"));
   }
 
+  if (target !== code) {
+    const matches = await CourseModel.find({ code: codeRegex })
+      .select("_id")
+      .limit(2)
+      .lean();
+    if (!matches.length) throw new AppError(404, "Course not found");
+    if (matches.length !== 1)
+      throw new AppError(
+        409,
+        "Resolve ambiguous course codes before renaming.",
+      );
+    const id = matches[0]._id;
+    await availableCode(target, id);
+    await reserveCode(code, id);
+  }
   const course = await CourseModel.findOneAndUpdate(
     { code: codeRegex },
     { name, code: target },
@@ -142,6 +158,11 @@ export async function renameCourse(req, res, next) {
       { courses: codeRegex },
       { $set: { "courses.$[code]": target } },
       { arrayFilters: [{ code: codeRegex }] },
+    );
+    await User.updateMany(
+      { "favourites.code": codeRegex },
+      { $set: { "favourites.$[f].code": target } },
+      { arrayFilters: [{ "f.code": codeRegex }] },
     );
     await Contribution.updateMany(
       { courseCode: codeRegex },

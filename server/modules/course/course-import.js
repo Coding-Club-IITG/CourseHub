@@ -1,3 +1,4 @@
+import { aliasesFor } from "./alias.js";
 import { createHash } from "node:crypto";
 import {
   courseCatalogue,
@@ -53,11 +54,21 @@ export async function importCourses(rows, expected, refreshReferences) {
     existing.set(code, item);
   }
 
+  const aliases = await aliasesFor(seen);
   const missingCourses = [],
     nameConflicts = [];
   let skipped = 0;
   for (const { row, code, name } of input) {
     const current = existing.get(code);
+    if (!current && aliases.has(code)) {
+      if (rows)
+        throw new AppError(
+          409,
+          "Reserved code in row " + row + ". Use the current course code.",
+        );
+      skipped++;
+      continue;
+    }
     if (!current) missingCourses.push({ row, code, name });
     else if (rows && current.name !== name)
       nameConflicts.push({
