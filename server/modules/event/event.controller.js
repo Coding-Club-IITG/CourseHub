@@ -1,12 +1,7 @@
 import EventModel, { EXAM_DATES_ID } from "./event.model.js";
 import AppError from "../../utils/app-error.js";
 
-const IST_OFFSET_MS = 5.5 * 60 * 60 * 1000;
-
-function toISTDateString(date) {
-  if (!date) return "";
-  return new Date(date.getTime() + IST_OFFSET_MS).toISOString().slice(0, 10);
-}
+import { currentSemester, toISTDateString } from "../../config/academic.js";
 
 function parseISTDate(value) {
   if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value))
@@ -43,7 +38,7 @@ async function findExamDates() {
 }
 
 async function GetExamDates(req, res, next) {
-  const semester = req.user.semester;
+  const semester = currentSemester(req.user.rollNumber);
   const examDates = await findExamDates();
   if (!examDates) return next(new AppError(404, "Data not available"));
   if (semester === 1) return res.json({ dates: examDates.firstYearDates });

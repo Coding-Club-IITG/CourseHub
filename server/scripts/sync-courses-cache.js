@@ -6,7 +6,7 @@ import axios from "axios";
 import qs from "qs";
 import dotenv from "dotenv";
 import config from "../config/default.js";
-import academic from "../config/academic.js";
+import { academicTerm } from "../config/academic.js";
 import CourseAllotment from "../modules/course/course-allotment.model.js";
 import {
   lifecycleLogger,
@@ -21,6 +21,7 @@ dotenv.config({ path: path.join(path.dirname(__filename), "../.env") });
 export async function runSync({
   correlationId = getCorrelationId() || randomUUID(),
 } = {}) {
+  const academic = academicTerm();
   lifecycleLogger.info("Course cache job started", {
     correlationId,
     attributes: {

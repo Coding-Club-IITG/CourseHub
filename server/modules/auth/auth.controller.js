@@ -11,7 +11,11 @@ import { resolveStudent, studentIdentity } from "./identity.js";
 
 import User from "../user/user.model.js";
 
-import academic from "../../config/academic.js";
+import {
+  academicTerm,
+  currentSemester,
+  semesterFor,
+} from "../../config/academic.js";
 import courselist from "../course/legacy-course-titles.js";
 import {
   getCourseCodeCaseInsensitiveRegex,
@@ -52,6 +56,7 @@ async function resolveCourseNames(courseCodes, dbCourses) {
 }
 
 export const fetchCourses = async (rollNumber) => {
+  const academic = academicTerm();
   const roll = parseInt(rollNumber);
 
   // 1. Try to find the cached allotments
@@ -146,22 +151,8 @@ export const fetchCourses = async (rollNumber) => {
   return courses;
 };
 
-function calculateCourseSemesterNumber(rollNumber, courseYear, courseSession) {
-  const joinYear = 2000 + parseInt(rollNumber.toString().slice(0, 2));
-  const diff = courseYear - joinYear;
-  let sem = 1;
-  if (courseSession.toLowerCase() === "july-nov") {
-    sem = 2 * diff + 1;
-  } else if (
-    courseSession.toLowerCase() === "jan-may" ||
-    courseSession.toLowerCase() === "jan - may"
-  ) {
-    sem = 2 * diff;
-  }
-  return Math.max(1, sem);
-}
-
 export const fetchPreviousCourses = async (rollNumber) => {
+  const academic = academicTerm();
   const roll = parseInt(rollNumber);
   const rollstring = rollNumber.toString();
   const currentYear = parseInt(academic.currentYear);
@@ -193,7 +184,7 @@ export const fetchPreviousCourses = async (rollNumber) => {
           dbCourses,
         );
         previousCourses.push({
-          semester: calculateCourseSemesterNumber(rollNumber, yr, "Jan-May"),
+          semester: semesterFor(rollNumber, yr, "Jan-May"),
           year: yr,
           courses: semesterCourses,
         });
@@ -229,7 +220,7 @@ export const fetchPreviousCourses = async (rollNumber) => {
           dbCourses,
         );
         previousCourses.push({
-          semester: calculateCourseSemesterNumber(rollNumber, yr, "July-Nov"),
+          semester: semesterFor(rollNumber, yr, "July-Nov"),
           year: yr,
           courses: semesterCourses,
         });
@@ -268,11 +259,7 @@ export const fetchPreviousCourses = async (rollNumber) => {
       if (codes.length > 0) {
         const semesterCourses = await resolveCourseNames(codes, dbCourses);
         previousCourses.push({
-          semester: calculateCourseSemesterNumber(
-            rollNumber,
-            resObj.yr,
-            resObj.sess,
-          ),
+          semester: semesterFor(rollNumber, resObj.yr, resObj.sess),
           year: resObj.yr,
           courses: semesterCourses,
         });
@@ -317,16 +304,6 @@ export const fetchPreviousCourses = async (rollNumber) => {
 // Keep existing BR refresh callers compatible with the shared course history fetcher.
 export const fetchCoursesForBr = fetchPreviousCourses;
 
-function calculateSemester(rollNumber) {
-  const year = parseInt(rollNumber.slice(0, 2));
-  const currdate = new Date();
-  const curryear = currdate.getFullYear() % 100;
-  const diff = curryear - year;
-  const properdate = (currdate.getMonth() + 1) * 100 + currdate.getDate();
-  if (properdate < 723 && properdate > 103) return 2 * diff;
-  else return 2 * diff + 1;
-}
-
 export const redirectHandler = async (req, res, next) => {
   let newUser = false;
   const profile = await studentIdentity(await completeLogin(req, res));
@@ -340,7 +317,7 @@ export const redirectHandler = async (req, res, next) => {
       degree: profile.degree,
       rollNumber: Number(roll),
       email: normalizedEmail,
-      semester: calculateSemester(roll),
+      semester: currentSemester(roll),
       courses: [],
       department: profile.department,
       previousCourses: [],
@@ -362,7 +339,7 @@ export const redirectHandler = async (req, res, next) => {
   let userUpdated = await UserUpdate.findOne({ rollNumber: roll });
 
   if (existingUser && !userUpdated) {
-    existingUser.semester = calculateSemester(roll);
+    existingUser.semester = currentSemester(roll);
     await existingUser.save();
     const newUpdation = new UserUpdate({ rollNumber: roll });
     await newUpdation.save();

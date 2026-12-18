@@ -9,7 +9,12 @@ export function AddYearDialog({ course, courseCode, onAdded, onCancel }) {
   const [busy, setBusy] = useState(false);
   const [created, setCreated] = useState(false);
   const [error, setError] = useState("");
-  const currentYear = new Date().getFullYear();
+  const currentYear = Number(
+    new Intl.DateTimeFormat("en-IN", {
+      year: "numeric",
+      timeZone: "Asia/Kolkata",
+    }).format(new Date()),
+  );
   const years = Array.from({ length: 5 }, (_, i) =>
     String(currentYear - i),
   ).filter((year) => !course.some((item) => item.name === year));

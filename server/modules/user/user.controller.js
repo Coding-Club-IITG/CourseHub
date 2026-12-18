@@ -1,3 +1,4 @@
+import { currentSemester } from "../../config/academic.js";
 import { sendInitialCourse } from "../../utils/course-response.js";
 import { readCourse, recordCourseOpen } from "../course/browse.js";
 import { createHash } from "node:crypto";
@@ -25,6 +26,7 @@ let activeUsersThisHour = new Set();
 
 export const getUser = async (req, res, next) => {
   const user = req.user;
+  const semester = currentSemester(user.rollNumber);
 
   const now = new Date();
   const today = now.toISOString().split("T")[0];
@@ -46,7 +48,7 @@ export const getUser = async (req, res, next) => {
     const dimensions = {
       userEmail: user.email,
       department: user.department,
-      semester: user.semester,
+      semester,
     };
 
     if (!activeUsersToday.has(user.email)) {
@@ -95,7 +97,7 @@ export const getUser = async (req, res, next) => {
     name: user.name,
     email: user.email,
     rollNumber: user.rollNumber,
-    semester: user.semester,
+    semester,
     degree: user.degree,
     courses: user.courses,
     department: user.department,

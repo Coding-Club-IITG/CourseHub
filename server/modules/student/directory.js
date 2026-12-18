@@ -1,3 +1,4 @@
+import { academicTerm, currentSemester } from "../../config/academic.js";
 import { emailCollation } from "../br/registry.js";
 import User from "../user/user.model.js";
 import BR from "../br/br.model.js";
@@ -108,5 +109,9 @@ export async function directoryPage(query, brOnly) {
   const search = (brOnly ? BR : User).aggregate(stages);
   search.collation(emailCollation);
   const [{ rows, count }] = await search;
+  const period = academicTerm();
+  for (const row of rows) {
+    if (row.rollNumber) row.semester = currentSemester(row.rollNumber, period);
+  }
   return { rows, total: count[0]?.total ?? 0, pageSize };
 }

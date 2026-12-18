@@ -1,3 +1,4 @@
+import { academicTerm } from "../../config/academic.js";
 import { FolderModel } from "./course.model.js";
 import CourseModel from "./course.model.js";
 
@@ -51,7 +52,7 @@ export const createYearFolderWithDefaultStructure = async (
 };
 
 export const bootstrapCourseFolders = async (courseCode) => {
-  const currentYear = new Date().getFullYear();
+  const currentYear = Number(academicTerm().currentYear);
   const targetYears = Array.from({ length: 5 }, (_, i) =>
     (currentYear - i).toString(),
   );

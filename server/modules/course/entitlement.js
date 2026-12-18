@@ -1,5 +1,5 @@
 import CourseAllotment from "./course-allotment.model.js";
-import academic from "../../config/academic.js";
+import { academicTerm } from "../../config/academic.js";
 import { normalizeCourseCode } from "../../utils/course.js";
 
 // User.courses used to be editable. Authority comes from the portal's
@@ -7,6 +7,7 @@ import { normalizeCourseCode } from "../../utils/course.js";
 export async function registeredCourses(rollNumbers) {
   const rolls = [...new Set(rollNumbers.filter(Number.isSafeInteger))];
   if (!rolls.length) return new Set();
+  const academic = academicTerm();
   const year = Number(academic.currentYear);
   const terms = ["Jan-May", "July-Nov"];
   const records = await CourseAllotment.find({
