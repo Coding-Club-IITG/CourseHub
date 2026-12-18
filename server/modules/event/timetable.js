@@ -1,6 +1,6 @@
 import { createHash, randomUUID } from "node:crypto";
 import { Readable } from "node:stream";
-import { model, Schema } from "mongoose";
+import { Term as Timetable } from "../academic/store.js";
 import { academicTerm, currentSemester } from "../../config/academic.js";
 import { readRows } from "../../middleware/csv.js";
 import { coursePattern } from "../../utils/content-fields.js";
@@ -9,19 +9,6 @@ import AppError from "../../utils/app-error.js";
 import { aliasesFor } from "../course/alias.js";
 import { parseISTDate, formatDates, findExamDates } from "./dates.js";
 
-// Save the previous timetable alongside the new one for rollback
-const Timetable = model(
-  "Timetable",
-  new Schema(
-    {
-      _id: String,
-      version: String,
-      current: Schema.Types.Mixed,
-      previous: Schema.Types.Mixed,
-    },
-    { versionKey: false, timestamps: true },
-  ),
-);
 const bad = (message) => {
   throw new AppError(400, message);
 };
