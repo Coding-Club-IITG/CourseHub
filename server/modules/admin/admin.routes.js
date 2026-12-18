@@ -3,7 +3,7 @@ import catchAsync from "../../utils/catch-async.js";
 import adminController from "./admin.controller.js";
 import { previewDeletion, deleteNode } from "../folder/removal.js";
 import isAdmin from "../../middleware/is-admin.js";
-import multer from "multer";
+import { csvUpload } from "../../middleware/csv.js";
 import { adminLogin, adminLogout } from "./auth.controller.js";
 import {
   uploadCourses,
@@ -19,7 +19,6 @@ import {
 } from "./admin-dashboard.controller.js";
 import { getAllPendingContributions } from "./admin-dashboard.controller.js";
 const router = express.Router();
-const upload = multer({ dest: "uploads/" });
 
 // Admin auth
 router.post("/auth/login", catchAsync(adminLogin));
@@ -54,12 +53,11 @@ router.get(
   catchAsync(getAllPendingContributions),
 );
 
-router.post("/courses/upload", isAdmin, upload.single("file"), uploadCourses);
+router.post("/courses/upload", isAdmin, catchAsync(csvUpload(uploadCourses)));
 router.post(
   "/courses/bulk-link",
   isAdmin,
-  upload.single("file"),
-  bulkLinkCourses,
+  catchAsync(csvUpload(bulkLinkCourses)),
 );
 router.patch("/course/:code", isAdmin, renameCourse);
 router.post("/course/:code/link", isAdmin, linkLegacyCourse);

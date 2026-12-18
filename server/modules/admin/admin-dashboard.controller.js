@@ -1,8 +1,6 @@
 import { linkCourses } from "../course/link.js";
 import AppError from "../../utils/app-error.js";
 import CourseModel, { FileModel, FolderModel } from "../course/course.model.js";
-import fs from "fs";
-import csv from "csv-parser";
 import User from "../user/user.model.js";
 import UserUpdate from "../user/user-update.model.js";
 import SearchResults from "../search/search.model.js";
@@ -16,40 +14,18 @@ import { deleteFile } from "../file/removal.js";
 import { DeleteFile } from "../../services/upload-file.js";
 import logger from "../../utils/logger.js";
 
-// Upload courses via CSV file (comma-separated)
-export async function uploadCourses(req, res, next) {
-  if (!req.file) return next(new AppError(400, "No file uploaded"));
-  const results = [];
-  fs.createReadStream(req.file.path)
-    .pipe(csv(["code", "name"]))
-    .on("data", (data) => results.push(data))
-    .on("end", async () => {
-      try {
-        await Promise.all(
-          results.map(async ({ code, name }) => {
-            if (!code || !name) return null;
-            const codeUpper = normalizeCourseCode(code);
-            let course = await CourseModel.findOne({
-              code: getCourseCodeCaseInsensitiveRegex(codeUpper),
-            });
-            if (!course) {
-              course = await CourseModel.create({ code: codeUpper, name });
-            } else {
-              course.code = codeUpper;
-              course.name = name;
-              await course.save();
-            }
-          }),
-        );
-        fs.unlinkSync(req.file.path);
-        // Fetch and return the full course list
-        const allCourses = await CourseModel.find({});
-        res.json(allCourses);
-      } catch {
-        fs.unlinkSync(req.file.path);
-        next(new AppError(500, "Failed to process CSV"));
-      }
-    });
+export async function uploadCourses(req, res, rows) {
+  for (const [code, name] of rows) {
+    if (!code || !name) continue;
+    const codeUpper = normalizeCourseCode(code);
+    if (codeUpper === "CODE" && name.trim().toUpperCase() === "NAME") continue;
+    await CourseModel.findOneAndUpdate(
+      { code: getCourseCodeCaseInsensitiveRegex(codeUpper) },
+      { $set: { code: codeUpper, name } },
+      { upsert: true, runValidators: true },
+    );
+  }
+  res.json(await CourseModel.find({}));
 }
 
 const buildChildren = (depth = 8) => {
@@ -438,22 +414,7 @@ export async function linkLegacyCourse(req, res, next) {
   }
 }
 
-export async function bulkLinkCourses(req, res, next) {
-  if (!req.file) return next(new AppError(400, "No file uploaded"));
-
-  const results = [];
-  const filePath = req.file.path;
-
-  const cleanupFile = () => {
-    if (fs.existsSync(filePath)) {
-      try {
-        fs.unlinkSync(filePath);
-      } catch {
-        // ignore unlink errors
-      }
-    }
-  };
-
+export async function bulkLinkCourses(req, res, rows) {
   const isHeaderValue = (val) => {
     if (!val) return true;
     const norm = normalizeCourseCode(val);
@@ -482,73 +443,31 @@ export async function bulkLinkCourses(req, res, next) {
     return headerTerms.includes(norm);
   };
 
-  fs.createReadStream(filePath)
-    .pipe(csv({ headers: false }))
-    .on("data", (data) => results.push(data))
-    .on("error", (err) => {
-      cleanupFile();
-      return next(
-        new AppError(400, "Failed to parse CSV file: " + err.message),
-      );
-    })
-    .on("end", async () => {
-      const preview = req.body?.apply !== "true";
-      const summary = { preview, success: 0, failed: 0, errors: [], links: [] };
-      try {
-        for (const row of results) {
-          const keys = Object.keys(row);
-          if (keys.length === 0) continue;
+  const preview = req.body?.apply !== "true";
+  const summary = { preview, success: 0, failed: 0, errors: [], links: [] };
+  for (const [rawOld, rawNew] of rows) {
+    if (!rawOld || !rawNew) continue;
 
-          let rawOld = "";
-          let rawNew = "";
+    if (isHeaderValue(rawOld) && isHeaderValue(rawNew)) {
+      continue;
+    }
 
-          if (row.oldCode || row.legacyCode || row.old || row.sourceCode) {
-            rawOld = row.oldCode || row.legacyCode || row.old || row.sourceCode;
-            rawNew = row.newCode || row.targetCode || row.new || row.target;
-          } else if (keys.length >= 2) {
-            rawOld = row[keys[0]];
-            rawNew = row[keys[1]];
-          } else if (keys.length === 1 && typeof row[keys[0]] === "string") {
-            const parts = row[keys[0]].split(",").map((s) => s.trim());
-            if (parts.length >= 2) {
-              rawOld = parts[0];
-              rawNew = parts[1];
-            }
-          }
+    const oldCode = normalizeCourseCode(rawOld);
+    const newCode = normalizeCourseCode(rawNew);
 
-          if (!rawOld || !rawNew) continue;
+    if (!oldCode || !newCode) continue;
 
-          if (isHeaderValue(rawOld) && isHeaderValue(rawNew)) {
-            continue;
-          }
+    try {
+      const { impact } = await linkCourses(newCode, oldCode, preview);
+      summary.links.push({ oldCode, newCode, ...impact });
+      summary.success++;
+    } catch (err) {
+      summary.failed++;
+      summary.errors.push({ oldCode, newCode, error: err.message });
+    }
+  }
 
-          const oldCode = normalizeCourseCode(rawOld);
-          const newCode = normalizeCourseCode(rawNew);
-
-          if (!oldCode || !newCode) continue;
-
-          try {
-            const { impact } = await linkCourses(newCode, oldCode, preview);
-            summary.links.push({ oldCode, newCode, ...impact });
-            summary.success++;
-          } catch (err) {
-            summary.failed++;
-            summary.errors.push({ oldCode, newCode, error: err.message });
-          }
-        }
-
-        cleanupFile();
-        res.json({ summary });
-      } catch (err) {
-        cleanupFile();
-        next(
-          new AppError(
-            500,
-            `Failed to process bulk linking CSV: ${err.message}`,
-          ),
-        );
-      }
-    });
+  res.json({ summary });
 }
 
 export async function syncCoursesCacheController(req, res, next) {

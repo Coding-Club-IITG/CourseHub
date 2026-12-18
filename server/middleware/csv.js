@@ -1,0 +1,35 @@
+import { createReadStream } from "node:fs";
+import { pipeline } from "node:stream/promises";
+import csv from "csv-parser";
+import { stagedFile } from "./staging.js";
+import AppError from "../utils/app-error.js";
+
+const receive = stagedFile(2 * 1024 * 1024);
+
+export function csvUpload(handle) {
+  return (req, res) =>
+    receive(req, res, async () => {
+      const rows = [];
+      try {
+        await pipeline(
+          createReadStream(req.file.path),
+          csv({ headers: false, maxRowBytes: 16 * 1024 }),
+          async (records) => {
+            for await (const record of records) {
+              if (rows.length === 10000)
+                throw new AppError(413, "Too many CSV rows");
+              const row = Object.values(record);
+              if (row.some((value) => value.includes("\0")))
+                throw new AppError(400, "Invalid CSV data");
+              rows.push(row);
+            }
+          },
+        );
+      } catch (error) {
+        if (error instanceof AppError) throw error;
+        throw new AppError(400, "Could not read CSV");
+      }
+      if (!rows.length) throw new AppError(400, "Empty CSV");
+      return handle(req, res, rows);
+    });
+}
