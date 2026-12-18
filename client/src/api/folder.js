@@ -23,9 +23,11 @@ export const deleteFolder = async ({ folder, parentFolderId, courseCode }) => {
 };
 
 export const fetchFolder = async (folderId, courseCode) => {
-  const url = courseCode
-    ? `/folder/content/${folderId}?courseCode=${courseCode}`
-    : `/folder/content/${folderId}`;
+  const url =
+    "/folder/content/" +
+    encodeURIComponent(folderId) +
+    "?courseCode=" +
+    encodeURIComponent(courseCode);
   const response = await API.get(url);
   if (response.status !== 200) {
     throw new Error("Failed to fetch folder data");

@@ -8,6 +8,7 @@ const FolderSchema = Schema({
   totalFileCount: { type: Number, default: 0 },
 });
 
+FolderSchema.index({ children: 1 });
 export const FolderModel = model("Folder", FolderSchema);
 
 const FileSchema = Schema({
@@ -39,5 +40,6 @@ const CourseSchema = Schema(
   { timestamps: true },
 );
 
+CourseSchema.index({ children: 1 });
 const CourseModel = model("Course", CourseSchema);
 export default CourseModel;

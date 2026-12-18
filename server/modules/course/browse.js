@@ -1,3 +1,4 @@
+import { belongsToCourse } from "./membership.js";
 import CourseModel from "./course.model.js";
 import { getCourseCodeCaseInsensitiveRegex } from "../../utils/course.js";
 import logger from "../../utils/logger.js";
@@ -21,6 +22,9 @@ export async function readCourse(normalizedCode) {
   };
 
   if (courseObj?.children && courseObj.children.length > 0) {
+    courseObj.children = courseObj.children.filter((folder) =>
+      belongsToCourse(folder, normalizedCode),
+    );
     for (const childFolder of courseObj.children) {
       computePopulatedFolderSubtreeCount(childFolder, normalizedCode);
     }

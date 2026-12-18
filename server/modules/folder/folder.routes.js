@@ -12,7 +12,7 @@ const router = express.Router();
 
 router.post("/create", isAuthenticated, isBR, createFolder);
 router.delete("/delete", isAuthenticated, isBR, deleteFolder);
-router.get("/content/:folderId", getFolderContent);
+router.get("/content/:folderId", isAuthenticated, getFolderContent);
 router.post("/rename", isAuthenticated, isBR, renameFolder);
 
 export default router;

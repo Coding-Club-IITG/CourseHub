@@ -1,3 +1,4 @@
+import { belongsToCourse } from "../modules/course/membership.js";
 import { Types } from "mongoose";
 import { FolderModel } from "../modules/course/course.model.js";
 import { normalizeCourseCode } from "./course.js";
@@ -94,14 +95,10 @@ export function computePopulatedFolderSubtreeCount(
   if (folderObj.childType === "Folder") {
     let total = 0;
     if (Array.isArray(folderObj.children)) {
-      // Filter children if courseCodeFilter is active
       if (normalizedCode) {
-        folderObj.children = folderObj.children.filter((child) => {
-          if (child && child.childType === "Folder") {
-            return child.courses && child.courses.includes(normalizedCode);
-          }
-          return true;
-        });
+        folderObj.children = folderObj.children.filter((child) =>
+          belongsToCourse(child, normalizedCode),
+        );
       }
 
       for (const child of folderObj.children) {
