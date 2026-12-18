@@ -129,7 +129,7 @@ export const removeFromFavourites = async (userid, fileid) => {
   const resp = await User.findOneAndUpdate(
     { _id: userid },
     { $pull: { favourites: { _id: fileid } } },
-    { new: true },
+    { returnDocument: "after" },
   );
   return resp;
 };

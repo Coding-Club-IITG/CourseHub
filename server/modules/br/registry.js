@@ -23,7 +23,7 @@ export async function enroll(email) {
       { $setOnInsert: { email } },
       {
         upsert: true,
-        new: true,
+        returnDocument: "after",
         includeResultMetadata: true,
         collation: emailCollation,
       },

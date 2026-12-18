@@ -139,7 +139,7 @@ export async function changeFolderName({ folderId, newName }) {
     const folder = await FolderModel.findByIdAndUpdate(
       folderId,
       { $set: { name }, $inc: { __v: 1 } },
-      { new: true, runValidators: true },
+      { returnDocument: "after", runValidators: true },
     );
     if (!folder) throw conflict();
     return folder;

@@ -136,7 +136,7 @@ export async function renameCourse(req, res, next) {
   const course = await CourseModel.findOneAndUpdate(
     { code: codeRegex },
     { name: name.trim(), code: target },
-    { new: true },
+    { returnDocument: "after" },
   );
   if (!course) return next(new AppError(404, "Course not found"));
 

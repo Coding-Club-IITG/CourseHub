@@ -63,7 +63,7 @@ async function UpsertExamDates(req, res) {
     EventModel.findOneAndUpdate(
       { _id: EXAM_DATES_ID },
       { $set: update },
-      { upsert: true, new: true },
+      { upsert: true, returnDocument: "after" },
     );
   let event;
   try {

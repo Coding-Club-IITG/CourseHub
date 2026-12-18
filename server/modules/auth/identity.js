@@ -101,7 +101,7 @@ export async function resolveStudent({ instituteId, email, roll }) {
         email,
       },
     },
-    { new: true },
+    { returnDocument: "after" },
   );
   if (!bound) throw denied();
   return bound;

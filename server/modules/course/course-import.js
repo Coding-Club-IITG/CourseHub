@@ -89,7 +89,7 @@ export async function importCourses(rows, expected, refreshReferences) {
       const changed = await Course.findOneAndUpdate(
         { _id: id, name: oldName, code: existing.get(code).code },
         { $set: { name: csvName } },
-        { new: true, runValidators: true },
+        { returnDocument: "after", runValidators: true },
       );
       if (!changed) throw new AppError(409, "Course changed after preview");
       await refreshReferences(getCourseCodeCaseInsensitiveRegex(code), changed);

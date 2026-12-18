@@ -102,7 +102,7 @@ async function link(targetCode, sourceCode, preview) {
     ? await CourseModel.findOneAndUpdate(
         { _id: target._id, children: existing },
         { $set: { children } },
-        { new: true },
+        { returnDocument: "after" },
       )
     : await CourseModel.create({
         name: getCourseTitle(targetCode),
