@@ -1,4 +1,4 @@
-import * as cheerio from "cheerio";
+import { parse } from "parse5";
 
 export const normalizeCourseCode = (code) => {
   if (!code) return "";
@@ -58,6 +58,45 @@ export const getCourseCodeCaseInsensitiveRegex = (code) => {
   return new RegExp(`^${escapeRegex(normalizedCode)}$`, "i");
 };
 
+// Traverse in document order without recursive calls on portal input.
+function* descendants(root) {
+  const stack = [root];
+  while (stack.length) {
+    const node = stack.pop();
+    yield node;
+    const children = node.childNodes;
+    if (children) {
+      for (let i = children.length - 1; i >= 0; i--) stack.push(children[i]);
+    }
+  }
+}
+
+function cellText(cell) {
+  let value = "";
+  for (const node of descendants(cell)) {
+    if (node.nodeName === "#text") value += node.value;
+  }
+  return value.trim();
+}
+
+function* registrationRows(html) {
+  for (const row of descendants(parse(html))) {
+    if (row.tagName !== "tr") continue;
+    let column = 0;
+    let roll;
+    for (const cell of descendants(row)) {
+      if (cell.tagName !== "td") continue;
+      column++;
+      if (column === 3) roll = cellText(cell);
+      if (column === 4) {
+        const raw = cellText(cell);
+        if (roll && raw && !raw.includes("SA")) yield [roll, raw];
+        break;
+      }
+    }
+  }
+}
+
 /**
  * Parses course allotments from the IITG Academic Portal HTML.
  * Supports parsing a specific student's courses or all student allotments at once.
@@ -69,56 +108,23 @@ export const getCourseCodeCaseInsensitiveRegex = (code) => {
  *          If no rollNumber, returns object mapping student roll to array of normalized course codes.
  */
 export const parseCourseAllotmentsFromHtml = (htmlData, rollNumber = null) => {
-  const $ = cheerio.load(htmlData);
-
-  if (rollNumber !== null && rollNumber !== undefined) {
-    const targetRollStr = rollNumber.toString().trim();
-    const courseCodes = [];
-
-    $("tr").each((i, elem) => {
-      const details = $(elem).find("td");
-      const studentRollNo = details.eq(2).text().trim();
-      const rawCode = details.eq(3).text().trim();
-
-      if (
-        rawCode &&
-        studentRollNo === targetRollStr &&
-        !rawCode.includes("SA")
-      ) {
-        const normalizedCode = normalizeCourseCode(rawCode);
-        courseCodes.push({
-          original: rawCode,
-          normalized: normalizedCode,
-        });
-      }
-    });
-
-    return courseCodes;
-  } else {
-    const allotments = {};
-
-    $("tr").each((i, elem) => {
-      const details = $(elem).find("td");
-      const rollStr = details.eq(2).text().trim();
-      const rawCode = details.eq(3).text().trim();
-
-      if (rollStr && rawCode && !rawCode.includes("SA")) {
-        const roll = parseInt(rollStr);
-        if (isNaN(roll)) return;
-        const normalizedCode = normalizeCourseCode(rawCode);
-
-        if (!allotments[roll]) {
-          allotments[roll] = new Set();
-        }
-        allotments[roll].add(normalizedCode);
-      }
-    });
-
-    // Convert Sets to Arrays for the returned structure
-    const result = {};
-    for (const [roll, codeSet] of Object.entries(allotments)) {
-      result[roll] = Array.from(codeSet);
+  const target = rollNumber == null ? null : String(rollNumber).trim();
+  const courses = [];
+  const groups = new Map();
+  for (const [roll, original] of registrationRows(htmlData)) {
+    if (target !== null) {
+      if (roll === target)
+        courses.push({ original, normalized: normalizeCourseCode(original) });
+      continue;
     }
-    return result;
+
+    const number = parseInt(roll);
+    if (Number.isNaN(number)) continue;
+    if (!groups.has(number)) groups.set(number, new Set());
+    groups.get(number).add(normalizeCourseCode(original));
   }
+  if (target !== null) return courses;
+  return Object.fromEntries(
+    Array.from(groups, ([number, codes]) => [number, [...codes]]),
+  );
 };

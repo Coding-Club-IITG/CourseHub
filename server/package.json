@@ -19,7 +19,6 @@
     "@imagekit/nodejs": "^7.15.0",
     "axios": "^1.22.0",
     "bcrypt": "^6.0.0",
-    "cheerio": "^1.2.0",
     "cookie-parser": "^1.4.7",
     "cors": "^2.8.6",
     "csv-parser": "^3.2.1",
@@ -31,6 +30,7 @@
     "mongoose": "^9.13.6",
     "multer": "^2.5.0",
     "node-cron": "^4.6.0",
+    "parse5": "^8.1.1",
     "qs": "^6.17.2"
   },
   "devDependencies": {
