@@ -20,7 +20,7 @@ const groups = [
     [
       ["Pending approvals", "pending-approvals"],
       ["Course linking", "course-linking"],
-      ["Exam dates", "exam-dates"],
+      ["Semester", "semester"],
     ],
   ],
 ];

@@ -48,9 +48,12 @@ function Details({ data, title }) {
   );
 }
 
-function csvTemplates({ year, session }) {
-  const [mid, end] =
-    session === "Jan-May" ? ["02-20", "04-25"] : ["09-20", "11-25"];
+function csvTemplates({ year, session }, dates) {
+  const [mid, end] = [dates.midSem, dates.endSem].map(
+    (v, i) =>
+      v?.slice(5) ||
+      (session === "Jan-May" ? ["02-20", "04-25"] : ["09-20", "11-25"])[i],
+  );
   return {
     courses: ["course,slot", "CS101,A", "MA101,B"],
     exams: [
@@ -63,11 +66,11 @@ function csvTemplates({ year, session }) {
   };
 }
 
-export default function Timetable({ active }) {
-  const [scope, setScope] = useState({
+export default function Timetable({ active, onPublished }) {
+  const [scope] = useState({
     year: Number(active.currentYear),
     session: active.session,
-    group: "firstYearDates",
+    group: "shared",
   });
   const [status, setStatus] = useState(null),
     [preview, setPreview] = useState(null),
@@ -89,15 +92,6 @@ export default function Timetable({ active }) {
       live = false;
     };
   }, [scope, trigger]);
-  // The selected files and preview belong to one term and student group
-  const change = (fields) => {
-    setStatus(null);
-    setError("");
-    setFiles({});
-    setPreview(null);
-    setUndo(false);
-    setScope({ ...scope, ...fields });
-  };
   async function submit(action) {
     setBusy(true);
     setError("");
@@ -108,6 +102,7 @@ export default function Timetable({ active }) {
         );
         setUndo(false);
         setPreview(null);
+        onPublished();
         toast.success("Previous timetable restored.");
         return;
       }
@@ -122,6 +117,7 @@ export default function Timetable({ active }) {
       else {
         setStatus(data);
         setPreview(null);
+        onPublished();
         toast.success("Timetable published.");
       }
     } catch (e) {
@@ -132,53 +128,14 @@ export default function Timetable({ active }) {
       setBusy(false);
     }
   }
-  const selector = (label, key, options) => (
-    <label className="grid gap-1 text-sm font-bold">
-      {label}
-      <select
-        className="rounded-lg border bg-background px-3 py-2"
-        value={scope[key]}
-        disabled={busy}
-        onChange={(event) =>
-          change({
-            [key]:
-              key === "year" ? Number(event.target.value) : event.target.value,
-          })
-        }
-      >
-        {options.map(([value, text]) => (
-          <option key={value} value={value}>
-            {text}
-          </option>
-        ))}
-      </select>
-    </label>
-  );
   return (
     <section className="mt-6 grid gap-4 rounded-xl border p-5">
       <div>
         <h2 className="font-bold text-xl">Exam timetable</h2>
         <p className="text-sm text-muted-foreground">
-          Published times take precedence over announcements.
+          Map simple courses to slots. Semester offerings and individual exam
+          corrections take priority. Shared countdowns stay unchanged.
         </p>
-      </div>
-      <div className="grid gap-3 md:grid-cols-3">
-        {selector(
-          "Year",
-          "year",
-          [-1, 0, 1].map((n) => [
-            Number(active.currentYear) + n,
-            Number(active.currentYear) + n,
-          ]),
-        )}
-        {selector("Term", "session", [
-          ["Jan-May", "January–May"],
-          ["July-Nov", "July–November"],
-        ])}
-        {selector("Audience", "group", [
-          ["firstYearDates", "B.Tech semesters 1–2"],
-          ["otherDates", "All other students"],
-        ])}
       </div>
       {status?.current ? (
         <Details data={status.current} title="Published" />
@@ -188,34 +145,36 @@ export default function Timetable({ active }) {
         <p role="status">Checking timetable…</p>
       ) : null}
       <div key={JSON.stringify(scope)} className="grid gap-4 sm:grid-cols-2">
-        {Object.entries(csvTemplates(scope)).map(([key, rows]) => (
-          <div key={key}>
-            <label className="font-bold">
-              {key === "courses" ? "Course slots CSV" : "Exam times CSV"}
-              <Input
-                type="file"
-                accept=".csv"
-                disabled={busy}
-                onChange={(e) => {
-                  setPreview(null);
-                  setError("");
-                  setUndo(false);
-                  setFiles({ ...files, [key]: e.target.files[0] });
-                }}
-              />
-            </label>
-            <a
-              className="text-sm underline"
-              href={
-                "data:text/csv;charset=utf-8," +
-                encodeURIComponent(rows.join("\r\n") + "\r\n")
-              }
-              download={key + ".csv"}
-            >
-              Download {key} template
-            </a>
-          </div>
-        ))}
+        {Object.entries(csvTemplates(scope, active.dates)).map(
+          ([key, rows]) => (
+            <div key={key}>
+              <label className="font-bold">
+                {key === "courses" ? "Course slots CSV" : "Exam times CSV"}
+                <Input
+                  type="file"
+                  accept=".csv"
+                  disabled={busy}
+                  onChange={(e) => {
+                    setPreview(null);
+                    setError("");
+                    setUndo(false);
+                    setFiles({ ...files, [key]: e.target.files[0] });
+                  }}
+                />
+              </label>
+              <a
+                className="text-sm underline"
+                href={
+                  "data:text/csv;charset=utf-8," +
+                  encodeURIComponent(rows.join("\r\n") + "\r\n")
+                }
+                download={key + ".csv"}
+              >
+                Download {key} template
+              </a>
+            </div>
+          ),
+        )}
       </div>
       {error && <Alert variant="destructive">{error}</Alert>}
       {preview && (

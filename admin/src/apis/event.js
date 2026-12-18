@@ -1,44 +1,34 @@
 import { API_BASE_URL } from "./server.js";
 
-// Exam dates use calendar days in IST (YYYY-MM-DD)
-export const fetchExamDates = async () => {
-  try {
-    const response = await fetch(`${API_BASE_URL}api/event/admin/examdates`, {
-      credentials: "include",
-    });
-    const result = await response.json();
-    if (!response.ok)
-      throw new Error(
-        result.message || result.error || "Failed to fetch exam dates",
-      );
-    return result;
-  } catch (error) {
-    console.error("Error fetching exam dates:", error);
-    throw error;
+export async function semester({
+  term,
+  kind,
+  file,
+  options,
+  part = false,
+} = {}) {
+  const params = new URLSearchParams();
+  if (term) params.set("term", term);
+  if (kind) params.set("kind", kind);
+  const init = { credentials: "include" };
+  let path = "api/admin/semester";
+  if (file) {
+    path += part ? "/part" : "/upload";
+    init.method = "POST";
+    init.body = new FormData();
+    init.body.set("file", file);
+    if (!part) init.body.set("options", JSON.stringify(options));
+  } else if (kind) {
+    init.method = "POST";
+    init.headers = { "Content-Type": "application/json" };
+    init.body = JSON.stringify({ ...options, kind, term });
   }
-};
-
-export const saveExamDates = async (firstYearDates, otherDates) => {
-  try {
-    const response = await fetch(`${API_BASE_URL}api/event/admin/examdates`, {
-      method: "PUT",
-      credentials: "include",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({ firstYearDates, otherDates }),
-    });
-    const result = await response.json();
-    if (!response.ok)
-      throw new Error(
-        result.message || result.error || "Failed to save exam dates",
-      );
-    return result;
-  } catch (error) {
-    console.error("Error saving exam dates:", error);
-    throw error;
-  }
-};
+  const r = await fetch(API_BASE_URL + path + "?" + params, init);
+  const data = await r.json();
+  if (!r.ok)
+    throw new Error(data.message || "Check the selected semester and file.");
+  return data;
+}
 
 export async function timetable(scope, action, data = {}) {
   const url = API_BASE_URL + "api/event/admin/timetable",
