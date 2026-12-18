@@ -1,7 +1,7 @@
 import { createHash, randomUUID } from "node:crypto";
 import { Readable } from "node:stream";
 import { model, Schema } from "mongoose";
-import { academicTerm } from "../../config/academic.js";
+import { academicTerm, currentSemester } from "../../config/academic.js";
 import { readRows } from "../../middleware/csv.js";
 import { coursePattern } from "../../utils/content-fields.js";
 import { normalizeCourseCode } from "../../utils/course.js";
@@ -215,4 +215,63 @@ export async function timetableAdmin(req, res) {
     return res.json({ revision, preview: next, warnings, missing, changed });
   if (input.revision !== revision) throw stale();
   return res.json(summary(await commit(term, old, next)));
+}
+
+export function audience(user, period) {
+  const degree = String(user.degree ?? "")
+    .toLowerCase()
+    .replace(/[\s.-]/g, "");
+  return degree === "btech" && currentSemester(user.rollNumber, period) <= 2
+    ? "firstYearDates"
+    : "otherDates";
+}
+
+export async function studentSchedule(user, period, group) {
+  const record = await publishedTimetable({
+    year: period.currentYear,
+    session: period.session,
+    group,
+  });
+  if (!record?.current) return null;
+  const { courses, exams, starts } = record.current;
+  const aliases = await aliasesFor(new Set(courses.map(([code]) => code)));
+  const byCode = new Map();
+  for (const [code, slot] of courses) {
+    const current = aliases.has(code) ? aliases.get(code)?.code : code;
+    if (current) byCode.set(current, byCode.has(current) ? null : slot);
+  }
+  const bySlot = new Map(exams.map((row) => [row.slot + "/" + row.type, row]));
+  const schedule = {
+    version: record.version,
+    starts,
+    midSem: [],
+    endSem: [],
+    missing: { midSem: [], endSem: [] },
+  };
+  const seen = new Set();
+  for (const [courseIndex, course] of (user.courses ?? []).entries()) {
+    const code = normalizeCourseCode(course?.code);
+    if (!coursePattern.test(code) || seen.has(code)) continue;
+    seen.add(code);
+    const slot = byCode.get(code);
+    for (const type of ["midSem", "endSem"]) {
+      const row = slot && bySlot.get(slot + "/" + type);
+      if (!row) {
+        schedule.missing[type].push(code);
+        continue;
+      }
+      schedule[type].push({
+        courseIndex,
+        code,
+        name: course.name,
+        slot,
+        date: row.date,
+        time: row.start + "-" + row.end,
+        timestamp: Date.parse(row.date + "T" + row.start + ":00+05:30"),
+      });
+    }
+  }
+  for (const type of ["midSem", "endSem"])
+    schedule[type].sort((a, b) => a.timestamp - b.timestamp);
+  return schedule;
 }

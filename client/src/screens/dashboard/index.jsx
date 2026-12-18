@@ -35,6 +35,7 @@ const Dashboard = () => {
   const navigate = useNavigate();
   const user = useSelector((state) => state.user);
 
+  const [schedule, setSchedule] = useState(null);
   const [midSem, setMidSem] = useState(0);
   const [endSem, setEndSem] = useState(0);
   const [openSemesters, setOpenSemesters] = useState({});
@@ -82,9 +83,12 @@ const Dashboard = () => {
   }, [dispatch]);
 
   useEffect(() => {
+    let active = true;
     async function run() {
       try {
         const { data } = await GetExamDates();
+        if (!active) return;
+        setSchedule(data.schedule);
         const { dates } = data;
         const midSemDate = new Date(dates.midSem);
         const endSemDate = new Date(dates.endSem);
@@ -100,7 +104,10 @@ const Dashboard = () => {
       } catch {}
     }
     run();
-  }, []);
+    return () => {
+      active = false;
+    };
+  }, [user.user?.courses]);
 
   const handleClick = (code) => {
     let Code = code.replaceAll(" ", "");
@@ -241,7 +248,13 @@ const Dashboard = () => {
           onCancel={() => setCatalogQuery(null)}
         />
       )}
-      <ExamSchedulePanel midSemDays={midSem} />
+      {schedule && (
+        <ExamSchedulePanel
+          key={schedule.version}
+          schedule={schedule}
+          midSemDays={midSem}
+        />
+      )}
     </div>
   );
 };

@@ -1,7 +1,8 @@
+import { audience, studentSchedule } from "./timetable.js";
 import EventModel, { EXAM_DATES_ID } from "./event.model.js";
 import AppError from "../../utils/app-error.js";
 
-import { currentSemester, academicTerm } from "../../config/academic.js";
+import { academicTerm } from "../../config/academic.js";
 
 import { parseISTDate, formatDates, findExamDates } from "./dates.js";
 function parseDateGroup(group, label) {
@@ -16,12 +17,16 @@ function parseDateGroup(group, label) {
   return { midSem, endSem };
 }
 
-async function GetExamDates(req, res, next) {
-  const semester = currentSemester(req.user.rollNumber);
-  const examDates = await findExamDates();
-  if (!examDates) return next(new AppError(404, "Data not available"));
-  if (semester === 1) return res.json({ dates: examDates.firstYearDates });
-  return res.json({ dates: examDates.otherDates });
+async function GetExamDates(req, res) {
+  const period = academicTerm();
+  const group = audience(req.user, period);
+  const [announced, schedule] = await Promise.all([
+    findExamDates(),
+    studentSchedule(req.user, period, group),
+  ]);
+  return res
+    .set("Cache-Control", "private, no-store")
+    .json({ dates: announced?.[group] ?? {}, schedule });
 }
 
 async function GetAdminExamDates(req, res) {

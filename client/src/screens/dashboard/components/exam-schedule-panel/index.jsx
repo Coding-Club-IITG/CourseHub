@@ -2,12 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 
 import { createPortal } from "react-dom";
 
-import { useSelector } from "react-redux";
-
-import {
-  getExamScheduleForCourses,
-  isUserExcluded,
-} from "../../../../utils/exam-schedule";
+import { examDay, timeZone } from "../../../../utils/exam-schedule";
 
 import { getColors } from "../../../../utils/colors";
 
@@ -16,9 +11,9 @@ import "./styles.scss";
 const getExamDateParts = (dateString) => {
   if (!dateString) return { weekday: "", day: "", month: "" };
 
-  const [day, month, year] = dateString.split("-").map(Number);
+  const [year, month, day] = dateString.split("-").map(Number);
 
-  const date = new Date(year, month - 1, day);
+  const date = new Date(Date.UTC(year, month - 1, day));
 
   if (Number.isNaN(date.getTime())) {
     return {
@@ -29,15 +24,9 @@ const getExamDateParts = (dateString) => {
   }
 
   return {
-    weekday: date.toLocaleDateString("en-GB", {
-      weekday: "short",
-    }),
-    day: date.toLocaleDateString("en-GB", {
-      day: "numeric",
-    }),
-    month: date.toLocaleDateString("en-GB", {
-      month: "short",
-    }),
+    weekday: date.toLocaleDateString("en-GB", { timeZone, weekday: "short" }),
+    day: date.toLocaleDateString("en-GB", { timeZone, day: "numeric" }),
+    month: date.toLocaleDateString("en-GB", { timeZone, month: "short" }),
   };
 };
 
@@ -47,28 +36,29 @@ const formatDateRange = (exams) => {
   const firstDate = new Date(exams[0].timestamp);
   const lastDate = new Date(exams[exams.length - 1].timestamp);
 
-  const formatOptions = {
-    day: "numeric",
-    month: "short",
-  };
+  const formatOptions = { timeZone, day: "numeric", month: "short" };
 
-  if (firstDate.toDateString() === lastDate.toDateString()) {
+  if (examDay(firstDate) === examDay(lastDate)) {
     return firstDate.toLocaleDateString("en-GB", formatOptions);
   }
 
   const firstDay = firstDate.toLocaleDateString("en-GB", {
+    timeZone,
     day: "numeric",
   });
 
   const lastDay = lastDate.toLocaleDateString("en-GB", {
+    timeZone,
     day: "numeric",
   });
 
   const firstMonth = firstDate.toLocaleDateString("en-GB", {
+    timeZone,
     month: "short",
   });
 
   const lastMonth = lastDate.toLocaleDateString("en-GB", {
+    timeZone,
     month: "short",
   });
 
@@ -143,14 +133,8 @@ const getExamDuration = (timeRange) => {
 const getPreparationNote = (exam, nextExam) => {
   if (!nextExam) return null;
 
-  const [day1, month1, year1] = exam.date.split("-").map(Number);
-
-  const [day2, month2, year2] = nextExam.date.split("-").map(Number);
-
-  const currentDate = new Date(year1, month1 - 1, day1);
-
-  const nextDate = new Date(year2, month2 - 1, day2);
-
+  const currentDate = Date.parse(exam.date),
+    nextDate = Date.parse(nextExam.date);
   const daysBetween = Math.round(
     (nextDate - currentDate) / (1000 * 60 * 60 * 24),
   );
@@ -190,35 +174,17 @@ function ScheduleIcon({ path }) {
   );
 }
 
-const ExamSchedulePanel = ({ midSemDays }) => {
-  const currentUser = useSelector((state) => state.user?.user);
-
-  const isExcluded = useMemo(() => isUserExcluded(currentUser), [currentUser]);
-
+const ExamSchedulePanel = ({ midSemDays, schedule: examsByTab }) => {
   const triggerRef = useRef(null);
   const closeButtonRef = useRef(null);
 
   const [isOpen, setIsOpen] = useState(false);
 
   const [activeTab, setActiveTab] = useState(
-    midSemDays >= 0 ? "midSem" : "endSem",
+    examsByTab.midSem.length && (midSemDays >= 0 || !examsByTab.endSem.length)
+      ? "midSem"
+      : "endSem",
   );
-
-  // Load both schedules up front so each tab can show its own count and date range.
-  const examsByTab = useMemo(() => {
-    if (!currentUser || isExcluded) {
-      return { midSem: [], endSem: [] };
-    }
-
-    const registeredCourses = Array.isArray(currentUser.courses)
-      ? currentUser.courses
-      : [];
-
-    return {
-      midSem: getExamScheduleForCourses(registeredCourses, undefined, "midSem"),
-      endSem: getExamScheduleForCourses(registeredCourses, undefined, "endSem"),
-    };
-  }, [currentUser, isExcluded]);
 
   // Exams for the tab that is currently open.
   const scheduledExams = examsByTab[activeTab];
@@ -236,8 +202,8 @@ const ExamSchedulePanel = ({ midSemDays }) => {
   const today = new Date();
 
   const headerDate = {
-    month: today.toLocaleDateString("en-GB", { month: "short" }),
-    day: today.toLocaleDateString("en-GB", { day: "numeric" }),
+    month: today.toLocaleDateString("en-GB", { timeZone, month: "short" }),
+    day: today.toLocaleDateString("en-GB", { timeZone, day: "numeric" }),
   };
 
   // Auto-pick the tab once when the schedule first loads, so later user
@@ -255,14 +221,7 @@ const ExamSchedulePanel = ({ midSemDays }) => {
 
     const lastMidSemExam = midSemExams[midSemExams.length - 1];
 
-    const today = new Date();
-    const lastMidSemDate = new Date(lastMidSemExam.timestamp);
-
-    // Compare calendar dates only, ignoring time.
-    today.setHours(0, 0, 0, 0);
-    lastMidSemDate.setHours(0, 0, 0, 0);
-
-    if (today > lastMidSemDate) {
+    if (examDay() > lastMidSemExam.date) {
       setActiveTab("endSem");
     } else {
       setActiveTab("midSem");
@@ -305,7 +264,7 @@ const ExamSchedulePanel = ({ midSemDays }) => {
     }
   };
 
-  if (isExcluded || typeof document === "undefined") {
+  if (typeof document === "undefined") {
     return null;
   }
 
@@ -397,6 +356,12 @@ const ExamSchedulePanel = ({ midSemDays }) => {
             </div>
 
             <div className="exam-schedule-panel__content" role="tabpanel">
+              {examsByTab.missing[activeTab].length > 0 && (
+                <p className="exam-schedule-panel__empty">
+                  No confirmed time for{" "}
+                  {examsByTab.missing[activeTab].join(", ")}.
+                </p>
+              )}
               {scheduledExams.length > 0 ? (
                 <ul className="exam-schedule-panel__list">
                   {scheduledExams.map((exam, index) => {
@@ -423,7 +388,7 @@ const ExamSchedulePanel = ({ midSemDays }) => {
                         >
                           <time
                             className="exam-schedule-panel__date-tile"
-                            dateTime={exam.date?.split("-").reverse().join("-")}
+                            dateTime={exam.date}
                           >
                             <span>{date.weekday}</span>
 
