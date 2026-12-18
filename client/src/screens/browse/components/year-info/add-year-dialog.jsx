@@ -1,3 +1,4 @@
+import { dayInIndia, yearChoices } from "../../../../../../ui/academic.mjs";
 import { useState } from "react";
 import { ActionDialog } from "../../../../components/ui/dialog";
 import { addYear } from "../../../../api/year";
@@ -9,15 +10,9 @@ export function AddYearDialog({ course, courseCode, onAdded, onCancel }) {
   const [busy, setBusy] = useState(false);
   const [created, setCreated] = useState(false);
   const [error, setError] = useState("");
-  const currentYear = Number(
-    new Intl.DateTimeFormat("en-IN", {
-      year: "numeric",
-      timeZone: "Asia/Kolkata",
-    }).format(new Date()),
+  const years = yearChoices(dayInIndia().slice(0, 4)).filter(
+    (year) => !course.some((item) => item.name === year),
   );
-  const years = Array.from({ length: 5 }, (_, i) =>
-    String(currentYear - i),
-  ).filter((year) => !course.some((item) => item.name === year));
 
   const save = async () => {
     setBusy(true);

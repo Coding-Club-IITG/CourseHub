@@ -1,7 +1,7 @@
 import { availableCode } from "./alias.js";
 import { courseInput } from "../../utils/content-fields.js";
 import { getCourseCodeCaseInsensitiveRegex } from "../../utils/course.js";
-import { academicTerm } from "../../config/academic.js";
+import { academicTerm, yearChoices } from "../../config/academic.js";
 import { FolderModel } from "./course.model.js";
 import CourseModel from "./course.model.js";
 
@@ -64,10 +64,7 @@ export async function provisionCourse(
 // Backfill missing years only from the maintenance script
 export const bootstrapCourseFolders = async (courseCode) => {
   const currentYear = Number(academicTerm().currentYear);
-  const targetYears = Array.from({ length: 5 }, (_, i) =>
-    (currentYear - i).toString(),
-  );
-
+  const targetYears = yearChoices(currentYear);
   const course = await CourseModel.findOne({
     code: new RegExp("^" + courseCode + "$", "i"),
   }).populate("children", "name");
