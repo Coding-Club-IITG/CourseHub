@@ -1,3 +1,4 @@
+import { directoryPage } from "../student/directory.js";
 import BR from "./br.model.js";
 import User from "../user/user.model.js";
 import { fetchCoursesForBr } from "../auth/auth.controller.js";
@@ -162,63 +163,10 @@ const deleteBR = async (req, res) => {
 };
 
 const getBRs = async (req, res) => {
-  try {
-    // Fetch the definitive list of BRs from the BR collection
-    const brRecords = await BR.find({});
-    const brEmails = brRecords.map((br) => br.email);
-
-    // Fetch user details for those who have registered
-    const users = await User.find({ email: { $in: brEmails } });
-
-    // Map users by email for quick lookup
-    const userMap = {};
-    for (const user of users) {
-      userMap[user.email.toLowerCase()] = user;
-    }
-
-    // Construct the final list
-    const brs = brRecords.map((br) => {
-      const user = userMap[br.email.toLowerCase()];
-      if (user) {
-        return {
-          _id: user._id,
-          email: user.email,
-          name: user.name || "N/A",
-          degree: user.degree || "N/A",
-          department: user.department || "N/A",
-          semester: user.semester || "N/A",
-          rollNumber: user.rollNumber,
-          isBR: true,
-          courses: user.courses || [],
-        };
-      }
-      return {
-        email: br.email,
-        name: "Pending Registration",
-        degree: "N/A",
-        department: "N/A",
-        semester: "N/A",
-        _id: br._id,
-        rollNumber: "PENDING",
-        isBR: true,
-        courses: [],
-      };
-    });
-
-    res.status(200).json({ brs });
-  } catch (error) {
-    logger.error("BR query failed", {
-      error,
-      attributes: {
-        dependency: "mongodb",
-        operation: "query-br",
-        outcome: "failure",
-        retryable: false,
-      },
-    });
-    res.status(500).json({ error: "Internal Server Error" });
-  }
+  const { rows, ...page } = await directoryPage(req.query, true);
+  res.json({ brs: rows, ...page });
 };
+
 const getCoursesWithoutBR = async (req, res) => {
   try {
     // Normalized course codes covered by any registered BR, computed in the DB via a $lookup join.

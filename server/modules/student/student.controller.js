@@ -1,72 +1,21 @@
 import User from "../user/user.model.js";
 import UserUpdate from "../user/user-update.model.js";
 import logger from "../../utils/logger.js";
-// GET /api/student/all?isBR=true
-// Returns every student sorted by rollNumber descending.
-// Pass isBR=true to only return Branch Representatives.
-const getAllStudents = async (req, res) => {
-  try {
-    const { isBR } = req.query;
-    const filter = isBR === "true" ? { isBR: true } : {};
-    const students = await User.find(filter).sort({ rollNumber: -1 });
-    res.status(200).json({ students });
-  } catch (error) {
-    logger.error("Student query failed", {
-      error,
-      attributes: {
-        dependency: "mongodb",
-        operation: "query-students",
-        outcome: "failure",
-        retryable: false,
-      },
-    });
-    res.status(500).json({ error: "Internal Server Error" });
-  }
+import { directoryPage } from "./directory.js";
+
+const listStudents = async (req, res) => {
+  const { rows, ...page } = await directoryPage(
+    req.query,
+    req.query.isBR === "true",
+  );
+  res.json({ students: rows, ...page });
 };
 
-// GET /api/student/search?q=...&isBR=true
-// Searches by name or rollNumber using $or regex.
-// Pass isBR=true to restrict results to Branch Representatives.
-const searchStudents = async (req, res) => {
-  try {
-    const { q = "", isBR } = req.query;
-    const brFilter = isBR === "true" ? { isBR: true } : {};
-
-    if (!q.trim()) {
-      const students = await User.find(brFilter).sort({ rollNumber: -1 });
-      return res.status(200).json({ students });
-    }
-
-    const searchRegex = new RegExp(q, "i");
-    const orConditions = [
-      { name: { $regex: searchRegex } },
-      {
-        $expr: {
-          $regexMatch: {
-            input: { $toString: "$rollNumber" },
-            regex: q,
-            options: "i",
-          },
-        },
-      },
-    ];
-
-    const students = await User.find({ ...brFilter, $or: orConditions }).sort({
-      rollNumber: -1,
-    });
-    res.status(200).json({ students });
-  } catch (error) {
-    logger.error("Student search failed", {
-      error,
-      attributes: {
-        dependency: "mongodb",
-        operation: "search-students",
-        outcome: "failure",
-        retryable: false,
-      },
-    });
-    res.status(500).json({ error: "Internal Server Error" });
-  }
+const studentCourses = async (req, res) => {
+  if (!/^[a-f0-9]{24}$/i.test(req.params.id)) return res.sendStatus(400);
+  const user = await User.findById(req.params.id).select("courses.code").lean();
+  if (!user) return res.sendStatus(404);
+  res.json({ courses: user.courses || [] });
 };
 
 // PUT /api/student/refresh/:id
@@ -154,8 +103,8 @@ const semesterReset = async (req, res) => {
 };
 
 export {
-  getAllStudents,
-  searchStudents,
+  listStudents,
+  studentCourses,
   refreshStudentCourses,
   deleteStudent,
   semesterReset,
