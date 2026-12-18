@@ -1,3 +1,4 @@
+import { validateUpload } from "../utils/upload-format.js";
 import { randomUUID } from "node:crypto";
 import fs from "fs";
 import { driveItem, transfer } from "./graph.js";
@@ -27,6 +28,8 @@ async function UploadFile(
   filePath,
   { name, extension, contributor, verified },
 ) {
+  const file = await fs.promises.readFile(filePath);
+  await validateUpload(file, name, extension);
   const folderId = parent_item_id;
   const session = await createUploadSession(folderId, randomUUID() + extension);
   if (!session?.url) {
@@ -40,7 +43,6 @@ async function UploadFile(
     });
     return null;
   }
-  const file = await fs.promises.readFile(filePath);
   try {
     const { data } = await transfer(session.url, { body: file });
     // A pending file must not trigger sharing or public thumbnail storage.

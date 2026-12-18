@@ -400,6 +400,10 @@ const Contributions = ({ onClose }) => {
           ) : (
             <div className="upload-notes">
               <ol>
+                <li>
+                  PDF, JPEG, PNG, WebP, DOCX, XLSX, PPTX, TXT, CSV and ZIP are
+                  supported. Save text as UTF-8.
+                </li>
                 <li>Keep this window open while files upload.</li>
                 <li>
                   Branch Representative approval is needed before others see
@@ -465,6 +469,14 @@ const Contributions = ({ onClose }) => {
                   if (body?.includes("Finish an active upload"))
                     setFileFeedback(
                       "Two files are uploading. Retry when one finishes.",
+                    );
+                  if (body?.includes("Unsupported or invalid file format"))
+                    setFileFeedback(
+                      "Check the file type and contents. Encrypted archives are unsupported.",
+                    );
+                  if (body?.includes("Invalid filename"))
+                    setFileFeedback(
+                      "Choose a shorter filename without reserved or special characters.",
                     );
                   return "Upload failed";
                 },
