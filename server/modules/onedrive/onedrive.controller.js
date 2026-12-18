@@ -9,35 +9,9 @@ import {
   extractGraphErrorDetails,
   formatGraphErrorMessage,
 } from "../../utils/graph-error.js";
-import {
-  normalizeCourseCode,
-  getCourseCodeCaseInsensitiveRegex,
-} from "../../utils/course.js";
 import { uploadThumbnail, isImageKitUrl } from "../../services/imagekit.js";
 
-import CourseModel, { FolderModel, FileModel } from "../course/course.model.js";
-import SearchResults from "../search/search.model.js";
-
-const coursehub_id = process.env.ONEDRIVE_FOLDER_ID;
-
-const getCourseCodeFromFolderName = (name) =>
-  normalizeCourseCode(name?.split("-")[0]);
-const getCourseNameFromFolderName = (name) => name?.split("-")[1]?.trim() || "";
-
-export async function makeAllCourses(req, res) {
-  await visitAllFiles();
-  return res.sendStatus(200);
-}
-
-export async function makeCourseById(req, res) {
-  await visitCourseById(req.params.id);
-  return res.sendStatus(200);
-}
-
-export async function getCourseIds(req, res) {
-  const data = await getAllCourseIds();
-  return res.send(data);
-}
+import { FileModel } from "../course/course.model.js";
 
 export async function thumbnail(req, res) {
   const fileId = req.body.fileId;
@@ -129,163 +103,6 @@ async function getFileWebUrl(file_id) {
 
   const data = await postRequest(url, headers);
   return data.link.webUrl;
-}
-
-export async function getAllCourseIds() {
-  const access_token = await getAccessToken();
-  const headers = {
-    Authorization: `Bearer ${access_token}`,
-    Host: "graph.microsoft.com",
-  };
-  const url = `https://graph.microsoft.com/v1.0/me/drive/items/${coursehub_id}/children`;
-  const data = await getRequest(url, headers);
-  const children = data.value;
-  const resp = [];
-  children.map((child) => {
-    resp.push({ name: child.name, id: child.id });
-  });
-  return resp;
-}
-
-async function visitAllFiles() {
-  const access_token = await getAccessToken();
-  const headers = {
-    Authorization: `Bearer ${access_token}`,
-    Host: "graph.microsoft.com",
-  };
-  const url = `https://graph.microsoft.com/v1.0/me/drive/items/${coursehub_id}/children`;
-  const data = await getRequest(url, headers);
-  const children = data.value;
-  const folders = children.map(async (child) => {
-    const folder_data = await visitFolder(child, child.name);
-    return folder_data;
-  });
-  const resolved_folders = await Promise.all(folders);
-  await Promise.all(
-    resolved_folders.map(async (folder) => {
-      const courseCode = getCourseCodeFromFolderName(folder.name);
-      const courseName = getCourseNameFromFolderName(folder.name);
-      await CourseModel.create({
-        name: courseName,
-        code: courseCode,
-        children: folder.children,
-      });
-      const searchDocument = await SearchResults.findOne({
-        code: getCourseCodeCaseInsensitiveRegex(courseCode),
-      });
-      if (!searchDocument) {
-        await SearchResults.create({
-          name: courseName,
-          code: courseCode,
-          isAvailable: true,
-        });
-      } else {
-        await SearchResults.updateOne(
-          { code: getCourseCodeCaseInsensitiveRegex(courseCode) },
-          {
-            isAvailable: true,
-          },
-        );
-      }
-    }),
-  );
-  return "ok";
-}
-
-export async function visitCourseById(id) {
-  const access_token = await getAccessToken();
-  const headers = {
-    Authorization: `Bearer ${access_token}`,
-    Host: "graph.microsoft.com",
-  };
-  const url = `https://graph.microsoft.com/v1.0/me/drive/items/${coursehub_id}/children`;
-  const data = await getRequest(url, headers);
-  const children = data.value;
-  const required_course = children.find((course) => course.id === id);
-  if (!required_course) throw new AppError(404, "Not Found!");
-  const folder_data = await visitFolder(required_course, required_course.name);
-  const courseCode = getCourseCodeFromFolderName(required_course.name);
-  const courseName = getCourseNameFromFolderName(required_course.name);
-
-  await CourseModel.create({
-    name: courseName,
-    code: courseCode,
-    children: folder_data.children,
-  });
-  const searchDocument = await SearchResults.findOne({
-    code: getCourseCodeCaseInsensitiveRegex(courseCode),
-  });
-  if (!searchDocument) {
-    await SearchResults.create({
-      name: courseName,
-      code: courseCode,
-      isAvailable: true,
-    });
-  } else {
-    await SearchResults.updateOne(
-      { code: getCourseCodeCaseInsensitiveRegex(courseCode) },
-      {
-        isAvailable: true,
-      },
-    );
-  }
-
-  return "ok";
-}
-
-async function visitFolder(folder, currCourse, prevFolder) {
-  const access_token = await getAccessToken();
-  const headers = {
-    Authorization: `Bearer ${access_token}`,
-    Host: "graph.microsoft.com",
-  };
-  const url = `https://graph.microsoft.com/v1.0/me/drive/items/${folder.id}/children?$expand=thumbnails`;
-  const data = await getRequest(url, headers);
-  const children = data.value;
-  const normalizedCourseCode = getCourseCodeFromFolderName(currCourse);
-  let childType = "File";
-
-  const folders = children.map(async function (child) {
-    if (child.folder) {
-      const prevFolderName = prevFolder ? `${prevFolder}/` : "";
-      const passName = prevFolderName + folder.name;
-      childType = "Folder";
-      const nestedData = await visitFolder(
-        child,
-        normalizedCourseCode,
-        passName,
-      );
-      return nestedData;
-    }
-
-    const fileData = await visitFile(child, normalizedCourseCode);
-    return fileData;
-  });
-
-  const res = await Promise.all(folders);
-  const prevFolderName = prevFolder ? `${prevFolder}/` : "root/";
-  const NewFolder = await FolderModel.create({
-    courses: [normalizedCourseCode],
-    name: folder.name,
-    childType,
-    children: res,
-    path: prevFolderName,
-    id: folder.id,
-  });
-  return NewFolder;
-}
-
-async function visitFile(file, currCourse) {
-  const NewFile = await FileModel.create({
-    course: normalizeCourseCode(currCourse),
-    name: file.name,
-    id: file.id,
-    size: file.size * 0.000001,
-    thumbnail: {
-      url: file?.thumbnails?.[0]?.medium?.url || "null",
-    },
-  });
-  return NewFile._id;
 }
 
 let cachedAccessToken = null;
@@ -381,7 +198,7 @@ async function refreshAccessToken() {
   return response.data;
 }
 
-export async function getRequest(url, headers) {
+async function getRequest(url, headers) {
   const config = {
     method: "get",
     url,
