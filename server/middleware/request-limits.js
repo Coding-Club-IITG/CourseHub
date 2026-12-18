@@ -81,7 +81,6 @@ export const signInStarts = budget(peer, 600, 64);
 export const signInCallbacks = budget(peer, 600, 64);
 export const courseRefresh = budget(account, 30, 2);
 export const imports = budget(account, 20, 2);
-export const sync = budget(account, 4, 1);
 export const drafts = budget(account, 60, 3);
 export const transferBudget = budget(account, Infinity, 2);
 

@@ -20,7 +20,6 @@ import {
   lifecycleLogger,
   opsHttpMiddleware,
 } from "./utils/logger.js";
-import { initScheduler } from "./config/cron.js";
 import { refreshAcademicData } from "./modules/academic/calendar.js";
 import connectDatabase from "./services/connect-db.js";
 import catchAsync from "./utils/catch-async.js";
@@ -48,7 +47,6 @@ const app = express();
 const server = http.createServer(app);
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 let scheduler;
-let portalSync;
 let activityTimer;
 let shutdownPromise;
 
@@ -121,7 +119,6 @@ export function shutdown({ signal, error, exitCode }) {
         error,
       });
     else lifecycleLogger.info("Server shutdown started", details);
-    portalSync?.stop();
     clearInterval(scheduler);
     await closeServer();
     await Promise.all([
@@ -176,7 +173,6 @@ export async function start() {
     30000,
   );
   scheduler.unref();
-  portalSync = initScheduler();
   removalWorker.start();
   uploadWorker.start();
   thumbnailWorker.start();

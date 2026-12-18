@@ -5,7 +5,6 @@ import {
   adminPeer,
   adminAttempts,
   imports,
-  sync,
 } from "../../middleware/request-limits.js";
 import express from "express";
 import catchAsync from "../../utils/catch-async.js";
@@ -19,7 +18,6 @@ import {
   renameCourse,
   linkLegacyCourse,
   bulkLinkCourses,
-  syncCoursesCacheController,
 } from "./admin-dashboard.controller.js";
 import {
   getCourseDashboardData,
@@ -79,12 +77,6 @@ router.patch("/course/:code", isAdmin, renameCourse);
 router.post("/course/:code/link", isAdmin, linkLegacyCourse);
 router.get("/course/:code/retirement", isAdmin, catchAsync(previewRetirement));
 router.delete("/course/:code/delete", isAdmin, catchAsync(retireCourse));
-router.post(
-  "/sync-courses-cache",
-  isAdmin,
-  limited(syncCoursesCacheController, sync),
-);
-
 mountDelivery(router, "/files", isAdmin);
 
 export default router;

@@ -75,15 +75,3 @@ export const deleteStudent = async (id) => {
     throw error;
   }
 };
-
-export async function refreshRegistrations() {
-  const response = await fetch(API_BASE_URL + "api/admin/sync-courses-cache", {
-    method: "POST",
-    credentials: "include",
-  });
-  if (!response.ok) throw new Error("Refresh unavailable");
-  const { published } = await response.json();
-  if (!published?.version || !published.verifiedAt)
-    throw new Error("Missing published version");
-  return published;
-}

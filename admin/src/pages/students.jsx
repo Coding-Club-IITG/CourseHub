@@ -14,7 +14,6 @@ import {
   fetchStudentCourses,
   refreshStudentCourses,
   deleteStudent,
-  refreshRegistrations,
 } from "@/apis/student";
 import { deleteBR } from "@/apis/br";
 import { ListError } from "@/components/ui/list-error";
@@ -174,7 +173,6 @@ export default function Students() {
 
   const [rowConfirm, setRowConfirm] = useState(null);
 
-  const [showSyncConfirm, setShowSyncConfirm] = useState(false);
   const [page, setPage] = useState(1);
   const query = searchQuery.trim();
   const loadStudents = () => setRevision((value) => value + 1);
@@ -219,7 +217,7 @@ export default function Students() {
 
   const complete = (message) => {
     setRowConfirm(null);
-    setShowSyncConfirm(false);
+
     loadStudents();
     toast.success(message);
   };
@@ -330,19 +328,6 @@ export default function Students() {
           </Button>
         </nav>
       )}
-      <div className="mt-6 flex items-center flex-wrap justify-between gap-2">
-        <span className="text-sm text-muted-foreground">
-          Current term · All students
-        </span>
-        <Button
-          size="sm"
-          variant="ghost"
-          onClick={() => setShowSyncConfirm(true)}
-        >
-          Refresh registrations
-        </Button>
-      </div>
-
       {rowConfirm && (
         <ConfirmDialog
           title={rowConfirm.action + "?"}
@@ -373,25 +358,6 @@ export default function Students() {
               : `Refresh lists for ${rowConfirm.label}? Their lists will reload from the latest available records on their next visit.`}
         </ConfirmDialog>
       )}
-      {showSyncConfirm && (
-        <ConfirmDialog
-          title="Refresh current registrations?"
-          confirm="Refresh now"
-          onConfirm={refreshRegistrations}
-          onSuccess={({ students, updated, verifiedAt }) =>
-            complete(
-              `Verified ${students} registrations at ${new Date(verifiedAt).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" })} IST. Updated ${updated} student lists.`,
-            )
-          }
-          onCancel={() => setShowSyncConfirm(false)}
-          failure="Refresh incomplete. Check the source and retry."
-        >
-          This checks the academic portal for all students. Confirmed changes
-          update current course access. Previous semesters and active sessions
-          are preserved.
-        </ConfirmDialog>
-      )}
-
       {showAddModal && (
         <AddBRs
           onSuccess={loadStudents}

@@ -7,8 +7,7 @@
   "scripts": {
     "start": "node index.js",
     "dev": "node --watch index.js",
-    "seed:app": "node scripts/seed-app.js",
-    "sync-cache": "node scripts/sync-courses-cache.js"
+    "seed:app": "node scripts/seed-app.js"
   },
   "keywords": [],
   "author": "",
@@ -28,8 +27,6 @@
     "jsonwebtoken": "^9.0.3",
     "mongoose": "^9.13.6",
     "multer": "^2.5.0",
-    "node-cron": "^4.6.0",
-    "parse5": "^8.1.1",
     "qs": "^6.17.2",
     "yauzl": "^3.4.0"
   },

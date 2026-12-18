@@ -12,7 +12,6 @@ import {
   normalizeCourseCode,
   getCourseCodeCaseInsensitiveRegex,
 } from "../../utils/course.js";
-import { runSync } from "../../scripts/sync-courses-cache.js";
 
 export async function uploadCourses(req, res, rows) {
   const report = await importCourses(
@@ -246,19 +245,6 @@ export async function bulkLinkCourses(req, res, rows) {
   }
 
   res.json({ summary });
-}
-
-export async function syncCoursesCacheController(req, res, next) {
-  try {
-    const published = await runSync();
-    res.json({
-      published,
-      success: true,
-      message: "Course cache synchronized successfully.",
-    });
-  } catch {
-    next(new AppError(502, "Course sync unavailable"));
-  }
 }
 
 export async function getAllPendingContributions(req, res) {
