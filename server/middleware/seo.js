@@ -1,10 +1,37 @@
-import fs from "node:fs";
+import { readFile } from "node:fs/promises";
+import { escapeRegex, normalizeCourseCode } from "../utils/course.js";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import CourseModel from "../modules/course/course.model.js";
 import config from "../config/default.js";
 const courseCache = new Map();
-const CACHE_TTL_MS = 60 * 60 * 1000;
+const hits = 60 * 60 * 1000;
+const misses = 30 * 1000;
+const maxEntries = 1024;
+
+async function courseForBot(code) {
+  const cached = courseCache.get(code);
+  if (cached) {
+    courseCache.delete(code);
+    if (cached.expiresAt > Date.now()) {
+      courseCache.set(code, cached);
+      return cached.course;
+    }
+  }
+  const pattern = code.split("").map(escapeRegex).join("\\s*");
+  const course = await CourseModel.findOne({
+    code: new RegExp("^" + pattern + "$", "i"),
+  })
+    .select("code name -_id")
+    .lean();
+  if (courseCache.size >= maxEntries)
+    courseCache.delete(courseCache.keys().next().value);
+  courseCache.set(code, {
+    course,
+    expiresAt: Date.now() + (course ? hits : misses),
+  });
+  return course;
+}
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const BASE_URL = config.clientURL || "https://coursehub.codingclub.in";
@@ -13,22 +40,23 @@ const INDEX_HTML_PATH =
   process.env.INDEX_HTML_PATH ||
   path.resolve(__dirname, "../static/index.html");
 
-let cachedIndexHtml = null;
-let cachedIndexHtmlAt = 0;
-const INDEX_HTML_CACHE_TTL_MS = 10 * 60 * 1000;
-
-function getIndexHtml() {
-  const now = Date.now();
-  if (!cachedIndexHtml || now - cachedIndexHtmlAt >= INDEX_HTML_CACHE_TTL_MS) {
-    try {
-      cachedIndexHtml = fs.readFileSync(INDEX_HTML_PATH, "utf-8");
-      cachedIndexHtmlAt = now;
-    } catch {
-      return null;
-    }
+async function loadTemplate() {
+  try {
+    return await readFile(INDEX_HTML_PATH, "utf8");
+  } catch {
+    return null;
   }
-  return cachedIndexHtml;
 }
+
+// Read once at startup and refresh in the background. A missing template
+// falls back to normal application routing.
+let template = loadTemplate();
+setInterval(
+  () => {
+    template = loadTemplate();
+  },
+  10 * 60 * 1000,
+).unref();
 
 const BOT_UA_REGEX =
   /googlebot|google-inspectiontool|chrome-lighthouse|storebot-google|bingbot|slurp|duckduckbot|baiduspider|yandexbot|facebot|facebookexternalhit|twitterbot|discordbot|whatsapp|telegrambot|linkedinbot|slackbot|applebot|ia_archiver|msnbot|ahrefsbot|semrushbot|dotbot|rogerbot|360spider|sogou|bytespider/i;
@@ -121,34 +149,21 @@ export default async function seoMiddleware(req, res, next) {
     return next();
   }
 
+  res.vary("User-Agent");
+  if (match[1].length > 96) return res.sendStatus(404);
+  let normalizedCode;
   try {
-    const rawCode = decodeURIComponent(match[1]);
-    const normalizedCode = rawCode.replace(/\s+/g, "");
-    const cacheKey = normalizedCode.toLowerCase();
-    const cachedCourse = courseCache.get(cacheKey);
-    let course;
-
-    if (cachedCourse && cachedCourse.expiresAt > Date.now()) {
-      course = cachedCourse.course;
-    } else {
-      const escapedCode = normalizedCode.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-      const flexPattern = escapedCode.split("").join("\\s*");
-
-      course = await CourseModel.findOne({
-        code: { $regex: new RegExp(`^${flexPattern}$`, "i") },
-      })
-        .select("name code")
-        .lean();
-
-      courseCache.set(cacheKey, {
-        course,
-        expiresAt: Date.now() + CACHE_TTL_MS,
-      });
-    }
-
+    normalizedCode = normalizeCourseCode(decodeURIComponent(match[1]));
+  } catch {
+    return res.sendStatus(404);
+  }
+  if (!/^[A-Z0-9][A-Z0-9._-]{0,23}$/.test(normalizedCode))
+    return res.sendStatus(404);
+  try {
+    const course = await courseForBot(normalizedCode);
     if (!course) {
       const safeCode = escapeHtml(normalizedCode);
-      res.set("Vary", "User-Agent");
+      res.set("Cache-Control", "public, max-age=30");
       return res.status(404).send(
         `<!DOCTYPE html>
 <html lang="en">
@@ -165,7 +180,7 @@ export default async function seoMiddleware(req, res, next) {
       );
     }
 
-    const html = getIndexHtml();
+    const html = await template;
 
     if (!html) {
       return next();
@@ -173,7 +188,6 @@ export default async function seoMiddleware(req, res, next) {
 
     const modifiedHtml = injectCourseMetaTags(html, course);
 
-    res.set("Vary", "User-Agent");
     res.set("Cache-Control", "public, max-age=3600, s-maxage=3600");
     res.set("Content-Type", "text/html; charset=utf-8");
     return res.send(modifiedHtml);
