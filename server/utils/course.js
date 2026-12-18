@@ -5,22 +5,15 @@ export const normalizeCourseCode = (code) => {
   return code.toString().toUpperCase().replace(/\s+/g, "");
 };
 
-import fs from "fs";
-import path from "path";
-import { fileURLToPath } from "url";
+import { createRequire } from "node:module";
 import courselist from "../modules/course/legacy-course-titles.js";
 
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
+const require = createRequire(import.meta.url);
 
 // Load course-titles.json once at server startup
 let listJsonMap = {};
 try {
-  const listRaw = fs.readFileSync(
-    path.resolve(__dirname, "../modules/course/course-titles.json"),
-    "utf-8",
-  );
-  const parsed = JSON.parse(listRaw);
+  const parsed = require("../modules/course/course-titles.json");
   for (const [k, v] of Object.entries(parsed)) {
     if (!k) continue;
     listJsonMap[k.toString().toUpperCase().replace(/\s+/g, "")] = v.trim();

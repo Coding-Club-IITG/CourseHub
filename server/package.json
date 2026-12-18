@@ -6,7 +6,7 @@
   "type": "module",
   "scripts": {
     "start": "node index.js",
-    "dev": "nodemon index.js",
+    "dev": "node --watch index.js",
     "preflight": "node scripts/preflight.js",
     "seed:app": "node scripts/seed-app.js",
     "sync-cache": "node scripts/sync-courses-cache.js"
@@ -32,9 +32,6 @@
     "node-cron": "^4.6.0",
     "parse5": "^8.1.1",
     "qs": "^6.17.2"
-  },
-  "devDependencies": {
-    "nodemon": "^3.1.14"
   },
   "engines": {
     "node": "^24.12.0"
