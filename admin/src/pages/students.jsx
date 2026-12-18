@@ -14,7 +14,7 @@ import {
   fetchStudentCourses,
   refreshStudentCourses,
   deleteStudent,
-  semesterReset,
+  refreshRegistrations,
 } from "@/apis/student";
 import { deleteBR } from "@/apis/br";
 import { ListError } from "@/components/ui/list-error";
@@ -129,9 +129,9 @@ function StudentRow({ student, open, toggle, confirm }) {
                 {!pending && (
                   <Button
                     variant="outline"
-                    onClick={() => action("refresh", "Reset courses")}
+                    onClick={() => action("refresh", "Refresh lists")}
                   >
-                    Reset courses
+                    Refresh lists
                   </Button>
                 )}
                 {isBR && (
@@ -174,7 +174,7 @@ export default function Students() {
 
   const [rowConfirm, setRowConfirm] = useState(null);
 
-  const [showResetConfirm, setShowResetConfirm] = useState(false);
+  const [showSyncConfirm, setShowSyncConfirm] = useState(false);
   const [page, setPage] = useState(1);
   const query = searchQuery.trim();
   const loadStudents = () => setRevision((value) => value + 1);
@@ -218,7 +218,7 @@ export default function Students() {
 
   const complete = (message) => {
     setRowConfirm(null);
-    setShowResetConfirm(false);
+    setShowSyncConfirm(false);
     loadStudents();
     toast.success(message);
   };
@@ -331,15 +331,14 @@ export default function Students() {
       )}
       <div className="mt-6 flex items-center flex-wrap justify-between gap-2">
         <span className="text-sm text-muted-foreground">
-          Semester change · All students
+          Current term · All students
         </span>
         <Button
           size="sm"
           variant="ghost"
-          className="text-danger"
-          onClick={() => setShowResetConfirm(true)}
+          onClick={() => setShowSyncConfirm(true)}
         >
-          Semester reset
+          Refresh registrations
         </Button>
       </div>
 
@@ -360,7 +359,7 @@ export default function Students() {
                 ? "Student deleted."
                 : rowConfirm.type === "removeBR"
                   ? "BR access removed."
-                  : "Courses reset.",
+                  : "Refresh requested.",
             )
           }
           failure="Couldn’t update this student. Try again."
@@ -370,24 +369,25 @@ export default function Students() {
             ? `Delete ${rowConfirm.label}? This permanently removes their profile, signs them out and removes BR access. Approved files stay available. They can sign in again as a student.`
             : rowConfirm.type === "removeBR"
               ? `Remove BR privileges from ${rowConfirm.label}? This may leave current or past courses without BR coverage.`
-              : `Reset courses for ${rowConfirm.label}? Their courses will be re-fetched the next time they log in.`}
+              : `Refresh lists for ${rowConfirm.label}? Their lists will reload from the latest available records on their next visit.`}
         </ConfirmDialog>
       )}
-      {showResetConfirm && (
+      {showSyncConfirm && (
         <ConfirmDialog
-          title="Reset all students’ courses?"
-          confirm="Reset everyone"
-          onConfirm={semesterReset}
-          onSuccess={() => complete("Semester reset complete.")}
-          onCancel={() => setShowResetConfirm(false)}
-          failure="Semester reset failed. Try again."
+          title="Refresh current registrations?"
+          confirm="Refresh now"
+          onConfirm={refreshRegistrations}
+          onSuccess={({ students, updated, verifiedAt }) =>
+            complete(
+              `Verified ${students} registrations at ${new Date(verifiedAt).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" })} IST. Updated ${updated} student lists.`,
+            )
+          }
+          onCancel={() => setShowSyncConfirm(false)}
+          failure="Refresh incomplete. Check the source and retry."
         >
-          <strong className="block text-foreground mb-3">
-            All students, including those outside this view
-          </strong>
-          This deletes all course update records and clears every student’s
-          course list. Courses will be fetched again on next sign-in. This
-          cannot be undone.
+          This checks the academic portal for all students. Confirmed changes
+          update current course access. Previous semesters and active sessions
+          are preserved.
         </ConfirmDialog>
       )}
 

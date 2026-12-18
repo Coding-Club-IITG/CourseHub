@@ -6,7 +6,6 @@ import {
   studentCourses,
   refreshStudentCourses,
   deleteStudent,
-  semesterReset,
 } from "./student.controller.js";
 
 const router = express.Router();
@@ -14,7 +13,7 @@ const router = express.Router();
 router.get(["/all", "/search"], isAdmin, catchAsync(listStudents));
 router.get("/:id/courses", isAdmin, catchAsync(studentCourses));
 router.put("/refresh/:id", isAdmin, catchAsync(refreshStudentCourses));
-router.post("/semester-reset", isAdmin, catchAsync(semesterReset));
+router.post("/semester-reset", isAdmin, (_req, res) => res.sendStatus(410));
 router.delete("/:id", isAdmin, catchAsync(deleteStudent));
 
 export default router;

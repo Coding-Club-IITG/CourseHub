@@ -40,8 +40,6 @@ export async function fetchStudentCourses(id, signal) {
   return courses;
 }
 
-// Refresh a single student's courses by deleting their UserUpdate record.
-// Courses will be re-fetched when the student next logs in.
 export const refreshStudentCourses = async (id) => {
   try {
     const response = await fetch(`${API_BASE_URL}api/student/refresh/${id}`, {
@@ -79,21 +77,14 @@ export const deleteStudent = async (id) => {
   }
 };
 
-// Semester reset - deletes all UserUpdate records and clears courses for every student.
-export const semesterReset = async () => {
-  try {
-    const response = await fetch(`${API_BASE_URL}api/student/semester-reset`, {
-      method: "POST",
-      credentials: "include",
-    });
-    const result = await response.json();
-    if (!response.ok)
-      throw new Error(
-        result.error || result.message || "Semester reset failed",
-      );
-    return result;
-  } catch (error) {
-    console.error("Error during semester reset:", error);
-    throw error;
-  }
-};
+export async function refreshRegistrations() {
+  const response = await fetch(API_BASE_URL + "api/admin/sync-courses-cache", {
+    method: "POST",
+    credentials: "include",
+  });
+  if (!response.ok) throw new Error("Refresh unavailable");
+  const { published } = await response.json();
+  if (!published?.version || !published.verifiedAt)
+    throw new Error("Missing published version");
+  return published;
+}
