@@ -1,4 +1,9 @@
-import { registeredCatalogue } from "./registered-catalogue.js";
+import User from "../user/user.model.js";
+import { academicTerm } from "../../config/academic.js";
+import {
+  registeredCatalogue,
+  resolveCourseNames,
+} from "./registered-catalogue.js";
 import { randomUUID } from "node:crypto";
 import { Schema, model } from "mongoose";
 import { registrationTable } from "../../services/registrations.js";
@@ -103,7 +108,9 @@ export async function publishRegistrations({ session, currentYear }) {
   if (Buffer.byteLength(JSON.stringify(students)) > 12 * 1024 * 1024)
     throw unavailable();
   const codes = new Set(Object.values(students).flat());
-  await registeredCatalogue(codes, year);
+  const catalogue = await registeredCatalogue(codes, year);
+  const active = academicTerm();
+  if (key(active.session, active.currentYear) !== _id) throw unavailable();
   const version = randomUUID(),
     verifiedAt = new Date();
   const changed = await Edition.updateOne(
@@ -112,7 +119,9 @@ export async function publishRegistrations({ session, currentYear }) {
     { upsert: !previous },
   );
   if (!changed.matchedCount && !changed.upsertedCount) throw unavailable();
+  const updated = await refreshLists(students, catalogue);
   return {
+    updated,
     session,
     year,
     version,
@@ -120,4 +129,52 @@ export async function publishRegistrations({ session, currentYear }) {
     students: Object.keys(students).length,
     drops,
   };
+}
+
+// Student lists are a display cache. The published edition is authoritative.
+// Replaying a sync repairs an interrupted refresh without rewriting unchanged lists.
+async function refreshLists(students, catalogue) {
+  const profiles = User.find({
+    rollNumber: { $in: Object.keys(students).map((k) => Number(k.slice(1))) },
+  })
+    .select("courses rollNumber")
+    .lean()
+    .cursor();
+  const operations = [];
+  let updated = 0;
+  async function flush() {
+    if (!operations.length) return;
+    const result = await User.bulkWrite(operations);
+    updated += result.modifiedCount;
+    if (result.matchedCount !== operations.length)
+      throw new AppError(
+        409,
+        "Course lists changed during publication. Retry the refresh.",
+      );
+    operations.length = 0;
+  }
+  for await (const student of profiles) {
+    const courses = resolveCourseNames(
+      students[slot(student.rollNumber)],
+      catalogue,
+    );
+    if (
+      student.courses?.length === courses.length &&
+      courses.every(
+        ({ code, name }, i) =>
+          student.courses[i]?.code === code &&
+          student.courses[i]?.name === name,
+      )
+    )
+      continue;
+    operations.push({
+      updateOne: {
+        filter: { _id: student._id, courses: student.courses },
+        update: { $set: { courses } },
+      },
+    });
+    if (operations.length === 200) await flush();
+  }
+  await flush();
+  return updated;
 }
