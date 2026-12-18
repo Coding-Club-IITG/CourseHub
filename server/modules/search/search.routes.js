@@ -5,7 +5,7 @@ import catchAsync from "../../utils/catch-async.js";
 import SearchResult from "./search.model.js";
 import CourseModel from "../course/course.model.js";
 
-import { escapeRegex } from "../../utils/course.js";
+import { courseLabel, escapeRegex } from "../../utils/course.js";
 
 const router = Router();
 const pageSize = 25;
@@ -56,7 +56,7 @@ router.post(
     ]);
     res.json({
       found: rows.length > 0,
-      results: rows.slice(0, pageSize),
+      results: rows.slice(0, pageSize).map(courseLabel),
       hasMore: rows.length > pageSize,
     });
   }),

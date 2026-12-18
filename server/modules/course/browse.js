@@ -1,7 +1,10 @@
 import { filterPending } from "../file/visibility.js";
 import { belongsToCourse } from "./membership.js";
 import CourseModel from "./course.model.js";
-import { getCourseCodeCaseInsensitiveRegex } from "../../utils/course.js";
+import {
+  getCourseCodeCaseInsensitiveRegex,
+  courseLabel,
+} from "../../utils/course.js";
 import {
   browseChildren,
   computePopulatedFolderSubtreeCount,
@@ -34,5 +37,5 @@ export async function readCourse(normalizedCode, user) {
     }
   }
 
-  return courseObj;
+  return courseObj && courseLabel(courseObj);
 }

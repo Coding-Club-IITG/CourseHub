@@ -3,9 +3,10 @@ import AppError from "../../utils/app-error.js";
 import CourseModel from "./course.model.js";
 import logger from "../../utils/logger.js";
 import SearchResults from "../search/search.model.js";
-import courselist from "./legacy-course-titles.js";
 import { bootstrapCourseFolders } from "./course.service.js";
 import {
+  getCourseTitle,
+  courseLabel,
   normalizeCourseCode,
   getCourseCodeCaseInsensitiveRegex,
 } from "../../utils/course.js";
@@ -13,10 +14,9 @@ import { readCourse } from "./browse.js";
 
 const createCourse = async (code, user) => {
   const normalizedCode = normalizeCourseCode(code);
-  const courseLookupKey = `${normalizedCode.slice(0, 2)} ${normalizedCode.slice(-3)}`;
   await CourseModel.create({
     code: normalizedCode,
-    name: courselist[courseLookupKey] || "Name Unavailable",
+    name: getCourseTitle(normalizedCode),
     children: [],
     books: [],
   });
@@ -44,9 +44,9 @@ export const getCourse = async (req, res, next) => {
 };
 
 export const getAllCourses = async (req, res, next) => {
-  const allCourse = await CourseModel.find().select("_id name code");
+  const allCourse = await CourseModel.find().select("_id name code").lean();
 
-  res.json(allCourse);
+  res.json(allCourse.map(courseLabel));
 };
 
 export const isCourseUpdated = async (req, res, next) => {

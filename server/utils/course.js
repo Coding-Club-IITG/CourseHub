@@ -10,41 +10,33 @@ import courselist from "../modules/course/legacy-course-titles.js";
 
 const require = createRequire(import.meta.url);
 
-// Load course-titles.json once at server startup
-let listJsonMap = {};
-try {
-  const parsed = require("../modules/course/course-titles.json");
-  for (const [k, v] of Object.entries(parsed)) {
-    if (!k) continue;
-    listJsonMap[k.toString().toUpperCase().replace(/\s+/g, "")] = v.trim();
+// Use full normalized keys. A longer code must never inherit the last
+// three digits of an unrelated legacy course.
+const titles = new Map();
+for (const source of [
+  courselist,
+  require("../modules/course/course-titles.json"),
+]) {
+  for (const [raw, name] of Object.entries(source)) {
+    const code = normalizeCourseCode(raw);
+    if (code && typeof name === "string" && name.trim())
+      titles.set(code, name.trim());
   }
-} catch {
-  // ignore - listJsonMap stays empty, legacy courselist still works
 }
 
-/**
- * Unified course title resolver.
- * Priority:
- *   1. course-titles.json  (modern 4-digit codes like "CS3104L")
- *   2. legacy-course-titles.js legacy 3-digit keys (like "CH 222")
- *   3. "Name Unavailable"
- */
-export const getCourseTitle = (code) => {
-  if (!code) return "Name Unavailable";
-  const norm = normalizeCourseCode(code);
+export function getCourseTitle(code, stored) {
+  const title = typeof stored === "string" ? stored.trim() : "";
+  if (title && !/^name unavailable$/i.test(title)) return title;
+  return titles.get(normalizeCourseCode(code)) || "Name Unavailable";
+}
 
-  // 1. Modern course-titles.json lookup
-  if (listJsonMap[norm]) return listJsonMap[norm];
+export function courseLabel(course) {
+  const code = normalizeCourseCode(course.code);
+  return { ...course, code, name: getCourseTitle(code, course.name) };
+}
 
-  // 2. Legacy 3-digit key fallback (e.g. "CS 03" for old codes)
-  const legacy3DigitKey = `${norm.slice(0, 2)} ${norm.slice(-3)}`;
-  if (courselist[legacy3DigitKey]) return courselist[legacy3DigitKey];
-  if (courselist[norm]) return courselist[norm];
-
-  return "Name Unavailable";
-};
-
-export const escapeRegex = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+export const escapeRegex = (value) =>
+  value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 export const getCourseCodeCaseInsensitiveRegex = (code) => {
   const normalizedCode = normalizeCourseCode(code);

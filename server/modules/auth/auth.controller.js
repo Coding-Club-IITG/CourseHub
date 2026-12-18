@@ -15,8 +15,9 @@ import {
   currentSemester,
   semesterFor,
 } from "../../config/academic.js";
-import courselist from "../course/legacy-course-titles.js";
+import CourseModel from "../course/course.model.js";
 import {
+  getCourseTitle,
   getCourseCodeCaseInsensitiveRegex,
   normalizeCourseCode,
 } from "../../utils/course.js";
@@ -26,31 +27,22 @@ import CourseAllotment from "../course/course-allotment.model.js";
 import logger from "../../utils/logger.js";
 import { needsPreviousCourseSync } from "../../utils/course-history.js";
 
-// Helper function to get course names from database and courselist
-async function resolveCourseNames(courseCodes, dbCourses) {
-  const courses = [];
-  const seenCodes = new Set();
-
-  for (const { original, normalized } of courseCodes) {
-    if (seenCodes.has(normalized)) continue;
-    seenCodes.add(normalized);
-
-    const dbCourse = dbCourses.find(
-      (course) =>
-        normalizeCourseCode(course.code) === normalized ||
-        normalizeCourseCode(course.code) === normalizeCourseCode(original),
-    );
-
-    const name =
-      dbCourse?.name || courselist[normalized] || courselist[original];
-
-    courses.push({
-      name,
-      code: normalized,
-    });
+function indexTitles(courses) {
+  const titles = new Map();
+  for (const { code, name } of courses) {
+    const key = normalizeCourseCode(code);
+    if (titles.has(key)) titles.set(key, null);
+    else titles.set(key, name);
   }
+  return titles;
+}
 
-  return courses;
+function resolveCourseNames(codes, titles) {
+  const keys = new Set(codes.map(normalizeCourseCode).filter(Boolean));
+  return Array.from(keys, (code) => ({
+    code,
+    name: getCourseTitle(code, titles.get(code)),
+  }));
 }
 
 export const fetchCourses = async (rollNumber) => {
@@ -64,49 +56,24 @@ export const fetchCourses = async (rollNumber) => {
     year: academic.currentYear,
   });
 
-  if (cached) {
-    const CourseModel = (await import("../course/course.model.js")).default;
-    const allCodes = cached.courses.map(getCourseCodeCaseInsensitiveRegex);
-    const dbCourses = await CourseModel.find({ code: { $in: allCodes } });
-
-    const courseCodes = cached.courses.map((code) => ({
-      original: code,
-      normalized: code,
-    }));
-    const courses = await resolveCourseNames(courseCodes, dbCourses);
-
-    await User.updateOne({ rollNumber }, { $set: { courses } });
-    return courses;
-  }
-
-  const courseCodes = await registrationsFor(
-    roll,
-    academic.session,
-    academic.currentYear,
-  );
-
-  if (courseCodes.length === 0) {
+  const rawCodes =
+    cached?.courses ??
+    (await registrationsFor(roll, academic.session, academic.currentYear)).map(
+      (row) => row.normalized,
+    );
+  if (!cached && rawCodes.length === 0)
     throw new AppError(404, "No courses found for this roll number");
-  }
 
-  const CourseModel = (await import("../course/course.model.js")).default;
-  const allCodes = [
-    ...courseCodes.map((c) => normalizeCourseCode(c.normalized)),
-    ...courseCodes.map((c) => normalizeCourseCode(c.original)),
-  ]
-    .filter(Boolean)
-    .map(getCourseCodeCaseInsensitiveRegex);
-  const dbCourses = await CourseModel.find({ code: { $in: allCodes } });
-
-  const courses = await resolveCourseNames(courseCodes, dbCourses);
-
+  const dbCourses = await CourseModel.find({
+    code: { $in: rawCodes.map(getCourseCodeCaseInsensitiveRegex) },
+  })
+    .select("code name")
+    .lean();
+  const courses = resolveCourseNames(rawCodes, indexTitles(dbCourses));
   await User.updateOne({ rollNumber }, { $set: { courses } });
+  if (cached) return courses;
 
-  // Cache the result for next time
   try {
-    const rawCodes = courseCodes
-      .map((c) => normalizeCourseCode(c.normalized))
-      .filter(Boolean);
     await CourseAllotment.updateOne(
       {
         rollNumber: roll,
@@ -143,8 +110,9 @@ export const fetchPreviousCourses = async (rollNumber) => {
 
   // Find all semesters cached for this student to minimize network calls
   const cachedSemesters = await CourseAllotment.find({ rollNumber: roll });
-  const CourseModel = (await import("../course/course.model.js")).default;
-  const dbCourses = await CourseModel.find({});
+  const titles = indexTitles(
+    await CourseModel.find({}).select("code name").lean(),
+  );
 
   for (let yr = startYear; yr <= currentYear; yr++) {
     if (
@@ -155,14 +123,7 @@ export const fetchPreviousCourses = async (rollNumber) => {
         (c) => c.session === "Jan-May" && c.year === yr,
       );
       if (cacheHit) {
-        const courseCodes = cacheHit.courses.map((code) => ({
-          original: code,
-          normalized: code,
-        }));
-        const semesterCourses = await resolveCourseNames(
-          courseCodes,
-          dbCourses,
-        );
+        const semesterCourses = resolveCourseNames(cacheHit.courses, titles);
         previousCourses.push({
           semester: semesterFor(rollNumber, yr, "Jan-May"),
           year: yr,
@@ -182,14 +143,7 @@ export const fetchPreviousCourses = async (rollNumber) => {
         (c) => c.session === "July-Nov" && c.year === yr,
       );
       if (cacheHit) {
-        const courseCodes = cacheHit.courses.map((code) => ({
-          original: code,
-          normalized: code,
-        }));
-        const semesterCourses = await resolveCourseNames(
-          courseCodes,
-          dbCourses,
-        );
+        const semesterCourses = resolveCourseNames(cacheHit.courses, titles);
         previousCourses.push({
           semester: semesterFor(rollNumber, yr, "July-Nov"),
           year: yr,
@@ -212,7 +166,10 @@ export const fetchPreviousCourses = async (rollNumber) => {
     for (const resObj of responses) {
       const { codes } = resObj;
       if (codes.length > 0) {
-        const semesterCourses = await resolveCourseNames(codes, dbCourses);
+        const semesterCourses = resolveCourseNames(
+          codes.map((row) => row.normalized),
+          titles,
+        );
         previousCourses.push({
           semester: semesterFor(rollNumber, resObj.yr, resObj.sess),
           year: resObj.yr,
