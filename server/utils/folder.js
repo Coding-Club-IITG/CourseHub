@@ -1,3 +1,4 @@
+import { thumbnailFor } from "../services/thumbnail.js";
 import { belongsToCourse } from "../modules/course/membership.js";
 import { Types } from "mongoose";
 import { FolderModel } from "../modules/course/course.model.js";
@@ -50,7 +51,8 @@ export async function calculateFolderSubtreeCount(folderId) {
 // Fetch the visible window in batched levels. Keep both file and folder
 // fields because children use a polymorphic reference.
 export const folderFields = "name courses childType children";
-const childFields = folderFields + " contributor size thumbnail.url isVerified";
+const childFields =
+  folderFields + " contributor size fileId thumbnail.url isVerified";
 
 export function browseChildren(depth = 5) {
   const level = {
@@ -84,6 +86,18 @@ export function computePopulatedFolderSubtreeCount(
     : null;
 
   if (folderObj.childType === "File") {
+    folderObj.children = (folderObj.children ?? []).map((file) => {
+      const { _id, name, size, contributor, isVerified } = file;
+      const url = thumbnailFor(file);
+      return {
+        _id,
+        name,
+        size,
+        contributor,
+        isVerified,
+        thumbnail: url ? { url } : undefined,
+      };
+    });
     const count = Array.isArray(folderObj.children)
       ? folderObj.children.length
       : 0;

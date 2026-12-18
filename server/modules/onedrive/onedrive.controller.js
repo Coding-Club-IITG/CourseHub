@@ -1,58 +1,81 @@
-import { driveItem, transfer } from "../../services/graph.js";
-import AppError from "../../utils/app-error.js";
-import { uploadThumbnail, isImageKitUrl } from "../../services/imagekit.js";
-
+import { transfer } from "../../services/graph.js";
+import {
+  approvedImage,
+  thumbnailFor,
+  signedImage,
+} from "../../services/thumbnail.js";
+import { inlineFormat } from "../../utils/inline-format.js";
+import { targetCourses } from "../course/membership.js";
+import { canSeeFile } from "../file/visibility.js";
 import { FileModel } from "../course/course.model.js";
+import AppError from "../../utils/app-error.js";
+
+const unavailable = () => new AppError(404, "Thumbnail unavailable");
+const valid = (id) => typeof id === "string" && /^[a-f0-9]{24}$/.test(id);
+const fields = "fileId thumbnail.url isVerified";
+
+// Renew all expired grants in a visible batch without one ancestry
+// lookup per item. Only approved, still-reachable files receive grants.
+export async function thumbnails(req, res) {
+  const ids = req.body?.ids;
+  if (
+    !Array.isArray(ids) ||
+    ids.length > 100 ||
+    !ids.length ||
+    !ids.every(valid)
+  )
+    throw new AppError(400, "Invalid thumbnail request");
+  const [files, paths] = await Promise.all([
+    FileModel.find({ _id: { $in: ids }, isVerified: true })
+      .select(fields)
+      .lean(),
+    targetCourses(ids, { files: true }),
+  ]);
+  const result = {};
+  for (const file of files) {
+    const id = String(file._id);
+    if (paths.get(id)?.size) result[id] = thumbnailFor(file);
+  }
+  return res.set("Cache-Control", "private, no-store").json(result);
+}
 
 export async function thumbnail(req, res) {
-  const id = req.body?.id;
-  if (typeof id !== "string" || !/^[a-f0-9]{24}$/i.test(id))
-    throw new AppError(400, "Invalid file");
-
-  // 1. Already a permanent ImageKit URL in DB - return immediately.
-  // .lean() returns the raw stored value so legacy string thumbnails stay
-  // strings (a hydrated doc wraps the nested `thumbnail` path as an object,
-  // which breaks the `typeof === "string"` check below).
-  const file = await FileModel.findOne({ _id: id, isVerified: true })
-    .select("thumbnail fileId")
-    .lean();
-  if (!file?.fileId) throw new AppError(404, "Thumbnail not found");
-  const { fileId } = file;
-  const storedThumbnailUrl =
-    typeof file?.thumbnail === "string" ? file.thumbnail : file?.thumbnail?.url;
-
-  if (storedThumbnailUrl && isImageKitUrl(storedThumbnailUrl)) {
-    return res.status(200).json(storedThumbnailUrl);
+  const { id, token } = req.params;
+  if (!valid(id)) throw unavailable();
+  let src;
+  let cache = "private, no-store";
+  if (token) {
+    const grant = approvedImage(id, token);
+    if (!grant) throw unavailable();
+    src = grant.signed;
+    cache =
+      "private, max-age=" +
+      Math.max(0, Math.floor((grant.expires - Date.now()) / 1000));
+  } else {
+    const file = await FileModel.findById(id).select(fields).lean();
+    if (!file || !(await canSeeFile(req.user, file))) throw unavailable();
+    const paths = await targetCourses([id], { files: true });
+    if (!paths.get(id)?.size) throw unavailable();
+    src = signedImage(file);
   }
-
-  // 2. Fetch a fresh temporary URL from Graph API (legacy files with expired OneDrive URLs)
-  const thumbnaildata = await driveItem(fileId, { action: "thumbnails" });
-  const thumbnailurl = thumbnaildata.data.value?.[0]?.medium?.url;
-  if (!thumbnailurl) throw new AppError(404, "Thumbnail not found");
-
-  // 3. Download raw image bytes and upload to ImageKit as WebP permanently
-  const imgResponse = await transfer(thumbnailurl, {
+  if (!src) throw unavailable();
+  const controller = new AbortController();
+  res.once("close", () => controller.abort());
+  const { data } = await transfer(src, {
     responseType: "arraybuffer",
+    signal: controller.signal,
   });
-  const {
-    url: permanentUrl,
-    fileId: imagekitFileId,
-    path: imagekitPath,
-  } = await uploadThumbnail(fileId, Buffer.from(imgResponse.data));
-
-  // 4. Persist permanent URL to DB so this file never hits Graph API again
-  await FileModel.updateOne(
-    { _id: file._id, fileId, isVerified: true },
-    {
-      $set: {
-        thumbnail: {
-          url: permanentUrl,
-          fileId: imagekitFileId,
-          path: imagekitPath,
-        },
-      },
-    },
-  );
-
-  return res.status(200).json(permanentUrl);
+  const bytes = Buffer.from(data);
+  const type = [".webp", ".png", ".jpg"]
+    .map((ext) => inlineFormat(ext.slice(1) + ext, bytes))
+    .find(Boolean);
+  if (!type) throw unavailable();
+  res
+    .set({
+      "Cache-Control": cache,
+      "X-Content-Type-Options": "nosniff",
+      "Referrer-Policy": "no-referrer",
+      "Content-Type": type,
+    })
+    .send(bytes);
 }

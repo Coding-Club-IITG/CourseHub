@@ -20,7 +20,10 @@ export const getAllFiles = async (req, res, next) => {
   try {
     const group = {
       childType: "File",
-      children: await FileModel.find().sort({ uploadedAt: -1 }).lean(),
+      children: await FileModel.find()
+        .select("name size contributor isVerified")
+        .sort({ uploadedAt: -1 })
+        .lean(),
     };
     await filterPending([group], req.user);
     res.status(200).json(group.children);

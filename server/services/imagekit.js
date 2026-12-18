@@ -33,6 +33,7 @@ export async function uploadThumbnail(fileId, imageBuffer) {
   });
   const response = await getClient().files.upload({
     file: fileObject,
+    isPrivateFile: true,
     fileName: `${fileId}.webp`,
     folder: "/thumbnails",
     useUniqueFileName: false, // overwrite same fileId on re-upload
@@ -60,17 +61,6 @@ export async function deleteThumbnail(imagekitFileId, signal) {
   } catch (error) {
     if (error.status !== 404) throw error;
   }
-}
-
-/**
- * Returns true if the URL is already a permanent ImageKit URL.
- */
-export function isImageKitUrl(url) {
-  return Boolean(
-    url &&
-    process.env.IMAGEKIT_URL_ENDPOINT &&
-    url.startsWith(process.env.IMAGEKIT_URL_ENDPOINT),
-  );
 }
 
 export default getClient;

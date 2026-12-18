@@ -7,7 +7,12 @@ import { fileDetails, formatFileSize } from "../../../../utils/format-file";
 import { toast } from "../../../../feedback";
 import { useDispatch, useSelector } from "react-redux";
 import downloadIcon from "@/assets/icons/download-file.svg";
-import { getThumbnail, fileUrl, renameFile } from "../../../../api/file";
+import {
+  thumbnailSource,
+  getThumbnail,
+  fileUrl,
+  renameFile,
+} from "../../../../api/file";
 import {
   RemoveFileFromFolder,
   UpdateFileVerificationStatus,
@@ -33,7 +38,14 @@ function Thumbnail({ url, fileId, type }) {
   return (
     <div className="img-preview">
       {src ? (
-        <img loading="lazy" alt="" src={src} onError={recover} />
+        <img
+          loading="lazy"
+          alt=""
+          src={thumbnailSource(src)}
+          referrerPolicy="no-referrer"
+          crossOrigin={src.startsWith("/api/") ? "use-credentials" : undefined}
+          onError={recover}
+        />
       ) : (
         type || "File"
       )}

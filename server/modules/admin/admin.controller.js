@@ -29,34 +29,34 @@ async function getCourseFolder(req, res, next) {
   })
     .populate({
       path: "children",
-      select: "-__v",
+      select: "-__v -thumbnail -fileId",
       populate: {
         path: "children",
-        select: "-__v",
+        select: "-__v -thumbnail -fileId",
         populate: {
           strictPopulate: false,
           path: "children",
-          select: "-__v",
+          select: "-__v -thumbnail -fileId",
           populate: {
             strictPopulate: false,
             path: "children",
-            select: "-__v",
+            select: "-__v -thumbnail -fileId",
             populate: {
               strictPopulate: false,
               path: "children",
-              select: "-__v",
+              select: "-__v -thumbnail -fileId",
               populate: {
                 strictPopulate: false,
                 path: "children",
-                select: "-__v",
+                select: "-__v -thumbnail -fileId",
                 populate: {
                   strictPopulate: false,
                   path: "children",
-                  select: "-__v",
+                  select: "-__v -thumbnail -fileId",
                   populate: {
                     strictPopulate: false,
                     path: "children",
-                    select: "-__v",
+                    select: "-__v -thumbnail -fileId",
                   },
                 },
               },

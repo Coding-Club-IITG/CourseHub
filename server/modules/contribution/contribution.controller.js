@@ -31,6 +31,7 @@ async function GetMyContributions(req, res, next) {
     uploadedBy: req.user._id,
   }).populate({
     path: "files",
+    select: "name size contributor isVerified",
   });
   res.json(myContributions);
 }

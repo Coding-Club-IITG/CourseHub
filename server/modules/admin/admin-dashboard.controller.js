@@ -27,7 +27,11 @@ const buildChildren = (depth = 8) => {
   if (depth <= 0) {
     return undefined;
   }
-  const populate = { strictPopulate: false, path: "children" };
+  const populate = {
+    strictPopulate: false,
+    path: "children",
+    select: "-thumbnail -fileId",
+  };
   const nested = buildChildren(depth - 1);
 
   if (nested) {
@@ -50,7 +54,7 @@ export async function getCourseDashboardData(req, res, next) {
   });
   const contributions = await Contribution.find({ courseCode: codeRegex })
     .sort({ createdAt: -1 })
-    .populate("files");
+    .populate("files", "name size contributor isVerified");
 
   res.json({ course, studentCount, contributions });
 }
