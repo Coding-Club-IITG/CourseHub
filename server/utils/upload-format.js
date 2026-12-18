@@ -1,4 +1,5 @@
 import { isUtf8 } from "node:buffer";
+import { open } from "node:fs/promises";
 import yauzl from "yauzl";
 import AppError from "./app-error.js";
 import { inlineFormat } from "./inline-format.js";
@@ -10,7 +11,7 @@ const packages = new Map([
 ]);
 
 async function validArchive(file, extension) {
-  const zip = await yauzl.fromBufferPromise(file, {
+  const zip = await yauzl.openPromise(file, {
     strictFileNames: true,
     autoClose: false,
   });
@@ -51,11 +52,47 @@ async function validArchive(file, extension) {
   }
 }
 
-async function matches(file, name, extension) {
-  if (extension === ".txt" || extension === ".csv")
-    return isUtf8(file) && !file.includes(0);
-  const size = file.length;
-  const header = file.subarray(0, 32);
+async function read(handle, offset, length) {
+  const buffer = Buffer.alloc(length);
+  const { bytesRead } = await handle.read(buffer, 0, length, offset);
+  if (bytesRead !== length) throw new Error("Incomplete upload");
+  return buffer;
+}
+async function matches(file, handle, name, extension, size) {
+  if (extension === ".txt" || extension === ".csv") {
+    // Leave up to one UTF-8 sequence across each bounded read. The final
+    // pass checks the last sequence, including a truncated character.
+    const buffer = Buffer.allocUnsafe(Math.min(size, 2 * 1024 * 1024) + 4);
+    let offset = 0,
+      carry = 0;
+    while (offset < size) {
+      const { bytesRead } = await handle.read(
+        buffer,
+        carry,
+        Math.min(size - offset, buffer.length - carry),
+        offset,
+      );
+      if (!bytesRead) return false;
+      offset += bytesRead;
+      const end = bytesRead + carry;
+      let boundary = end;
+      if (offset < size) {
+        boundary--;
+        while (
+          boundary > 0 &&
+          end - boundary < 4 &&
+          (buffer[boundary] & 0xc0) === 0x80
+        )
+          boundary--;
+      }
+      const block = buffer.subarray(0, boundary);
+      if (!isUtf8(block) || block.includes(0)) return false;
+      carry = end - boundary;
+      buffer.copy(buffer, 0, boundary, end);
+    }
+    return true;
+  }
+  const header = await read(handle, 0, Math.min(32, size));
   if (extension === ".zip" || packages.has(extension))
     return (
       header.length >= 4 &&
@@ -65,7 +102,8 @@ async function matches(file, name, extension) {
 
   const type = inlineFormat(name, header);
   if (!type) return false;
-  const tail = file.subarray(-1024);
+  const length = Math.min(1024, size);
+  const tail = await read(handle, size - length, length);
   switch (type) {
     case "application/pdf":
       return /%%EOF\s*$/.test(tail.toString("latin1"));
@@ -88,10 +126,15 @@ async function matches(file, name, extension) {
 }
 
 export async function validateUpload(file, name, extension) {
+  const handle = await open(file, "r");
   try {
-    if (await matches(file, name, extension)) return;
+    const { size } = await handle.stat();
+    if (size > 0 && (await matches(file, handle, name, extension, size)))
+      return size;
   } catch {
-    // Malformed input is an upload error. Never return parser diagnostics.
+    // Do not return parser diagnostics for malformed files.
+  } finally {
+    await handle.close();
   }
   throw new AppError(415, "Unsupported or invalid file format");
 }

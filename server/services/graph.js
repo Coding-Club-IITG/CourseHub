@@ -9,7 +9,7 @@ function deadline(signal, ms) {
 }
 
 function retryDelay(response, attempt) {
-  const value = response.headers?.["retry-after"];
+  const value = response?.headers?.["retry-after"];
   if (value && /^\d+$/.test(value)) return Number(value) * 1000;
   const date = Date.parse(value);
   if (Number.isFinite(date)) return Math.max(0, date - Date.now());
@@ -87,7 +87,7 @@ export async function driveItem(id, options = {}) {
 // capabilities do not take Graph credentials and are never logged.
 export async function transfer(
   url,
-  { body, signal, responseType, range } = {},
+  { body, signal, responseType, range, start, end, size } = {},
 ) {
   try {
     const target = new URL(url);
@@ -107,7 +107,8 @@ export async function transfer(
       }),
       headers: upload
         ? {
-            "Content-Range": "bytes 0-" + (body.length - 1) + "/" + body.length,
+            "Content-Range": `bytes ${start}-${end}/${size}`,
+            "Content-Length": end - start + 1,
           }
         : range
           ? { Range: range }
@@ -115,6 +116,11 @@ export async function transfer(
     });
   } catch (error) {
     error.response?.data?.destroy?.();
-    throw failure(error.response?.status);
+    const status = error.response?.status;
+    const problem = failure(status);
+    if (body && (!status || [416, 429, 500, 502, 503, 504].includes(status))) {
+      problem.retryAfter = retryDelay(error.response, 0);
+    }
+    throw problem;
   }
 }

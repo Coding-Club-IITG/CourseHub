@@ -1,6 +1,6 @@
 import { validateUpload } from "../utils/upload-format.js";
 import { randomUUID } from "node:crypto";
-import fs from "fs";
+import { uploadRanges } from "./upload-ranges.js";
 import { driveItem, transfer } from "./graph.js";
 import { FileModel } from "../modules/course/course.model.js";
 import logger from "../utils/logger.js";
@@ -29,8 +29,7 @@ async function UploadFile(
   filePath,
   { name, extension, contributor, verified },
 ) {
-  const file = await fs.promises.readFile(filePath);
-  await validateUpload(file, name, extension);
+  const size = await validateUpload(filePath, name, extension);
   const folderId = parent_item_id;
   const session = await createUploadSession(folderId, randomUUID() + extension);
   if (!session?.url) {
@@ -45,7 +44,7 @@ async function UploadFile(
     return null;
   }
   try {
-    const { data } = await transfer(session.url, { body: file });
+    const data = await uploadRanges(session.url, filePath, size);
     // A pending file must not trigger sharing or public thumbnail storage.
     // Thumbnail generation is optional and cannot undo a completed upload.
     let tempThumbnailUrl;
