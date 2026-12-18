@@ -80,7 +80,8 @@ function Submission({ contribution, onReview }) {
                 <Button asChild variant="ghost" size="sm">
                   <a
                     href={fileUrl(file._id, "download", true)}
-                    download
+                    target="_blank"
+                    rel="noopener noreferrer"
                     aria-label={`Download ${name}`}
                   >
                     <FiDownload /> Download

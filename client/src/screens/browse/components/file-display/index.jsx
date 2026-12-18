@@ -65,32 +65,13 @@ const FileDisplay = ({ file, isMobileView = false }) => {
 
   const handleRename = async (name) =>
     (await renameFile(file._id, name)).file.name;
-  const handleDownload = async () => {
+  const openFile = (action) => {
     if (!isLoggedIn) {
-      toast.error("Please login to download.");
+      toast.error("Please log in to " + action + " this file.");
       return;
     }
-
-    try {
-      const link = fileUrl(file._id, "download");
-      const a = document.createElement("a");
-      a.href = link;
-      a.download = file.name;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-    } catch {
-      toast.error("Couldn’t start the download. Try again.");
-    }
-  };
-
-  const handlePreview = async () => {
-    if (!isLoggedIn) {
-      toast.error("Please login to preview file.");
-      return;
-    }
-
-    window.open(fileUrl(file._id, "preview"), "_blank", "noopener,noreferrer");
+    // A failed cross-origin download must not replace the open course.
+    window.open(fileUrl(file._id, action), "_blank", "noopener,noreferrer");
   };
 
   return (
@@ -111,7 +92,7 @@ const FileDisplay = ({ file, isMobileView = false }) => {
             className="download"
             label={`Download ${stem}`}
             title="Download"
-            onClick={handleDownload}
+            onClick={() => openFile("download")}
           >
             <img src={downloadIcon} alt="" width="18" height="18" />
           </ItemButton>
@@ -130,7 +111,7 @@ const FileDisplay = ({ file, isMobileView = false }) => {
         <button
           type="button"
           className="view"
-          onClick={handlePreview}
+          onClick={() => openFile("preview")}
           aria-label={`View ${stem}`}
           aria-describedby={detailsId}
         >
