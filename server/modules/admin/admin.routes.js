@@ -1,3 +1,4 @@
+import { mountDelivery } from "../file/delivery.js";
 import {
   limited,
   adminPeer,
@@ -78,5 +79,7 @@ router.post(
   isAdmin,
   limited(syncCoursesCacheController, sync),
 );
+
+mountDelivery(router, "/files", isAdmin);
 
 export default router;

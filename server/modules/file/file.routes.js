@@ -1,3 +1,4 @@
+import { mountDelivery } from "./delivery.js";
 import express from "express";
 import {
   getAllFiles,
@@ -18,5 +19,7 @@ router.put("/verify/:id", isAuthenticated, isBR, manageFile, verifyFile);
 router.post("/download", downloadFiles);
 router.get("/link/:id", isAuthenticated, getFileLink);
 router.put("/rename/:id", isAuthenticated, isBR, manageFile, renameFile);
+
+mountDelivery(router, "", isAuthenticated);
 
 export default router;
