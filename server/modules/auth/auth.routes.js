@@ -6,40 +6,28 @@ import {
   redirectHandler,
   loginHandler,
   logoutHandler,
-  guestLoginHanlder,
   fetchCourses,
   fetchPreviousCourses,
 } from "./auth.controller.js";
 
 router.get("/login", loginHandler);
-router.get("/login/guest", guestLoginHanlder);
+router.get("/login/guest", (_req, res) => res.sendStatus(410));
 
-router.post("/fetchCourses", async (req, res, next) => {
-  try {
-    const { rollNumber } = req.body;
+function refreshCourses(load) {
+  return catchAsync(async (req, res) => {
+    const { rollNumber } = req.user;
     if (!rollNumber)
-      return res.status(400).json({ error: "rollNumber required" });
-    const courses = await fetchCourses(rollNumber);
+      return res.status(400).json({ error: "Missing student record" });
+    const courses = await load(rollNumber);
     res.json({ courses });
-  } catch (err) {
-    next(err);
-  }
-});
+  });
+}
 
+router.post("/fetchCourses", isAuthenticated, refreshCourses(fetchCourses));
 router.post(
-  ["/fetchPreviousCourses", "/fetchCoursesForBr"],
+  "/fetchPreviousCourses",
   isAuthenticated,
-  async (req, res, next) => {
-    try {
-      const { rollNumber } = req.user;
-      if (!rollNumber)
-        return res.status(400).json({ error: "rollNumber required" });
-      const courses = await fetchPreviousCourses(rollNumber);
-      res.json({ courses });
-    } catch (error) {
-      next(error);
-    }
-  },
+  refreshCourses(fetchPreviousCourses),
 );
 
 router.get("/login/redirect", catchAsync(redirectHandler));

@@ -38,13 +38,6 @@ export const loginHandler = (req, res) => {
   );
 };
 
-export const guestLoginHanlder = async (req, res, next) => {
-  const guest = await User.findOne({ email: "guest@coursehubiitg.in" });
-  if (!guest) return next(new AppError(500, "Something went wrong."));
-  const token = guest.generateJWT();
-  res.json({ token });
-};
-
 // Helper function to get course names from database and courselist
 async function resolveCourseNames(courseCodes, dbCourses) {
   const courses = [];
