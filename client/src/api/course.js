@@ -7,7 +7,7 @@ export const getCourse = async (code) => {
   return resp;
 };
 
-export const fetchUserCoursesData = async () => {
+export const fetchUserCoursesData = async (user) => {
   const [coursesResult, previousCoursesResult] = await Promise.allSettled([
     axios.post(`${root}/api/auth/fetchCourses`),
     axios.post(`${root}/api/auth/fetchPreviousCourses`),

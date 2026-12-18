@@ -30,7 +30,7 @@ const LoadingPage = () => {
       }
 
       try {
-        const { courses, previousCourses } = await fetchUserCoursesData();
+        const { courses, previousCourses } = await fetchUserCoursesData(user);
         user.courses = courses;
         user.previousCourses = previousCourses;
       } catch (err) {
