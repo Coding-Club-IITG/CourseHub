@@ -293,113 +293,100 @@ export async function handleContribution(req, res, next) {
   }
 }
 
-export async function renameCourse(req, res, next) {
-  const { code } = req.params;
-  const { name, newCode } = req.body;
+const courseReferences = [
+  "courses",
+  "readOnly",
+  "previousCourses",
+  "previousCourses.courses",
+];
 
-  if (!name) {
-    return next(new AppError(400, "Name required"));
-  }
+async function renameStudentCourses(codeRegex, course) {
+  const students = User.find({
+    $or: courseReferences.map((path) => ({ [path + ".code"]: codeRegex })),
+  })
+    .select("rollNumber")
+    .sort({ _id: 1 })
+    .lean()
+    .cursor();
 
-  const codeUpper = normalizeCourseCode(code);
-  if (!codeUpper) {
-    return next(new AppError(400, "Course code required"));
-  }
-  const codeRegex = getCourseCodeCaseInsensitiveRegex(codeUpper);
-
-  // If a newCode is provided, check for conflicts (case-insensitive, trimmed)
-  if (newCode) {
-    const newCodeUpper = normalizeCourseCode(newCode);
-    // If the new code is different from the current code, ensure it doesn't already exist
-    if (newCodeUpper !== codeUpper) {
-      const conflict = await CourseModel.findOne({
-        code: getCourseCodeCaseInsensitiveRegex(newCodeUpper),
-      });
-      if (conflict) {
-        return next(new AppError(400, "Course code already exists"));
+  // Keep unrelated user data and concurrent changes to other courses intact.
+  const batch = [];
+  async function flush() {
+    const ids = batch.map((user) => user._id);
+    for (const path of courseReferences) {
+      const nested = path === "previousCourses.courses";
+      const entry = nested
+        ? "previousCourses.$[term].courses.$[course]"
+        : path + ".$[course]";
+      const arrayFilters = [{ "course.code": codeRegex }];
+      if (nested) {
+        arrayFilters.push({
+          "term.courses": { $elemMatch: { code: codeRegex } },
+        });
       }
-
-      // 1. Update all folders with the old code to use the new code
-      await FolderModel.updateMany(
-        { courses: codeRegex },
-        { $set: { "courses.$": newCodeUpper } },
-      );
-
-      // 2. Update all users' courses that have the old course code
       await User.updateMany(
-        { "courses.code": { $regex: `^${codeUpper}$`, $options: "i" } },
-        { $set: { "courses.$.code": newCodeUpper } },
-      );
-
-      await User.updateMany(
-        { "previousCourses.code": { $regex: `^${codeUpper}$`, $options: "i" } },
-        { $set: { "previousCourses.$.code": newCodeUpper } },
-      );
-
-      await User.updateMany(
-        { "readOnly.code": { $regex: `^${codeUpper}$`, $options: "i" } },
-        { $set: { "readOnly.$.code": newCodeUpper } },
-      );
-
-      // 3. Update all contributions with the old course code
-      await Contribution.updateMany(
-        { courseCode: codeRegex },
-        { courseCode: newCodeUpper },
+        { _id: { $in: ids }, [path + ".code"]: codeRegex },
+        {
+          $set: {
+            [entry + ".code"]: course.code,
+            [entry + ".name"]: course.name,
+          },
+        },
+        { arrayFilters },
       );
     }
+    await UserUpdate.deleteMany({
+      rollNumber: { $in: batch.map((user) => user.rollNumber) },
+    });
+    batch.length = 0;
+  }
+
+  for await (const student of students) {
+    batch.push(student);
+    if (batch.length === 500) await flush();
+  }
+  if (batch.length) await flush();
+}
+
+export async function renameCourse(req, res, next) {
+  const code = normalizeCourseCode(req.params.code);
+  const { name, newCode } = req.body;
+  const target = newCode ? normalizeCourseCode(newCode) : code;
+  if (typeof name !== "string" || !name.trim()) {
+    return next(new AppError(400, "Name required"));
+  }
+  if (!code || !target) {
+    return next(new AppError(400, "Course code required"));
+  }
+  const codeRegex = getCourseCodeCaseInsensitiveRegex(code);
+  if (
+    target !== code &&
+    (await CourseModel.exists({
+      code: getCourseCodeCaseInsensitiveRegex(target),
+    }))
+  ) {
+    return next(new AppError(400, "Course code already exists"));
   }
 
   const course = await CourseModel.findOneAndUpdate(
     { code: codeRegex },
-    { name, code: newCode ? normalizeCourseCode(newCode) : codeUpper },
+    { name: name.trim(), code: target },
     { new: true },
   );
-  if (!course) {
-    return next(new AppError(404, "Course not found"));
+  if (!course) return next(new AppError(404, "Course not found"));
+
+  if (target !== code) {
+    await FolderModel.updateMany(
+      { courses: codeRegex },
+      { $set: { "courses.$[code]": target } },
+      { arrayFilters: [{ code: codeRegex }] },
+    );
+    await Contribution.updateMany(
+      { courseCode: codeRegex },
+      { courseCode: target },
+    );
   }
-
-  // Preprocess user data to clean up code fields - remove all spaces and convert to uppercase
-  const allUsers = await User.find({});
-  for (const user of allUsers) {
-    user.courses = user.courses.map((c) => ({
-      ...c,
-      code: c.code?.replace(/\s+/g, "").toUpperCase(),
-    }));
-    user.previousCourses = user.previousCourses.map((c) => ({
-      ...c,
-      code: c.code?.replace(/\s+/g, "").toUpperCase(),
-    }));
-    user.readOnly = user.readOnly.map((c) => ({
-      ...c,
-      code: c.code?.replace(/\s+/g, "").toUpperCase(),
-    }));
-    await user.save();
-  }
-
-  const users = await User.find({
-    $or: [
-      {
-        courses: {
-          $elemMatch: { code: { $regex: `^${codeUpper}$`, $options: "i" } },
-        },
-      },
-      {
-        previousCourses: {
-          $elemMatch: { code: { $regex: `^${codeUpper}$`, $options: "i" } },
-        },
-      },
-      {
-        readOnly: {
-          $elemMatch: { code: { $regex: `^${codeUpper}$`, $options: "i" } },
-        },
-      },
-    ],
-  });
-
-  for (const user of users) {
-    await UserUpdate.deleteOne({ rollNumber: user.rollNumber });
-  }
-
+  await renameStudentCourses(codeRegex, course);
   res.json(course);
 }
 
