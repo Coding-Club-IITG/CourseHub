@@ -367,7 +367,7 @@ export default function Students() {
           onCancel={() => setRowConfirm(null)}
         >
           {rowConfirm.type === "delete"
-            ? `Delete ${rowConfirm.label}? This will permanently remove their student record and cannot be undone.`
+            ? `Delete ${rowConfirm.label}? This permanently removes their profile, signs them out and removes BR access. Approved files stay available. They can sign in again as a student.`
             : rowConfirm.type === "removeBR"
               ? `Remove BR privileges from ${rowConfirm.label}? This may leave courses without an enrolled BR.`
               : `Reset courses for ${rowConfirm.label}? Their courses will be re-fetched the next time they log in.`}

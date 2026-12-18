@@ -1,3 +1,4 @@
+import { revokeBR } from "../br/registry.js";
 import User from "../user/user.model.js";
 import UserUpdate from "../user/user-update.model.js";
 import logger from "../../utils/logger.js";
@@ -54,9 +55,20 @@ const refreshStudentCourses = async (req, res) => {
 const deleteStudent = async (req, res) => {
   try {
     const { id } = req.params;
-    const student = await User.findByIdAndDelete(id);
+    if (!/^[a-f0-9]{24}$/i.test(id)) return res.sendStatus(400);
+    // Block both existing sessions and concurrent sign-in during cleanup.
+    // Leave a disabled record for retry if a dependent write fails.
+    const student = await User.findByIdAndUpdate(id, {
+      $set: { disabledAt: new Date(), sessions: [] },
+    })
+      .select("email rollNumber")
+      .lean();
     if (!student) return res.status(404).json({ error: "Student not found" });
-    await UserUpdate.deleteOne({ rollNumber: student.rollNumber });
+    await Promise.all([
+      revokeBR(student.email),
+      UserUpdate.deleteMany({ rollNumber: student.rollNumber }),
+    ]);
+    await User.deleteOne({ _id: student._id, disabledAt: { $ne: null } });
     res.status(200).json({ message: "Student deleted successfully" });
   } catch (error) {
     logger.error("Student deletion failed", {
