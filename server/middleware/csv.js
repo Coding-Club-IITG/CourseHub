@@ -4,7 +4,7 @@ import csv from "csv-parser";
 import { stagedFile } from "./staging.js";
 import AppError from "../utils/app-error.js";
 
-const receive = stagedFile(2 * 1024 * 1024);
+const receive = stagedFile(10 * 1024 * 1024);
 
 export function csvUpload(handle) {
   return (req, res) =>
