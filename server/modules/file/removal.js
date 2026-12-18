@@ -1,3 +1,8 @@
+import {
+  feedbackFields,
+  feedbackFor,
+  recordRejection,
+} from "../contribution/feedback.js";
 import { model, Schema } from "mongoose";
 import { FileModel, FolderModel } from "../course/course.model.js";
 import Contribution from "../contribution/contribution.model.js";
@@ -14,6 +19,7 @@ const Removal = model(
   "Removal",
   new Schema({
     ...jobFields,
+    feedback: feedbackFields,
     driveId: String,
     imageId: String,
     version: String,
@@ -37,7 +43,8 @@ const shared = async (driveId, imageId, except) => {
   });
 };
 
-async function detach(id) {
+async function detach(id, feedback) {
+  await recordRejection(id, feedback);
   await Promise.all([
     FolderModel.updateMany(
       { childType: "File", children: id },
@@ -84,8 +91,8 @@ export const removalWorker = createWorker(
     // Never delete a stored file while the corresponding local file exists.
     if (!row.detached) {
       if (await FileModel.exists({ _id: row._id })) return;
-      await detach(row._id);
-      await checkpoint({ detached: true });
+      await detach(row._id, row.feedback);
+      await checkpoint({ detached: true, feedback: null });
     }
     if (await shared(row.driveId, row.imageId)) throw conflict();
     if (!row.driveDone) {
@@ -104,7 +111,7 @@ export async function discardThumbnail(imageId) {
 
 // Persist provider identities first. The pending record is held by this
 // request until the exact reviewed file is no longer accessible.
-export async function removeFile(expected) {
+export async function removeFile(expected, reason) {
   const { _id, fileId, name, isVerified } = expected;
   if (!fileId || fileId === process.env.ONEDRIVE_FOLDER_ID) throw conflict();
   const match = {
@@ -119,9 +126,13 @@ export async function removeFile(expected) {
   if (!current) throw conflict();
   const imageId = current.thumbnail?.fileId || current.imagekitFileId;
   if (await shared(fileId, imageId, _id)) throw conflict();
+  const feedback =
+    !isVerified && reason !== undefined
+      ? await feedbackFor(_id, reason)
+      : undefined;
   const held = lease();
   try {
-    await Removal.create({ _id, driveId: fileId, imageId, ...held });
+    await Removal.create({ _id, driveId: fileId, imageId, feedback, ...held });
   } catch (error) {
     if (error.code === 11000) throw conflict();
     throw error;
@@ -135,9 +146,9 @@ export async function removeFile(expected) {
     await Removal.deleteOne(key);
     throw conflict();
   }
-  await detach(_id);
+  await detach(_id, feedback);
   await Removal.updateOne(key, {
-    $set: { detached: true, due: new Date() },
+    $set: { detached: true, feedback: null, due: new Date() },
     $unset: { claim: 1 },
   });
   removalWorker.wake();

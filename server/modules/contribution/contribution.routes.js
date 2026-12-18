@@ -1,3 +1,4 @@
+import { rejections } from "./feedback.js";
 import {
   limited,
   drafts,
@@ -14,6 +15,7 @@ import isAuthenticated from "../../middleware/is-authenticated.js";
 import { stagedFile } from "../../middleware/staging.js";
 
 const receive = stagedFile(50 * 1024 * 1024);
+router.get("/rejections", isAuthenticated, catchAsync(rejections));
 router.get("/", isAuthenticated, ContributionController.GetMyContributions);
 router.get("/all", isAdmin, ContributionController.GetAllContributions);
 router.post("/", isAuthenticated, limited(createDraft, drafts));

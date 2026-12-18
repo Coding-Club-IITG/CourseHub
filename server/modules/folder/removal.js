@@ -1,3 +1,4 @@
+import { rejectionReason } from "../contribution/feedback.js";
 import { createHash } from "node:crypto";
 import AppError from "../../utils/app-error.js";
 import CourseModel, { FolderModel, FileModel } from "../course/course.model.js";
@@ -87,11 +88,18 @@ export async function deleteNode(req, res) {
   if (revision !== impact.revision || keys.some((id) => deleting.has(id)))
     throw new AppError(409, "Item changed. Review the deletion again.");
 
+  const pending = req.params.type === "file" && !records[0].isVerified;
+  if (
+    req.body?.pendingName !== undefined &&
+    (!pending || req.body.pendingName !== records[0].name)
+  )
+    throw new AppError(409, "Review the pending file again.");
+  const reason = pending ? rejectionReason(req.body?.reason) : undefined;
   for (const key of keys) deleting.add(key);
   try {
     for (let i = 0; i < records.length; i += 5) {
       const results = await Promise.allSettled(
-        records.slice(i, i + 5).map(removeFile),
+        records.slice(i, i + 5).map((file) => removeFile(file, reason)),
       );
       const failed = results.find((item) => item.status === "rejected");
       if (failed) throw failed.reason;

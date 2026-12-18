@@ -1,3 +1,4 @@
+import Rejections from "./rejections";
 import Container from "../../../../components/container";
 import Contribution_card from "./contribution-card";
 import "./styles.scss";
@@ -14,7 +15,7 @@ import { useEffect, useState } from "react";
 import emptyContributions from "./empty-contributions.svg";
 
 const Contrisection = () => {
-  const { isBR } = useSelector((state) => state.user.user);
+  const { isBR, sessionTag } = useSelector((state) => state.user.user);
   const [result, setResult] = useState(null);
   const [attempt, setAttempt] = useState(0);
   useEffect(() => {
@@ -86,6 +87,7 @@ const Contrisection = () => {
           )}
         </div>
 
+        <Rejections key={sessionTag} />
         {isLoading ? (
           <Loader
             text={

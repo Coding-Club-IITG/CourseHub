@@ -32,13 +32,13 @@ export function useDeletion(base, type, id) {
       ? "Couldn’t check the affected courses. Close this dialog and try again."
       : "Checking affected courses…";
 
-  async function remove() {
+  async function remove({ reason, pendingName } = {}) {
     if (!data?.revision) throw new Error("Review the deletion first");
     const response = await fetch(url, {
       method: "DELETE",
       credentials: "include",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ revision: data.revision }),
+      body: JSON.stringify({ revision: data.revision, reason, pendingName }),
     });
     if (!response.ok) throw new Error("Review the item again");
     return response.json();

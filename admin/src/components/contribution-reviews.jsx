@@ -1,3 +1,4 @@
+import { RejectionReason } from "../../../ui/rejection-reason";
 import { fileUrl } from "../../../ui/file-url";
 import { ConfirmDialog } from "./ui/modal";
 import { Button } from "./ui/button";
@@ -159,7 +160,12 @@ export default function ContributionReviews({ contributions, onReviewed }) {
           positive={!rejecting}
           onCancel={() => setReview(null)}
           onConfirm={() =>
-            handleContribution(review.contribution._id, review.action, pending)
+            handleContribution(
+              review.contribution._id,
+              review.action,
+              pending,
+              review.reason,
+            )
           }
           onSuccess={({ count, skipped }) => {
             setReview(null);
@@ -188,6 +194,12 @@ export default function ContributionReviews({ contributions, onReviewed }) {
               <li key={f._id}>{visibleFilename(f)}</li>
             ))}
           </ul>
+          {rejecting && (
+            <RejectionReason
+              value={review.reason ?? ""}
+              onChange={(reason) => setReview({ ...review, reason })}
+            />
+          )}
         </ConfirmDialog>
       )}
     </div>

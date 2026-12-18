@@ -15,3 +15,6 @@ export const GetBrContribution = async () => {
   const resp = await axios.post(`${root}/api/contribution/br`);
   return resp;
 };
+
+export const getRejections = () =>
+  axios.get(root + "/api/contribution/rejections");

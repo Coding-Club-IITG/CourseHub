@@ -1,3 +1,4 @@
+import { rejectionReason } from "./feedback.js";
 import Contribution from "./contribution.model.js";
 import { FileModel } from "../course/course.model.js";
 import { removeFile } from "../file/removal.js";
@@ -35,6 +36,8 @@ export async function handleContribution(req, res) {
     new Set(files.map((f) => f.id)).size !== files.length
   )
     throw new AppError(400, "Review up to 40 distinct files.");
+  const reason =
+    action === "reject" ? rejectionReason(req.body.reason) : undefined;
   const ids = files.map((f) => f.id);
   const [batch, records] = await Promise.all([
     Contribution.exists({ _id: submission, files: { $all: ids } }),
@@ -49,7 +52,7 @@ export async function handleContribution(req, res) {
   await forEachBatch(files, async ({ id, name }) => {
     try {
       if (action === "approve") await publish(id, name);
-      else await removeFile(byId.get(id));
+      else await removeFile(byId.get(id), reason);
     } catch {
       skipped.push(id);
     }
