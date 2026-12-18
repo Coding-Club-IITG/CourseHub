@@ -13,7 +13,8 @@ const userSchema = Schema({
   degree: { type: String, required: true },
   courses: { type: Array, default: [], required: true },
   readOnly: { type: Array, default: [] },
-  isBR: { type: Boolean },
+  // Historical records may still contain this flag. The registry is authoritative.
+  isBR: { type: Boolean, select: false },
   previousCourses: { type: Array, default: [] },
   previousCoursesSyncedAt: { type: Date },
   department: { type: String, required: true }, //dup

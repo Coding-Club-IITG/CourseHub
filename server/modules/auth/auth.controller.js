@@ -20,7 +20,6 @@ import {
 } from "../../utils/course.js";
 
 import UserUpdate from "../user/user-update.model.js";
-import BR from "../br/br.model.js";
 import CourseAllotment from "../course/course-allotment.model.js";
 import logger from "../../utils/logger.js";
 import { needsPreviousCourseSync } from "../../utils/course-history.js";
@@ -334,11 +333,6 @@ export const redirectHandler = async (req, res, next) => {
   const { roll, email: normalizedEmail } = profile;
   let existingUser = await resolveStudent(profile);
 
-  let br = await BR.findOne({ email: normalizedEmail }).collation({
-    locale: "en",
-    strength: 2,
-  });
-
   if (!existingUser) {
     const userData = {
       instituteId: profile.instituteId,
@@ -349,7 +343,6 @@ export const redirectHandler = async (req, res, next) => {
       semester: calculateSemester(roll),
       courses: [],
       department: profile.department,
-      isBR: br ? true : false,
       previousCourses: [],
       readOnly: [],
     };
@@ -364,11 +357,6 @@ export const redirectHandler = async (req, res, next) => {
       );
     }
     newUser = true;
-  }
-
-  if (existingUser && br && !existingUser.isBR) {
-    existingUser.isBR = true;
-    await existingUser.save();
   }
 
   let userUpdated = await UserUpdate.findOne({ rollNumber: roll });

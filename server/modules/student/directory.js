@@ -1,3 +1,4 @@
+import { emailCollation } from "../br/registry.js";
 import User from "../user/user.model.js";
 import BR from "../br/br.model.js";
 import AppError from "../../utils/app-error.js";
@@ -82,13 +83,30 @@ export async function directoryPage(query, brOnly) {
     },
     {
       $facet: {
-        rows: [{ $skip: (Number(page) - 1) * pageSize }, { $limit: pageSize }],
+        rows: [
+          { $skip: (Number(page) - 1) * pageSize },
+          { $limit: pageSize },
+          ...(brOnly
+            ? []
+            : [
+                {
+                  $lookup: {
+                    from: BR.collection.name,
+                    localField: "email",
+                    foreignField: "email",
+                    as: "roles",
+                  },
+                },
+                { $set: { isBR: { $gt: [{ $size: "$roles" }, 0] } } },
+                { $unset: "roles" },
+              ]),
+        ],
         count: [{ $count: "total" }],
       },
     },
   );
   const search = (brOnly ? BR : User).aggregate(stages);
-  if (brOnly) search.collation({ locale: "en", strength: 2 });
+  search.collation(emailCollation);
   const [{ rows, count }] = await search;
   return { rows, total: count[0]?.total ?? 0, pageSize };
 }

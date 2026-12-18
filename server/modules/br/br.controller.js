@@ -5,7 +5,7 @@ import { fetchCoursesForBr } from "../auth/auth.controller.js";
 import logger from "../../utils/logger.js";
 import CourseModel from "../course/course.model.js";
 
-const normalizeEmail = (email) => email?.toString().trim().toLowerCase();
+import { emailCollation, normalizeEmail, revokeBR } from "./registry.js";
 
 // Mirrors normalizeCourseCode (utils/course.js) as an aggregation expression: uppercase + strip spaces.
 const normalizedCodeExpr = (field) => ({
@@ -16,112 +16,55 @@ const normalizedCodeExpr = (field) => ({
   },
 });
 
-const findUserByEmailInsensitive = async (email) => {
-  if (!email) return null;
-  return User.findOne({ email }).collation({ locale: "en", strength: 2 });
-};
+async function enroll(email) {
+  const record = await BR.findOneAndUpdate(
+    { email },
+    { $setOnInsert: { email } },
+    {
+      upsert: true,
+      new: true,
+      includeResultMetadata: true,
+      collation: emailCollation,
+    },
+  );
+  if (!record.lastErrorObject.upserted) return null;
+
+  // Registration is effective immediately. Academic refresh can finish later.
+  User.findOne({ email })
+    .collation(emailCollation)
+    .select("rollNumber")
+    .lean()
+    .then((user) => user && fetchCoursesForBr(user.rollNumber))
+    .catch((error) =>
+      logger.error("BR course refresh failed", {
+        error,
+        attributes: {
+          dependency: "academic-portal",
+          operation: "refresh-br-courses",
+          outcome: "failure",
+          retryable: true,
+        },
+      }),
+    );
+  return record.value;
+}
 
 const updateBRs = async (req, res) => {
-  try {
-    const { emails } = req.body;
-
-    if (!emails || emails.length === 0) {
-      return res.status(400).json({ error: "emails are required" });
-    }
-
-    for (const { email } of emails) {
-      const normalizedEmail = normalizeEmail(email);
-      if (!normalizedEmail) continue;
-      const user = await findUserByEmailInsensitive(normalizedEmail);
-
-      if (user) {
-        if (!user.isBR) {
-          user.isBR = true;
-          fetchCoursesForBr(user.rollNumber).catch((error) =>
-            logger.error("BR course refresh failed", {
-              error,
-              attributes: {
-                dependency: "academic-portal",
-                operation: "refresh-br-courses",
-                outcome: "failure",
-                retryable: true,
-              },
-            }),
-          );
-          await user.save();
-        }
-        await BR.updateOne(
-          { email: normalizedEmail },
-          { $set: { email: normalizedEmail } },
-          { upsert: true },
-        );
-      } else {
-        await BR.updateOne(
-          { email: normalizedEmail },
-          { $set: { email: normalizedEmail } },
-          { upsert: true },
-        );
-      }
-    }
-
-    res.status(201).json({ message: "BRs updated successfully" });
-  } catch (error) {
-    logger.error("BR update failed", {
-      error,
-      attributes: {
-        dependency: "mongodb",
-        operation: "update-br",
-        outcome: "failure",
-        retryable: false,
-      },
-    });
-    res.status(500).json({ error: "Internal Server Error" });
-  }
+  const { emails } = req.body;
+  if (!Array.isArray(emails) || !emails.length)
+    return res.status(400).json({ error: "emails are required" });
+  const keys = new Set(emails.map((row) => normalizeEmail(row?.email)));
+  if (keys.has("")) return res.status(400).json({ error: "Invalid email" });
+  for (const email of keys) await enroll(email);
+  res.status(201).json({ message: "BRs updated successfully" });
 };
 
 const createBR = async (req, res) => {
-  try {
-    const normalizedEmail = normalizeEmail(req.body?.email);
-
-    if (!normalizedEmail)
-      return res.status(400).json({ error: "email is required" });
-
-    const exists = await BR.findOne({ email: normalizedEmail });
-    if (exists) return res.status(409).json({ error: "BR already exists" });
-
-    const user = await findUserByEmailInsensitive(normalizedEmail);
-    if (user) {
-      if (!user.isBR) {
-        user.isBR = true;
-        await user.save();
-      }
-      fetchCoursesForBr(user.rollNumber).catch((error) =>
-        logger.error("BR course refresh failed", {
-          error,
-          attributes: {
-            dependency: "academic-portal",
-            operation: "refresh-br-courses",
-            outcome: "failure",
-            retryable: true,
-          },
-        }),
-      );
-    }
-
-    const br = await BR.create({ email: normalizedEmail });
-    res.status(201).json({ message: "BR added", br });
-  } catch (error) {
-    logger.error("BR creation failed", {
-      error,
-      attributes: {
-        dependency: "mongodb",
-        operation: "create-br",
-        outcome: "failure",
-        retryable: false,
-      },
-    });
-    res.status(500).json({ error: "Internal Server Error" });
-  }
+  const email = normalizeEmail(req.body?.email);
+  if (!email) return res.status(400).json({ error: "email is required" });
+  const br = await enroll(email);
+  if (!br) return res.status(409).json({ error: "BR already exists" });
+  res.status(201).json({ message: "BR added", br });
 };
 
 const getAll = async (req, res, next) => {
@@ -134,32 +77,12 @@ const getAll = async (req, res, next) => {
 };
 
 const deleteBR = async (req, res) => {
-  try {
-    const normalizedEmail = normalizeEmail(req.body?.email);
-    if (!normalizedEmail)
-      return res.status(400).json({ error: "email is required" });
-
-    const br = await BR.findOneAndDelete({ email: normalizedEmail });
-    if (!br) return res.status(404).json({ error: "BR not found" });
-    await User.updateOne(
-      { email: normalizedEmail },
-      { $set: { isBR: false } },
-      { collation: { locale: "en", strength: 2 } },
-    );
-
-    res.status(200).json({ message: "BR deleted successfully" });
-  } catch (error) {
-    logger.error("BR deletion failed", {
-      error,
-      attributes: {
-        dependency: "mongodb",
-        operation: "delete-br",
-        outcome: "failure",
-        retryable: false,
-      },
-    });
-    res.status(500).json({ error: "Internal Server Error" });
-  }
+  const email = normalizeEmail(req.body?.email);
+  if (!email) return res.status(400).json({ error: "email is required" });
+  const result = await revokeBR(email);
+  if (!result.deletedCount)
+    return res.status(404).json({ error: "BR not found" });
+  res.status(200).json({ message: "BR deleted successfully" });
 };
 
 const getBRs = async (req, res) => {

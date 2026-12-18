@@ -20,6 +20,7 @@ import catchAsync from "./utils/catch-async.js";
 import User from "./modules/user/user.model.js";
 import { studentSessions } from "./modules/auth/session.js";
 import authRoutes from "./modules/auth/auth.routes.js";
+import { registeredBR } from "./modules/br/registry.js";
 import userRoutes from "./modules/user/user.routes.js";
 import onedriveRoutes from "./modules/onedrive/onedrive.routes.js";
 import courseRoutes from "./modules/course/course.routes.js";
@@ -78,7 +79,10 @@ app.use(
   catchAsync(async (req, res) => {
     const user = await studentSessions.account(req, User);
     if (!user) return res.redirect(config.clientURL);
-    return res.json(user);
+    return res.json({
+      ...user.toObject(),
+      isBR: await registeredBR(user.email),
+    });
   }),
 );
 

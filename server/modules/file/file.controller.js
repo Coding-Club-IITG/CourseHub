@@ -1,3 +1,4 @@
+import { registeredBR } from "../br/registry.js";
 import { FileModel, FolderModel } from "../course/course.model.js";
 import { DeleteFile, RenameOneDriveFile } from "../../services/upload-file.js";
 import logger from "../../utils/logger.js";
@@ -73,7 +74,7 @@ export const getAllFiles = async (req, res) => {
   try {
     let files;
 
-    if (req.user.isBR === true) {
+    if (await registeredBR(req.user.email)) {
       files = await FileModel.find().sort({ uploadedAt: -1 });
     } else {
       // Regular users get only verified files

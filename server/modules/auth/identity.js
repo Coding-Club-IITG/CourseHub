@@ -102,7 +102,6 @@ export async function resolveStudent({ instituteId, email, roll }) {
       $set: {
         instituteId,
         email,
-        ...(user.email.toLowerCase() !== email ? { isBR: false } : {}),
       },
     },
     { new: true },

@@ -1,5 +1,5 @@
+import { registeredBR } from "../br/registry.js";
 import Contribution from "./contribution.model.js";
-import User from "../user/user.model.js";
 import Joi from "joi";
 import AppError from "../../utils/app-error.js";
 import validatePayload from "../../utils/validate.js";
@@ -27,12 +27,13 @@ async function ContributionCreation(contributionId, data) {
     });
     return newContribution;
   }
-  const updatedContribution = await Contribution.findOneAndUpdate(
-    { contributionId },
-    { ...data },
-    { new: true },
-  );
-  return updatedContribution;
+  if (
+    existingContribution.uploadedBy !== data.uploadedBy ||
+    String(existingContribution.parentFolder) !== data.parentFolder ||
+    existingContribution.courseCode !== data.courseCode
+  )
+    throw new AppError(409, "Contribution already exists");
+  return existingContribution;
 }
 
 async function HandleFileToDB(contributionId, fileId) {
@@ -148,8 +149,13 @@ async function CreateNewContribution(req, res, next) {
     approved: Joi.bool(),
     description: Joi.string().required(),
   };
-  const data = req.body;
-  data.courseCode = normalizeCourseCode(data.courseCode);
+  const uploader = req.user;
+  const data = {
+    ...req.body,
+    courseCode: normalizeCourseCode(req.body.courseCode),
+    uploadedBy: String(uploader._id),
+    approved: await registeredBR(uploader.email),
+  };
 
   const valid = validatePayload(payloadSchema, data);
   if (valid.error) {
@@ -157,8 +163,6 @@ async function CreateNewContribution(req, res, next) {
   }
 
   const newContribution = await ContributionCreation(data.contributionId, data);
-
-  const uploader = await User.findById(data.uploadedBy);
 
   logger.metric?.("contribution_created", {
     value: 1,
@@ -229,7 +233,7 @@ async function viewFile(req, res, next) {
     if (!file) {
       return res.status(404).json({ message: "File not found" });
     }
-    if (file.isVerified === false && req.user.isBR === false) {
+    if (!file.isVerified && !(await registeredBR(req.user.email))) {
       return res.status(403).json({ message: "File is not verified" });
     }
     const getResponse = async () => {

@@ -11,11 +11,9 @@ import {
 } from "./user.model.js";
 import { updateUserData } from "./user.model.js";
 import UserUpdate from "./user-update.model.js";
-import BR from "../br/br.model.js";
+import { registeredBR } from "../br/registry.js";
 import { normalizeCourseCode } from "../../utils/course.js";
 import { needsPreviousCourseSync } from "../../utils/course-history.js";
-
-const normalizeEmail = (email) => email?.toString().trim().toLowerCase();
 
 let currentDay = new Date().toISOString().split("T")[0];
 let activeUsersToday = new Set();
@@ -60,35 +58,16 @@ export const getUser = async (req, res, next) => {
     }
   }
 
-  const userUpdated = await UserUpdate.findOne({ rollNumber: user.rollNumber });
+  const [userUpdated, isBranchRep] = await Promise.all([
+    UserUpdate.exists({ rollNumber: user.rollNumber }),
+    registeredBR(user.email),
+  ]);
   if (!userUpdated) {
     await studentSessions.end(req, res, User);
     return res
       .status(401)
       .json({ error: "User update required, please log in again" });
   }
-
-  const normalizedEmail = normalizeEmail(user.email);
-  const brDoc = normalizedEmail
-    ? await BR.findOne({ email: normalizedEmail }).collation({
-        locale: "en",
-        strength: 2,
-      })
-    : null;
-
-  if (brDoc && !user.isBR) {
-    user.isBR = true;
-    await user.save();
-
-    await studentSessions.end(req, res, User);
-
-    return res.status(401).json({
-      error: "BR access updated. Please log in again.",
-      forceLogout: true,
-    });
-  }
-
-  const isBranchRep = !!user.isBR || !!brDoc;
 
   const previousCourses = Array.isArray(user.previousCourses)
     ? user.previousCourses

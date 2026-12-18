@@ -1,5 +1,4 @@
 import { model, Schema } from "mongoose";
-import User from "../user/user.model.js";
 
 const ContributionSchema = Schema(
   {
@@ -13,15 +12,6 @@ const ContributionSchema = Schema(
   },
   { timestamps: true },
 );
-
-ContributionSchema.pre("save", async function () {
-  if (this.uploadedBy) {
-    const user = await User.findById(this.uploadedBy);
-    if (user && user.isBR) {
-      this.approved = true;
-    }
-  }
-});
 
 const Contribution = model("Contribution", ContributionSchema);
 

@@ -1,3 +1,4 @@
+import { isBR } from "../../middleware/is-br.js";
 import express from "express";
 const router = express.Router();
 import ContributionController from "./contribution.controller.js";
@@ -10,7 +11,11 @@ const upload = multer({
 });
 router.get("/", isAuthenticated, ContributionController.GetMyContributions);
 router.get("/all", ContributionController.GetAllContributions);
-router.post("/", catchAsync(ContributionController.CreateNewContribution));
+router.post(
+  "/",
+  isAuthenticated,
+  catchAsync(ContributionController.CreateNewContribution),
+);
 router.post(
   "/upload",
   upload.array("file"),
@@ -20,7 +25,12 @@ router.post(
   "/updated",
   catchAsync(ContributionController.GetContributionsUpdatedSince),
 );
-router.post("/br", isAuthenticated, ContributionController.GetBrContribution);
+router.post(
+  "/br",
+  isAuthenticated,
+  isBR,
+  ContributionController.GetBrContribution,
+);
 router.get(
   "/view/:id",
   isAuthenticated,
