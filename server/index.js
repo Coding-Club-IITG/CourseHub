@@ -1,7 +1,7 @@
+import "dotenv/config";
 import { invalidSettings } from "./config/runtime.js";
 import { apiError } from "./middleware/api-error.js";
 import { activity } from "./utils/activity.js";
-import "dotenv/config";
 import { thumbnailWorker } from "./services/thumbnail-repair.js";
 import { uploadWorker } from "./services/upload-file.js";
 import { removalWorker } from "./modules/file/removal.js";
