@@ -18,6 +18,7 @@ function retryDelay(response, attempt) {
 
 function failure(status) {
   if (status === 404) return new AppError(404, "Storage item not found");
+  if (status === 416) return new AppError(416, "Invalid byte range");
   if (status === 412) return new AppError(409, "Storage item changed");
   if ([429, 503].includes(status))
     return new AppError(503, "Storage is busy. Try again later.");

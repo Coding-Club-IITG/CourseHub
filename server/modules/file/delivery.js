@@ -1,5 +1,5 @@
-import { pipeline } from "node:stream/promises";
-import { driveItem, transfer } from "../../services/graph.js";
+import { readRange, sendFile } from "./stream.js";
+import { driveItem } from "../../services/graph.js";
 import { FileModel } from "../course/course.model.js";
 import { coursesForTarget } from "../course/membership.js";
 import { canSeeFile } from "./visibility.js";
@@ -51,15 +51,19 @@ function deliver(action) {
     try {
       const file = await resolveFile(req, action === "archive");
       if (signal.aborted) return;
+      const range = readRange(req.get("range"));
       const url = await contentLocation(file, signal);
       if (action === "download" && file.isVerified === true)
         return res.redirect(302, url);
 
       // Pending transfers never give the browser a provider capability.
-      const response = await transfer(url, { signal, responseType: "stream" });
-      res.attachment(file.name);
-      res.type("application/octet-stream");
-      await pipeline(response.data, res, { signal });
+      await sendFile(res, {
+        url,
+        file,
+        range,
+        signal,
+        preview: action === "preview",
+      });
     } catch (error) {
       if (signal.aborted || res.destroyed) return;
       next(error);
