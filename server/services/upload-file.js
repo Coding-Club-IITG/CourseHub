@@ -39,26 +39,23 @@ async function UploadFile(filePath, fileName, verified) {
   const file = await fs.promises.readFile(filePath);
   try {
     const { data } = await transfer(session.url, { body: file });
-    const [urldata, thumbnaildata] = await Promise.all([
-      driveItem(data.id, {
-        method: "post",
-        action: "createLink",
-        data: { type: "view", scope: "organization" },
-      }),
-      driveItem(data.id, { action: "thumbnails" }),
-    ]);
-
-    const tempThumbnailUrl = thumbnaildata.data.value?.[0]?.medium?.url;
-    const webUrl = urldata?.data?.link?.webUrl;
-
+    // A pending file must not trigger sharing or public thumbnail storage.
+    // Thumbnail generation is optional and cannot undo a completed upload.
+    let tempThumbnailUrl;
+    if (verified) {
+      try {
+        const thumbnail = await driveItem(data.id, { action: "thumbnails" });
+        tempThumbnailUrl = thumbnail.data?.value?.[0]?.medium?.url;
+      } catch {
+        logger.warn("Uploaded file has no available thumbnail");
+      }
+    }
     const fileData = new FileModel({
       isVerified: verified,
       fileId: data.id,
       size: data.size,
       thumbnail: tempThumbnailUrl ? { url: tempThumbnailUrl } : undefined,
       name: fileName,
-      downloadUrl: `${webUrl}?download=1`,
-      webUrl: webUrl,
     });
     await fileData.save();
     logger.info("File saved");
