@@ -8,7 +8,8 @@ const ContributionSchema = Schema(
     courseCode: { type: String },
     parentFolder: { type: Schema.Types.ObjectId, ref: "Folder" },
     files: [{ type: Schema.Types.ObjectId, ref: "File" }],
-    approved: { type: Boolean, default: false },
+    // Older batches may have this flag. Only each file determines publication.
+    approved: { type: Boolean, select: false },
     description: { type: String },
   },
   { timestamps: true },

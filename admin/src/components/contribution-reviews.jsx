@@ -88,11 +88,30 @@ function Submission({ contribution, onReview }) {
                   </a>
                 </Button>
               )}
+              {!file.isVerified && pending > 1 && (
+                <>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => onReview("reject", [file])}
+                    aria-label={"Reject " + name}
+                  >
+                    Reject
+                  </Button>
+                  <Button
+                    size="sm"
+                    onClick={() => onReview("approve", [file])}
+                    aria-label={"Approve " + name}
+                  >
+                    Approve
+                  </Button>
+                </>
+              )}
             </div>
           </div>
         );
       })}
-      {pending > 0 && (
+      {pending > 0 && pending <= 40 && (
         <footer className="flex flex-wrap items-center justify-between gap-3 p-4 sm:px-5 border-t">
           <p className="text-muted-foreground text-sm">
             Only {pending === 1 ? "the pending file" : "pending files"} will
@@ -119,16 +138,18 @@ function Submission({ contribution, onReview }) {
 export default function ContributionReviews({ contributions, onReviewed }) {
   const [review, setReview] = useState(null);
   const rejecting = review?.action === "reject";
-  const pending =
-    review?.contribution.files?.filter((f) => !f.isVerified) ?? [];
+  const pending = review?.files ?? [];
 
   return (
     <div className="space-y-5">
       {contributions.map((contribution) => (
         <Submission
-          key={contribution.contributionId}
+          key={contribution._id}
           contribution={contribution}
-          onReview={(action) => setReview({ contribution, action })}
+          onReview={(
+            action,
+            files = contribution.files.filter((f) => !f.isVerified),
+          ) => setReview({ contribution, action, files })}
         />
       ))}
       {review && (
@@ -138,27 +159,29 @@ export default function ContributionReviews({ contributions, onReviewed }) {
           positive={!rejecting}
           onCancel={() => setReview(null)}
           onConfirm={() =>
-            handleContribution(
-              review.contribution.contributionId,
-              review.action,
-            )
+            handleContribution(review.contribution._id, review.action, pending)
           }
-          onSuccess={() => {
+          onSuccess={({ count, skipped }) => {
             setReview(null);
-            toast.success(
-              rejecting ? "Contribution rejected." : "Contribution approved.",
-            );
-            onReviewed(review.contribution.contributionId);
+            const message =
+              fileCount(count) +
+              (rejecting
+                ? " rejected. Storage cleanup queued."
+                : " published.");
+            if (skipped.length)
+              toast.warning(message + " Review the remaining files again.");
+            else toast.success(message);
+            onReviewed();
           }}
-          failure="Couldn’t save this review. Try again."
+          failure="Couldn’t save this review. Refresh and review the files again."
         >
           <p className="font-bold text-foreground mb-2">
             {review.contribution.courseCode}
           </p>
           <p>
             {rejecting
-              ? "Pending files will be permanently deleted. Published files will be kept. This cannot be undone."
-              : "The pending files will be published."}
+              ? "Only the listed files will be permanently removed. This cannot be undone."
+              : "Only the listed files will be published."}
           </p>
           <ul className="mt-3 list-disc pl-4">
             {pending.map((f) => (

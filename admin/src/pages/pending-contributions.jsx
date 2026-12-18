@@ -56,15 +56,7 @@ export default function PendingApprovals() {
           </Button>
         </EmptyState>
       ) : (
-        <ContributionReviews
-          contributions={pending}
-          onReviewed={(id) =>
-            setResult((current) => ({
-              ...current,
-              pending: current.pending.filter((c) => c.contributionId !== id),
-            }))
-          }
-        />
+        <ContributionReviews contributions={pending} onReviewed={retry} />
       )}
     </div>
   );

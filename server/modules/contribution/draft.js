@@ -39,7 +39,7 @@ export async function createDraft(req, res) {
     throw new AppError(400, "Invalid contribution");
   }
   const code = normalizeCourseCode(courseCode);
-  const approved = await authorizeDestination(req.user, parentFolder, code);
+  await authorizeDestination(req.user, parentFolder, code);
   const contributionId = randomUUID();
   await Contribution.create({
     contributionId,
@@ -47,7 +47,6 @@ export async function createDraft(req, res) {
     courseCode: code,
     uploadedBy: String(req.user._id),
     description: description.trim(),
-    approved,
     remaining: count,
   });
   activity.contributed();

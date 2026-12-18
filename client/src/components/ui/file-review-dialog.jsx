@@ -28,12 +28,12 @@ export function FileReviewDialog({
     try {
       if (deleting)
         toast.success(removalMessage(await deletion.remove(), "File"));
-      else await verifyFile(file._id);
+      else await verifyFile(file);
     } catch {
       setError(
         deleting
           ? "Couldn’t delete this file. Close and review it again."
-          : "Couldn’t verify this file. Try again.",
+          : "Couldn’t verify this file. Refresh and review it again.",
       );
       setBusy(false);
       return;

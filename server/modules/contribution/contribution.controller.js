@@ -28,7 +28,6 @@ async function HandleFileUpload(req, res) {
     { _id: draft._id, uploadedBy: String(req.user._id) },
     {
       $addToSet: { files: fileId },
-      ...(!verified && { $set: { approved: false } }),
     },
   );
   if (!added.matchedCount) throw new AppError(409, "Contribution closed");

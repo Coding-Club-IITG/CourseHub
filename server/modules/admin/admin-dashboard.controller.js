@@ -55,58 +55,7 @@ export async function getCourseDashboardData(req, res, next) {
   res.json({ course, studentCount, contributions });
 }
 
-export async function handleContribution(req, res, next) {
-  const { contributionId, action } = req.body;
-
-  if (!contributionId) {
-    return next(new AppError(400, "Contribution ID required"));
-  }
-
-  if (action !== "approve" && action !== "reject") {
-    return next(
-      new AppError(400, "Invalid action. Must be 'approve' or 'reject'"),
-    );
-  }
-
-  const contribution = await Contribution.findOne({
-    contributionId: contributionId,
-  }).populate("files");
-
-  if (!contribution) {
-    return next(new AppError(404, "Contribution not found"));
-  }
-
-  if (action === "approve") {
-    contribution.approved = true;
-    await contribution.save();
-
-    for (const file of contribution.files) {
-      await FileModel.findByIdAndUpdate(file._id, { isVerified: true });
-    }
-    return res.json({
-      success: true,
-      message: "Contribution approved and files published.",
-    });
-  } else {
-    const filesToReject = contribution.files.filter((file) => !file.isVerified);
-
-    if (filesToReject.length === 0) {
-      return next(
-        new AppError(
-          400,
-          "Every file in this contribution is already verified; there is nothing to reject.",
-        ),
-      );
-    }
-
-    for (const file of filesToReject) await removeFile(file);
-    return res.status(202).json({
-      success: true,
-      cleanupPending: filesToReject.length,
-      message: "Pending files removed. Storage cleanup queued.",
-    });
-  }
-}
+export { handleContribution } from "../contribution/review.js";
 
 const courseReferences = [
   "courses",

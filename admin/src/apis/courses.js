@@ -121,13 +121,17 @@ export const fetchCourseDashboardData = async (code) => {
   }
 };
 
-export const handleContribution = async (contributionId, action) => {
+export const handleContribution = async (submission, action, pending) => {
   const response = await fetch(`${API_BASE_URL}api/admin/contribution/action`, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
     },
-    body: JSON.stringify({ contributionId, action }),
+    body: JSON.stringify({
+      submission,
+      action,
+      files: pending.map(({ _id, name }) => ({ id: _id, name })),
+    }),
     credentials: "include",
   });
   if (!response.ok) {

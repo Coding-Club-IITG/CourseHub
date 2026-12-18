@@ -2,27 +2,16 @@ import { filterPending } from "./visibility.js";
 import { FileModel } from "../course/course.model.js";
 import { renamedFile } from "../../utils/file-name.js";
 import AppError from "../../utils/app-error.js";
-import { isValidObjectId } from "mongoose";
+import { publish } from "../contribution/review.js";
 
-export const verifyFile = async (req, res, next) => {
+export async function verifyFile(req, res, next) {
   try {
-    const { id } = req.params;
-
-    if (!id || !isValidObjectId(id)) {
-      return res.status(400).json({ message: "Invalid file ID" });
-    }
-
-    const file = await FileModel.findById(id);
-    if (!file) return res.status(404).json({ message: "File not found" });
-
-    file.isVerified = true;
-    await file.save();
-
-    res.status(200).json({ message: "File verified successfully", file });
+    await publish(req.params.id, req.body?.name);
+    res.json({ message: "File verified successfully" });
   } catch (error) {
     next(error);
   }
-};
+}
 
 export const getAllFiles = async (req, res, next) => {
   try {
