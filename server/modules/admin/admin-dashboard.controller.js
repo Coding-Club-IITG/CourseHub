@@ -1,3 +1,4 @@
+import { linkCourses } from "../course/link.js";
 import AppError from "../../utils/app-error.js";
 import CourseModel, { FileModel, FolderModel } from "../course/course.model.js";
 import fs from "fs";
@@ -9,7 +10,6 @@ import Contribution from "../contribution/contribution.model.js";
 import {
   normalizeCourseCode,
   getCourseCodeCaseInsensitiveRegex,
-  getCourseTitle,
 } from "../../utils/course.js";
 import { runSync } from "../../scripts/sync-courses-cache.js";
 import mongoose from "mongoose";
@@ -533,271 +533,6 @@ export async function deleteCourse(req, res, next) {
   }
 }
 
-/**
- * Internal helper to link a legacy course to a target course
- */
-const activeLinkLocks = new Map();
-
-async function performLinkWithLock(targetCodeRaw, sourceCodeRaw) {
-  const targetCode = normalizeCourseCode(targetCodeRaw);
-  const lockKey = targetCode || "global";
-
-  while (activeLinkLocks.has(lockKey)) {
-    await activeLinkLocks.get(lockKey);
-  }
-
-  let resolver;
-  const lockPromise = new Promise((resolve) => {
-    resolver = resolve;
-  });
-  activeLinkLocks.set(lockKey, lockPromise);
-
-  try {
-    const result = await performLink(targetCodeRaw, sourceCodeRaw);
-    return result;
-  } finally {
-    activeLinkLocks.delete(lockKey);
-    resolver();
-  }
-}
-
-async function getAllFolderIdsUnderTree(startFolderId) {
-  const folderIds = [];
-  const queue = [startFolderId];
-  const visited = new Set();
-
-  while (queue.length > 0) {
-    const currentId = queue.shift();
-    const idStr = currentId.toString();
-    if (visited.has(idStr)) continue;
-    visited.add(idStr);
-    folderIds.push(idStr);
-
-    const folder =
-      await FolderModel.findById(currentId).select("childType children");
-    if (
-      folder &&
-      folder.childType === "Folder" &&
-      Array.isArray(folder.children)
-    ) {
-      for (const childId of folder.children) {
-        if (childId) queue.push(childId);
-      }
-    }
-  }
-  return folderIds;
-}
-
-async function addCourseToFolderTree(startFolderId, codeToAdd) {
-  const folderIds = await getAllFolderIdsUnderTree(startFolderId);
-  if (folderIds.length > 0) {
-    await FolderModel.updateMany(
-      { _id: { $in: folderIds } },
-      { $addToSet: { courses: codeToAdd } },
-    );
-  }
-}
-
-async function removeCourseFromFolderTree(startFolderId, codeToRemove) {
-  const folderIds = await getAllFolderIdsUnderTree(startFolderId);
-  if (folderIds.length === 0) return;
-
-  const folders = await FolderModel.find({ _id: { $in: folderIds } });
-  const foldersToDelete = [];
-  const foldersToUpdate = [];
-
-  for (const folder of folders) {
-    const remainingCourses = (folder.courses || []).filter(
-      (c) => c !== codeToRemove,
-    );
-    if (remainingCourses.length === 0) {
-      foldersToDelete.push(folder._id);
-    } else {
-      foldersToUpdate.push(folder._id);
-    }
-  }
-
-  if (foldersToDelete.length > 0) {
-    const fileFolders = await FolderModel.find({
-      _id: { $in: foldersToDelete },
-      childType: "File",
-    }).select("children");
-
-    for (const f of fileFolders) {
-      for (const fileId of f.children) {
-        try {
-          await deleteFile(fileId);
-        } catch {
-          // ignore individual file deletion errors
-        }
-      }
-    }
-    await FolderModel.deleteMany({ _id: { $in: foldersToDelete } });
-  }
-
-  if (foldersToUpdate.length > 0) {
-    await FolderModel.updateMany(
-      { _id: { $in: foldersToUpdate } },
-      { $pull: { courses: codeToRemove } },
-    );
-  }
-}
-
-async function performLink(targetCodeRaw, sourceCodeRaw) {
-  const targetCode = normalizeCourseCode(targetCodeRaw);
-  const sourceCode = normalizeCourseCode(sourceCodeRaw);
-
-  if (!targetCode || !sourceCode) {
-    throw new Error(`Invalid course codes: ${targetCodeRaw}, ${sourceCodeRaw}`);
-  }
-
-  if (targetCode === sourceCode) {
-    throw new Error(
-      `Target course and legacy course cannot be the same (${targetCode})`,
-    );
-  }
-
-  let targetCourse = await CourseModel.findOne({
-    code: getCourseCodeCaseInsensitiveRegex(targetCode),
-  });
-
-  const sourceCourse = await CourseModel.findOne({
-    code: getCourseCodeCaseInsensitiveRegex(sourceCode),
-  });
-
-  if (!sourceCourse) {
-    throw new Error(`Legacy course "${sourceCode}" not found in database`);
-  }
-
-  if (!targetCourse) {
-    const targetTitle = getCourseTitle(targetCode);
-    targetCourse = await CourseModel.create({
-      code: targetCode,
-      name: targetTitle,
-      children: [],
-    });
-  }
-
-  const isFolderEmpty = async (folderId) => {
-    const folder =
-      await FolderModel.findById(folderId).select("childType children");
-    if (!folder) return true;
-
-    if (folder.childType === "File") {
-      return !folder.children || folder.children.length === 0;
-    }
-
-    for (const childId of folder.children || []) {
-      const empty = await isFolderEmpty(childId);
-      if (!empty) return false;
-    }
-    return true;
-  };
-
-  const targetChildrenIds = (targetCourse.children || []).map((id) =>
-    (id._id || id).toString(),
-  );
-  const sourceChildrenIds = (sourceCourse.children || []).map((id) =>
-    (id._id || id).toString(),
-  );
-
-  const targetYearDocs = await FolderModel.find({
-    _id: { $in: targetChildrenIds },
-  });
-  const sourceYearDocs = await FolderModel.find({
-    _id: { $in: sourceChildrenIds },
-  });
-
-  // Step 1: Detect and clean up any pre-existing duplicate year folders in targetCourse
-  const targetYearsByName = {};
-  for (const doc of targetYearDocs) {
-    if (!doc || !doc.name) continue;
-    const normName = doc.name.trim().toLowerCase();
-    if (!targetYearsByName[normName]) {
-      targetYearsByName[normName] = [];
-    }
-    targetYearsByName[normName].push(doc);
-  }
-
-  let updatedTargetChildIds = [...targetChildrenIds];
-
-  for (const docs of Object.values(targetYearsByName)) {
-    if (docs.length > 1) {
-      // Find a non-empty folder, or pick the first one
-      let chosen = docs[0];
-      for (const d of docs) {
-        const empty = await isFolderEmpty(d._id);
-        if (!empty) {
-          chosen = d;
-          break;
-        }
-      }
-      // Delete and un-link all other duplicate empty folders
-      for (const d of docs) {
-        if (d._id.toString() !== chosen._id.toString()) {
-          await removeCourseFromFolderTree(d._id, targetCode);
-          updatedTargetChildIds = updatedTargetChildIds.filter(
-            (id) => id !== d._id.toString(),
-          );
-        }
-      }
-    }
-  }
-
-  // Step 2: Merge source year folders into target
-  for (const sourceYearDoc of sourceYearDocs) {
-    if (!sourceYearDoc || !sourceYearDoc.name) continue;
-
-    const normName = sourceYearDoc.name.trim().toLowerCase();
-
-    const matchingTargetDoc = (targetYearsByName[normName] || []).find((d) =>
-      updatedTargetChildIds.includes(d._id.toString()),
-    );
-
-    if (matchingTargetDoc) {
-      if (matchingTargetDoc._id.toString() === sourceYearDoc._id.toString()) {
-        // Already pointing to the exact same year folder! Ensure tag is present.
-        await addCourseToFolderTree(sourceYearDoc._id, targetCode);
-        continue;
-      }
-
-      const targetIsEmpty = await isFolderEmpty(matchingTargetDoc._id);
-
-      if (targetIsEmpty) {
-        // Target year folder is empty. Replace it with source year folder.
-        updatedTargetChildIds = updatedTargetChildIds.filter(
-          (id) => id !== matchingTargetDoc._id.toString(),
-        );
-        if (!updatedTargetChildIds.includes(sourceYearDoc._id.toString())) {
-          updatedTargetChildIds.push(sourceYearDoc._id.toString());
-        }
-
-        // Remove empty target folder tree
-        await removeCourseFromFolderTree(matchingTargetDoc._id, targetCode);
-
-        // Add target code to source folder tree
-        await addCourseToFolderTree(sourceYearDoc._id, targetCode);
-      } else {
-        logger.info("Existing target year retained", {
-          attributes: { operation: "merge-year", outcome: "retained" },
-        });
-      }
-    } else {
-      // Year folder only exists in source. Add to target.
-      if (!updatedTargetChildIds.includes(sourceYearDoc._id.toString())) {
-        updatedTargetChildIds.push(sourceYearDoc._id.toString());
-      }
-      await addCourseToFolderTree(sourceYearDoc._id, targetCode);
-    }
-  }
-
-  const finalChildIds = Array.from(new Set(updatedTargetChildIds));
-  targetCourse.children = finalChildIds;
-  await targetCourse.save();
-
-  return targetCourse;
-}
-
 export async function linkLegacyCourse(req, res, next) {
   const { code } = req.params;
   const { legacyCode } = req.body;
@@ -807,10 +542,10 @@ export async function linkLegacyCourse(req, res, next) {
   }
 
   try {
-    const course = await performLinkWithLock(code, legacyCode);
-    res.json({ message: "Legacy course linked successfully", course });
+    const { course, impact } = await linkCourses(code, legacyCode);
+    res.json({ message: "Legacy course linked successfully", course, impact });
   } catch (error) {
-    return next(new AppError(500, error.message));
+    return next(error);
   }
 }
 
@@ -868,7 +603,8 @@ export async function bulkLinkCourses(req, res, next) {
       );
     })
     .on("end", async () => {
-      const summary = { success: 0, failed: 0, errors: [] };
+      const preview = req.body?.apply !== "true";
+      const summary = { preview, success: 0, failed: 0, errors: [], links: [] };
       try {
         for (const row of results) {
           const keys = Object.keys(row);
@@ -903,7 +639,8 @@ export async function bulkLinkCourses(req, res, next) {
           if (!oldCode || !newCode) continue;
 
           try {
-            await performLinkWithLock(newCode, oldCode);
+            const { impact } = await linkCourses(newCode, oldCode, preview);
+            summary.links.push({ oldCode, newCode, ...impact });
             summary.success++;
           } catch (err) {
             summary.failed++;
@@ -912,7 +649,7 @@ export async function bulkLinkCourses(req, res, next) {
         }
 
         cleanupFile();
-        res.json({ message: "Bulk linking completed", summary });
+        res.json({ summary });
       } catch (err) {
         cleanupFile();
         next(
