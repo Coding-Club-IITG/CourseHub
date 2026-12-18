@@ -1,4 +1,4 @@
-import { registeredBR } from "../br/registry.js";
+import { canSeeFile, filterPending } from "./visibility.js";
 import { removeFile } from "./removal.js";
 import { FileModel } from "../course/course.model.js";
 import { RenameOneDriveFile } from "../../services/upload-file.js";
@@ -41,18 +41,12 @@ export const unverifyFile = async (req, res) => {
 
 export const getAllFiles = async (req, res) => {
   try {
-    let files;
-
-    if (await registeredBR(req.user.email)) {
-      files = await FileModel.find().sort({ uploadedAt: -1 });
-    } else {
-      // Regular users get only verified files
-      files = await FileModel.find({ isVerified: true }).sort({
-        uploadedAt: -1,
-      });
-    }
-
-    res.status(200).json(files);
+    const group = {
+      childType: "File",
+      children: await FileModel.find().sort({ uploadedAt: -1 }).lean(),
+    };
+    await filterPending([group], req.user);
+    res.status(200).json(group.children);
   } catch (err) {
     logger.error("File query failed", {
       error: err,
@@ -75,10 +69,10 @@ export const getFileLink = async (req, res) => {
     }
 
     const file = await FileModel.findById(fileId).select(
-      "webUrl downloadUrl name",
+      "webUrl downloadUrl name isVerified",
     );
 
-    if (!file) {
+    if (!(await canSeeFile(req.user, file))) {
       return res.status(404).json({ message: "File not found" });
     }
 

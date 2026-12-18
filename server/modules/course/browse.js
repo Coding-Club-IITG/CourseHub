@@ -1,3 +1,4 @@
+import { filterPending } from "../file/visibility.js";
 import { belongsToCourse } from "./membership.js";
 import CourseModel from "./course.model.js";
 import { getCourseCodeCaseInsensitiveRegex } from "../../utils/course.js";
@@ -7,7 +8,7 @@ import {
   computePopulatedFolderSubtreeCount,
 } from "../../utils/folder.js";
 
-export async function readCourse(normalizedCode) {
+export async function readCourse(normalizedCode, user) {
   const courseObj = await CourseModel.findOne({
     code: getCourseCodeCaseInsensitiveRegex(normalizedCode),
   })
@@ -25,6 +26,7 @@ export async function readCourse(normalizedCode) {
     courseObj.children = courseObj.children.filter((folder) =>
       belongsToCourse(folder, normalizedCode),
     );
+    await filterPending(courseObj.children, user);
     for (const childFolder of courseObj.children) {
       computePopulatedFolderSubtreeCount(childFolder, normalizedCode);
     }

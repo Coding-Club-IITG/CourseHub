@@ -18,7 +18,7 @@ router.put("/verify/:id", isAuthenticated, isBR, manageFile, verifyFile);
 router.delete("/unverify/:id", isAuthenticated, isBR, manageFile, unverifyFile);
 // route to download file
 router.post("/download", downloadFiles);
-router.get("/link/:id", getFileLink);
+router.get("/link/:id", isAuthenticated, getFileLink);
 router.put("/rename/:id", isAuthenticated, isBR, manageFile, renameFile);
 
 export default router;

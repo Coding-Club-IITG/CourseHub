@@ -1,3 +1,4 @@
+import { canSeeFile, reviewableFiles } from "../file/visibility.js";
 import { registeredBR } from "../br/registry.js";
 import Contribution from "./contribution.model.js";
 import Joi from "joi";
@@ -8,10 +9,7 @@ import fs from "fs";
 import path from "path";
 import { FolderModel, FileModel } from "../course/course.model.js";
 import logger from "../../utils/logger.js";
-import {
-  normalizeCourseCode,
-  getCourseCodeCaseInsensitiveRegex,
-} from "../../utils/course.js";
+import { normalizeCourseCode } from "../../utils/course.js";
 import {
   getAccessToken,
   clearAccessTokenCache,
@@ -201,29 +199,20 @@ async function GetContributionsUpdatedSince(req, res, next) {
   return res.json({ codes, contributions });
 }
 
-async function GetBrContribution(req, res, next) {
-  try {
-    const { courses } = req.body;
-
-    if (!courses || !Array.isArray(courses)) {
-      return res.status(400).json({ error: "courses array required" });
-    }
-    const codes = courses
-      .map((course) => normalizeCourseCode(course.code))
-      .filter(Boolean);
-    const contributions = await Contribution.find({
-      courseCode: { $in: codes.map(getCourseCodeCaseInsensitiveRegex) },
-    }).populate({
-      path: "files",
-    });
-    const unverifiedContributions = contributions.filter((c) =>
-      c.files.some((f) => f.isVerified === false),
-    );
-
-    res.json({ unverifiedContributions });
-  } catch (error) {
-    next(error);
-  }
+async function GetBrContribution(req, res) {
+  const pending = await FileModel.distinct("_id", {
+    isVerified: { $ne: true },
+  });
+  const allowed = await reviewableFiles(pending, req.managedCourses);
+  const unverifiedContributions = !allowed.size
+    ? []
+    : await Contribution.find({ files: { $in: [...allowed] } })
+        .populate({
+          path: "files",
+          match: { _id: { $in: [...allowed] }, isVerified: { $ne: true } },
+        })
+        .lean();
+  res.json({ unverifiedContributions });
 }
 
 async function viewFile(req, res, next) {
@@ -233,7 +222,7 @@ async function viewFile(req, res, next) {
     if (!file) {
       return res.status(404).json({ message: "File not found" });
     }
-    if (!file.isVerified && !(await registeredBR(req.user.email))) {
+    if (!(await canSeeFile(req.user, file))) {
       return res.status(403).json({ message: "File is not verified" });
     }
     const getResponse = async () => {

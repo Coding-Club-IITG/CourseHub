@@ -13,6 +13,7 @@ const ContributionSchema = Schema(
   { timestamps: true },
 );
 
+ContributionSchema.index({ files: 1 });
 const Contribution = model("Contribution", ContributionSchema);
 
 export default Contribution;

@@ -1,3 +1,4 @@
+import isAdmin from "../../middleware/is-admin.js";
 import { isBR } from "../../middleware/is-br.js";
 import express from "express";
 const router = express.Router();
@@ -10,7 +11,7 @@ const upload = multer({
   dest: "external/uploads",
 });
 router.get("/", isAuthenticated, ContributionController.GetMyContributions);
-router.get("/all", ContributionController.GetAllContributions);
+router.get("/all", isAdmin, ContributionController.GetAllContributions);
 router.post(
   "/",
   isAuthenticated,
@@ -23,6 +24,7 @@ router.post(
 );
 router.post(
   "/updated",
+  isAdmin,
   catchAsync(ContributionController.GetContributionsUpdatedSince),
 );
 router.post(

@@ -72,7 +72,7 @@ export const getUser = async (req, res, next) => {
     UserUpdate.exists({ rollNumber: user.rollNumber }),
     registeredBR(user.email),
     // If the optional read fails, leave retries to the normal browse screen.
-    code ? readCourse(code).catch(() => null) : null,
+    code ? readCourse(code, user).catch(() => null) : null,
   ]);
   if (!userUpdated) {
     await studentSessions.end(req, res, User);

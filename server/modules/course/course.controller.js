@@ -10,7 +10,7 @@ import {
 } from "../../utils/course.js";
 import { readCourse, recordCourseOpen } from "./browse.js";
 
-const createCourse = async (code) => {
+const createCourse = async (code, user) => {
   const normalizedCode = normalizeCourseCode(code);
   const courseLookupKey = `${normalizedCode.slice(0, 2)} ${normalizedCode.slice(-3)}`;
   await CourseModel.create({
@@ -23,7 +23,7 @@ const createCourse = async (code) => {
   // Bootstrap folders
   await bootstrapCourseFolders(normalizedCode);
 
-  return readCourse(normalizedCode);
+  return readCourse(normalizedCode, user);
 };
 
 export const getCourse = async (req, res, next) => {
@@ -33,7 +33,8 @@ export const getCourse = async (req, res, next) => {
   const normalizedCode = normalizeCourseCode(code);
   if (!normalizedCode) throw new AppError(400, "Missing Course Id");
   const courseObj =
-    (await readCourse(normalizedCode)) || (await createCourse(normalizedCode));
+    (await readCourse(normalizedCode, req.user)) ||
+    (await createCourse(normalizedCode, req.user));
   if (!courseObj) throw new AppError(500, "Failed to create course");
 
   recordCourseOpen(courseObj, req.user);

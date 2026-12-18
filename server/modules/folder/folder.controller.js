@@ -1,3 +1,4 @@
+import { filterPending } from "../file/visibility.js";
 import { belongsToCourse, coursesForTarget } from "../course/membership.js";
 import { FolderModel } from "../course/course.model.js";
 import { deleteFile } from "../file/removal.js";
@@ -114,6 +115,7 @@ async function getFolderContent(req, res) {
     if (!belongsToCourse(folderObj, courseCode)) {
       return res.status(404).json({ message: "Folder not found" });
     }
+    await filterPending([folderObj], req.user);
     computePopulatedFolderSubtreeCount(folderObj, courseCode);
 
     return res.set("Cache-Control", "private, no-store").json(folderObj);

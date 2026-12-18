@@ -14,9 +14,7 @@ import { useEffect, useState } from "react";
 import emptyContributions from "./empty-contributions.svg";
 
 const Contrisection = () => {
-  const { isBR, courses, previousCourses } = useSelector(
-    (state) => state.user.user,
-  );
+  const { isBR } = useSelector((state) => state.user.user);
   const [result, setResult] = useState(null);
   const [attempt, setAttempt] = useState(0);
   useEffect(() => {
@@ -24,10 +22,7 @@ const Contrisection = () => {
     async function load() {
       try {
         const response = isBR
-          ? await GetBrContribution([
-              ...(courses || []),
-              ...(previousCourses?.flatMap((sem) => sem.courses) || []),
-            ])
+          ? await GetBrContribution()
           : await GetMyContributions();
         const entries = isBR
           ? response.data?.unverifiedContributions
@@ -51,7 +46,7 @@ const Contrisection = () => {
     return () => {
       active = false;
     };
-  }, [isBR, courses, previousCourses, attempt]);
+  }, [isBR, attempt]);
   const retry = () => {
     setResult(null);
     setAttempt((n) => n + 1);
