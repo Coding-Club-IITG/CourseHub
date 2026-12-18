@@ -24,7 +24,12 @@ import {
   handleContribution,
 } from "./admin-dashboard.controller.js";
 import { getAllPendingContributions } from "./admin-dashboard.controller.js";
+import { overview, upload, stagePart, action } from "../academic/imports.js";
 const router = express.Router();
+router.get("/semester", isAdmin, catchAsync(overview));
+router.post("/semester", isAdmin, limited(action, imports));
+router.post("/semester/upload", isAdmin, limited(csvUpload(upload), imports));
+router.post("/semester/part", isAdmin, limited(csvUpload(stagePart), imports));
 
 router.post("/auth/login", limited(adminLogin, adminPeer, adminAttempts));
 router.post("/auth/logout", catchAsync(adminLogout));
