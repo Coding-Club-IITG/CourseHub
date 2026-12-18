@@ -1,3 +1,4 @@
+import "dotenv/config";
 import { randomUUID } from "node:crypto";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
@@ -5,7 +6,7 @@ import mongoose from "mongoose";
 import axios from "axios";
 import qs from "qs";
 import dotenv from "dotenv";
-import config from "../config/default.js";
+import { databaseTarget } from "./database-target.js";
 import { academicTerm } from "../config/academic.js";
 import CourseAllotment from "../modules/course/course-allotment.model.js";
 import {
@@ -98,7 +99,9 @@ if (process.argv[1] === __filename) {
   const correlationId = randomUUID();
   let exitCode = 0;
   try {
-    await mongoose.connect(config.mongoURI);
+    await mongoose.connect(databaseTarget(), {
+      serverSelectionTimeoutMS: 5000,
+    });
     await runSync({ correlationId });
   } catch {
     exitCode = 1;

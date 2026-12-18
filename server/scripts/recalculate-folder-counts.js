@@ -1,40 +1,14 @@
+import "dotenv/config";
+import { databaseTarget } from "./database-target.js";
 import mongoose from "mongoose";
-import dotenv from "dotenv";
 import { FolderModel } from "../modules/course/course.model.js";
 import { calculateFolderSubtreeCount } from "../utils/folder.js";
 
-dotenv.config();
-
-const envUri =
-  process.env.MONGODB_URI ||
-  process.env.MONGO_URI ||
-  "mongodb://localhost:27017/coursehub";
-// Prepare fallback URIs if host.docker.internal cannot be resolved outside container
-const candidateUris = [
-  envUri,
-  envUri.replace("host.docker.internal", "127.0.0.1"),
-  envUri.replace("host.docker.internal", "localhost"),
-  "mongodb://127.0.0.1:27017/coursehub",
-  "mongodb://localhost:27017/coursehub",
-];
-
-async function connectToMongo() {
-  for (const uri of [...new Set(candidateUris)]) {
-    try {
-      console.log(`Connecting to MongoDB at: ${uri}`);
-      await mongoose.connect(uri, { serverSelectionTimeoutMS: 3000 });
-      console.log("Connected to MongoDB successfully.");
-      return;
-    } catch (err) {
-      console.warn(`Connection failed for ${uri}: ${err.message}`);
-    }
-  }
-  throw new Error("Could not connect to any MongoDB candidate URI.");
-}
-
 async function runRecalculation() {
   try {
-    await connectToMongo();
+    await mongoose.connect(databaseTarget(), {
+      serverSelectionTimeoutMS: 5000,
+    });
 
     console.log("Fetching all folders...");
     const allFolders = await FolderModel.find({}).select("_id name childType");
@@ -55,11 +29,14 @@ async function runRecalculation() {
     }
 
     console.log("Folder file count recalculation completed successfully!");
-    process.exit(0);
-  } catch (err) {
-    console.error("Error running recalculation:", err);
-    process.exit(1);
+  } catch {
+    console.error(
+      "Folder recalculation failed. Check MONGO_URI and folder records.",
+    );
+    process.exitCode = 1;
+  } finally {
+    await mongoose.disconnect();
   }
 }
 
-runRecalculation();
+await runRecalculation();

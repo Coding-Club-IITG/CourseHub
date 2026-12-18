@@ -2,7 +2,7 @@ import dotenv from "dotenv";
 import mongoose from "mongoose";
 import path from "path";
 import { fileURLToPath } from "url";
-import config from "../config/default.js";
+import { databaseTarget } from "./database-target.js";
 import EventModel, { EXAM_DATES_ID } from "../modules/event/event.model.js";
 import BR from "../modules/br/br.model.js";
 
@@ -54,14 +54,9 @@ const seedBrFromEnv = async () => {
 
 const seedExamDates = async () => {
   try {
-    const mongoUri = config.mongoURI || process.env.MONGODB_URI;
-
-    if (!mongoUri) {
-      throw new Error("MONGO_URI (or MONGODB_URI) is missing in environment");
-    }
-
+    const mongoUri = databaseTarget();
     console.log("Connecting to MongoDB...");
-    await mongoose.connect(mongoUri);
+    await mongoose.connect(mongoUri, { serverSelectionTimeoutMS: 5000 });
     console.log("Connected.");
 
     console.log("Clearing existing exam date documents...");
@@ -77,8 +72,8 @@ const seedExamDates = async () => {
 
     console.log("Seed completed successfully.");
     console.log(created);
-  } catch (error) {
-    console.error("Failed to seed exam dates:", error);
+  } catch {
+    console.error("Failed to seed exam dates. Check MONGO_URI and EMAIL_ID.");
     process.exitCode = 1;
   } finally {
     await mongoose.connection.close();

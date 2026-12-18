@@ -1,3 +1,4 @@
+import { databaseTarget } from "./database-target.js";
 import mongoose from "mongoose";
 import Admin from "../modules/admin/admin.model.js";
 
@@ -15,8 +16,7 @@ async function provision() {
   ) {
     throw new Error();
   }
-  const uri = process.env.MONGO_URI;
-  if (!uri) throw new Error();
+  const uri = databaseTarget();
 
   let input = "";
   process.stdin.setEncoding("utf8");

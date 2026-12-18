@@ -1,3 +1,4 @@
+import { databaseTarget } from "./database-target.js";
 import { randomBytes } from "node:crypto";
 import http from "node:http";
 import path from "node:path";
@@ -178,8 +179,7 @@ export function requestConsent() {
 
 async function main() {
   dotenv.config({ path: path.resolve(path.dirname(filename), "../.env") });
-  if (!process.env.MONGO_URI) throw new Error("Missing database");
-  await mongoose.connect(process.env.MONGO_URI);
+  await mongoose.connect(databaseTarget(), { serverSelectionTimeoutMS: 5000 });
   await requestConsent();
   console.log("OneDrive authorization saved.");
 }
