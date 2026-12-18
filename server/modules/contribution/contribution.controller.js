@@ -5,11 +5,8 @@ import UploadFile from "../../services/upload-file.js";
 import path from "path";
 import { FolderModel, FileModel } from "../course/course.model.js";
 import { normalizeCourseCode } from "../../utils/course.js";
-import {
-  getAccessToken,
-  clearAccessTokenCache,
-} from "../onedrive/onedrive.controller.js";
-import axios from "axios";
+import { driveItem, transfer } from "../../services/graph.js";
+import { pipeline } from "node:stream/promises";
 
 async function GetAllContributions(req, res, next) {
   const allContributions = await Contribution.find({});
@@ -88,40 +85,21 @@ async function viewFile(req, res, next) {
     if (!(await canSeeFile(req.user, file))) {
       return res.status(403).json({ message: "File is not verified" });
     }
-    const getResponse = async () => {
-      const accessToken = await getAccessToken();
-      if (!accessToken) {
-        return res.status(500).json({ message: "Access token not found" });
-      }
-      const response = await axios.get(
-        `https://graph.microsoft.com/v1.0/me/drive/items/${file.fileId}/content`,
-        {
-          headers: {
-            Authorization: `Bearer ${accessToken}`,
-          },
-          responseType: "stream",
-        },
-      );
-
-      res.setHeader("Content-Type", response.headers["content-type"]);
-      res.setHeader("Content-Length", response.headers["content-length"]);
-
-      const downloadStream = response.data;
-      res.on("close", () => {
-        downloadStream.destroy();
-      });
-      downloadStream.pipe(res);
-    };
-    try {
-      await getResponse();
-    } catch (err) {
-      if (err.response?.status === 401) {
-        clearAccessTokenCache();
-        return await getResponse();
-      }
-      throw err;
+    const controller = new AbortController();
+    res.once("close", () => controller.abort());
+    const { signal } = controller;
+    const { data } = await driveItem(file.fileId, { signal });
+    const response = await transfer(data["@microsoft.graph.downloadUrl"], {
+      signal,
+      responseType: "stream",
+    });
+    for (const header of ["content-type", "content-length"]) {
+      if (response.headers[header])
+        res.setHeader(header, response.headers[header]);
     }
+    await pipeline(response.data, res, { signal });
   } catch (error) {
+    if (res.headersSent || res.destroyed) return;
     next(error);
   }
 }

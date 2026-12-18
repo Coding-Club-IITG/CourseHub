@@ -1,6 +1,5 @@
 import fs from "fs";
-import { getAccessToken } from "../modules/onedrive/onedrive.controller.js";
-import axios from "axios";
+import { driveItem, transfer } from "./graph.js";
 import { FileModel } from "../modules/course/course.model.js";
 import logger from "../utils/logger.js";
 import { logGraphError } from "../utils/graph-error.js";
@@ -9,17 +8,14 @@ import { uploadThumbnail, deleteThumbnail } from "./imagekit.js";
 const parent_item_id = process.env.ONEDRIVE_FOLDER_ID;
 
 async function createUploadSession(folderId, fileName) {
-  const access_token = await getAccessToken();
-  const url = `https://graph.microsoft.com/v1.0/me/drive/items/${folderId}:/${encodeURIComponent(fileName)}:/createUploadSession`;
-  const config = {
-    headers: {
-      Authorization: `Bearer ${access_token}`,
-    },
-  };
-
   try {
-    const { data } = await axios.post(url, {}, config);
-    return { url: data?.uploadUrl, access_token };
+    const { data } = await driveItem(folderId, {
+      method: "post",
+      action: "createUploadSession",
+      uploadName: fileName,
+      data: {},
+    });
+    return { url: data?.uploadUrl };
   } catch (error) {
     logGraphError(logger, error);
     return false;
@@ -40,33 +36,16 @@ async function UploadFile(filePath, fileName, verified) {
     });
     return null;
   }
-  const { url, access_token } = session;
   const file = await fs.promises.readFile(filePath);
-  const config = {
-    headers: {
-      "Content-Range": `bytes 0-${file.length - 1}/${file.length}`,
-    },
-  };
   try {
-    const { data } = await axios.put(url, file, config);
-    const createurllink = `https://graph.microsoft.com/v1.0/me/drive/items/${data.id}/createLink`;
-    const thumbnaillink = `https://graph.microsoft.com/v1.0/me/drive/items/${data.id}/thumbnails`;
-
-    // Run createLink and thumbnail fetch in parallel
+    const { data } = await transfer(session.url, { body: file });
     const [urldata, thumbnaildata] = await Promise.all([
-      axios.post(
-        createurllink,
-        { type: "view", scope: "organization" },
-        {
-          headers: {
-            Authorization: `Bearer ${access_token}`,
-            "Content-Type": "application/json",
-          },
-        },
-      ),
-      axios.get(thumbnaillink, {
-        headers: { Authorization: `Bearer ${access_token}` },
+      driveItem(data.id, {
+        method: "post",
+        action: "createLink",
+        data: { type: "view", scope: "organization" },
       }),
+      driveItem(data.id, { action: "thumbnails" }),
     ]);
 
     const tempThumbnailUrl = thumbnaildata.data.value?.[0]?.medium?.url;
@@ -88,7 +67,7 @@ async function UploadFile(filePath, fileName, verified) {
     if (tempThumbnailUrl) {
       (async () => {
         try {
-          const imgResponse = await axios.get(tempThumbnailUrl, {
+          const imgResponse = await transfer(tempThumbnailUrl, {
             responseType: "arraybuffer",
           });
           const {
@@ -145,12 +124,8 @@ async function DeleteFile(fileId) {
     throw new Error("Invalid storage file ID");
   }
 
-  const accessToken = await getAccessToken();
-  const url = `https://graph.microsoft.com/v1.0/me/drive/items/${encodeURIComponent(fileId)}`;
-  const headers = { Authorization: `Bearer ${accessToken}` };
   try {
-    const { data } = await axios.get(url, {
-      headers,
+    const { data } = await driveItem(fileId, {
       params: { $select: "id,eTag,file,folder,remoteItem,package,root" },
     });
     if (
@@ -166,9 +141,7 @@ async function DeleteFile(fileId) {
     }
 
     // A concurrent replacement must not turn a checked file into another target.
-    await axios.delete(url, {
-      headers: { ...headers, "If-Match": data.eTag },
-    });
+    await driveItem(fileId, { method: "delete", etag: data.eTag });
   } catch (err) {
     logGraphError(logger, err);
     throw new Error("Unable to remove storage file");
@@ -197,19 +170,11 @@ async function DeleteFile(fileId) {
 }
 
 async function RenameOneDriveFile(fileId, newName) {
-  const access_token = await getAccessToken();
-  const url = `https://graph.microsoft.com/v1.0/me/drive/items/${fileId}`;
-  const config = {
-    headers: {
-      Authorization: `Bearer ${access_token}`,
-      "Content-Type": "application/json",
-    },
-  };
-  const _data = {
-    name: newName,
-  };
   try {
-    const { data } = await axios.patch(url, _data, config);
+    const { data } = await driveItem(fileId, {
+      method: "patch",
+      data: { name: newName },
+    });
     return data;
   } catch (err) {
     logGraphError(logger, err);

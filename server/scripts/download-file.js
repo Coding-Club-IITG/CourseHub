@@ -1,4 +1,4 @@
-import { getAccessToken } from "../modules/onedrive/onedrive.controller.js";
+import { getAccessToken } from "../services/drive-access.js";
 import logger from "../utils/logger.js";
 import { extractGraphErrorDetails } from "../utils/graph-error.js";
 
