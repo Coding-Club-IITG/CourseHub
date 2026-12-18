@@ -1,11 +1,10 @@
 import { model, Schema } from "mongoose";
-import Joi from "joi";
-import axios from "axios";
 import { addSessions } from "../auth/session.js";
 import { getRandomColor } from "../../utils/generate-random-color.js";
 import { normalizeCourseCode } from "../../utils/course.js";
 
 const userSchema = Schema({
+  instituteId: { type: String, select: false, unique: true, sparse: true },
   name: { type: String, required: true },
   email: { type: String, required: true, unique: true },
   rollNumber: { type: Number, required: true, unique: true },
@@ -53,30 +52,6 @@ addSessions(userSchema);
 const User = model("User", userSchema);
 export default User;
 
-export const validateUser = function (obj) {
-  const joiSchema = Joi.object({
-    name: Joi.string().min(4).required(),
-    email: Joi.string().email().required(),
-    rollNumber: Joi.number().required(),
-    // branch: Joi.string().required(),
-    semester: Joi.number().required(),
-    degree: Joi.string().required(),
-    courses: Joi.array().required(),
-    isBR: Joi.boolean().optional(),
-    previousCourses: Joi.array()
-      .items(
-        Joi.object({
-          semester: Joi.number().required(),
-          year: Joi.number().required(),
-          courses: Joi.array().required(),
-        }),
-      )
-      .required(),
-    department: Joi.string().required(),
-    readOnly: Joi.array().required(),
-  });
-  return joiSchema.validate(obj);
-};
 export const updateUserData = async (userId, userData) => {
   const doc = await User.findById(userId).orFail();
   if (userData.newUserData.newUserName) {
@@ -87,42 +62,6 @@ export const updateUserData = async (userId, userData) => {
     return;
   }
   await doc.save();
-};
-
-export const getUserFromToken = async function (access_token) {
-  try {
-    var config = {
-      method: "get",
-      url: "https://graph.microsoft.com/v1.0/me",
-      headers: {
-        Authorization: `Bearer ${access_token}`,
-      },
-    };
-    const response = await axios.get(config.url, {
-      headers: config.headers,
-    });
-
-    return response;
-  } catch {
-    return false;
-  }
-};
-
-// export const findUserWithRollNumber = async function (rollNumber) {
-// 	const user = await User.findOne({ rollNumber: rollNumber });
-// 	if (!user) return false;
-// 	return user;
-// };
-
-export const findUserWithEmail = async function (email) {
-  const normalizedEmail = email?.toString().trim().toLowerCase();
-  if (!normalizedEmail) return false;
-  const user = await User.findOne({ email: normalizedEmail }).collation({
-    locale: "en",
-    strength: 2,
-  });
-  if (!user) return false;
-  return user;
 };
 
 export const addToFavourites = async (userid, name, id, path, code) => {

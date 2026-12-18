@@ -7,11 +7,7 @@ import appConfig from "../../config/default.js";
 
 import { completeLogin } from "./sign-in.js";
 
-import {
-  findUserWithEmail,
-  getUserFromToken,
-  validateUser,
-} from "../user/user.model.js";
+import { resolveStudent, studentIdentity } from "./identity.js";
 
 import User from "../user/user.model.js";
 
@@ -28,8 +24,6 @@ import BR from "../br/br.model.js";
 import CourseAllotment from "../course/course-allotment.model.js";
 import logger from "../../utils/logger.js";
 import { needsPreviousCourseSync } from "../../utils/course-history.js";
-
-const normalizeEmail = (email) => email?.toString().trim().toLowerCase();
 
 // Helper function to get course names from database and courselist
 async function resolveCourseNames(courseCodes, dbCourses) {
@@ -324,43 +318,6 @@ export const fetchPreviousCourses = async (rollNumber) => {
 // Keep existing BR refresh callers compatible with the shared course history fetcher.
 export const fetchCoursesForBr = fetchPreviousCourses;
 
-const getDepartment = async (access_token, roll) => {
-  let rollstring = roll.toString();
-  const rollmap = {
-    "06": "Biosciences and Bioengineering",
-    "07": "Chemical Engineering",
-    22: "Chemical Science and Technology",
-    "04": "Civil Engineering",
-    "01": "Computer Science and Engineering",
-    50: "Data Science and Artificial Intelligence",
-    "02": "Electronics and Communication Engineering",
-    "08": "Electronics and Electrical Engineering",
-    51: "Energy Engineering",
-    21: "Engineering Physics",
-    23: "Mathematics and Computing",
-    "03": "Mechanical Engineering",
-  };
-  if (rollstring.slice(2, 4) == "01" && rollstring.slice(4, 6) != "05") {
-    const dep = rollmap[rollstring.slice(4, 6)];
-    if (dep) return rollmap[rollstring.slice(4, 6)];
-  }
-  var config = {
-    method: "get",
-    url: "https://graph.microsoft.com/beta/me/profile",
-    headers: {
-      Authorization: `Bearer ${access_token}`,
-      "Content-Type": "application/x-www-form-urlencoded",
-      Accept:
-        "text/html,application/xhtml+xml,application/xml;q=0.9,image/webp,image/apng,*/*;q=0.8",
-      Host: "graph.microsoft.com",
-    },
-  };
-  const response = await axios.get(config.url, {
-    headers: config.headers,
-  });
-  return response.data.positions[0].detail.company.department;
-};
-
 function calculateSemester(rollNumber) {
   const year = parseInt(rollNumber.slice(0, 2));
   const currdate = new Date();
@@ -373,22 +330,9 @@ function calculateSemester(rollNumber) {
 
 export const redirectHandler = async (req, res, next) => {
   let newUser = false;
-  const AccessToken = await completeLogin(req, res);
-
-  const userFromToken = await getUserFromToken(AccessToken);
-
-  if (!userFromToken || !userFromToken.data) {
-    throw new AppError(401, "Access Denied");
-  }
-
-  const roll = userFromToken.data.surname;
-  const normalizedEmail = normalizeEmail(userFromToken.data.mail);
-
-  if (!roll) {
-    throw new AppError(401, "Sign in using Institute Account");
-  }
-
-  let existingUser = await findUserWithEmail(normalizedEmail);
+  const profile = await studentIdentity(await completeLogin(req, res));
+  const { roll, email: normalizedEmail } = profile;
+  let existingUser = await resolveStudent(profile);
 
   let br = await BR.findOne({ email: normalizedEmail }).collation({
     locale: "en",
@@ -396,28 +340,29 @@ export const redirectHandler = async (req, res, next) => {
   });
 
   if (!existingUser) {
-    const department = await getDepartment(AccessToken, roll);
-
     const userData = {
-      name: userFromToken.data.displayName,
-      degree: userFromToken.data.jobTitle,
-      rollNumber: userFromToken.data.surname,
+      instituteId: profile.instituteId,
+      name: profile.name,
+      degree: profile.degree,
+      rollNumber: Number(roll),
       email: normalizedEmail,
-      semester: calculateSemester(userFromToken.data.surname),
+      semester: calculateSemester(roll),
       courses: [],
-      department: department,
+      department: profile.department,
       isBR: br ? true : false,
       previousCourses: [],
       readOnly: [],
     };
 
-    const { error } = validateUser(userData);
-    if (error) {
-      throw new AppError(500, error.message);
+    try {
+      existingUser = await User.create(userData);
+    } catch (error) {
+      if (error.code !== 11000) throw error;
+      throw new AppError(
+        409,
+        "Account already registered. Please sign in again.",
+      );
     }
-
-    const user = new User(userData);
-    existingUser = await user.save();
     newUser = true;
   }
 
@@ -429,7 +374,7 @@ export const redirectHandler = async (req, res, next) => {
   let userUpdated = await UserUpdate.findOne({ rollNumber: roll });
 
   if (existingUser && !userUpdated) {
-    existingUser.semester = calculateSemester(userFromToken.data.surname);
+    existingUser.semester = calculateSemester(roll);
     await existingUser.save();
     const newUpdation = new UserUpdate({ rollNumber: roll });
     await newUpdation.save();
