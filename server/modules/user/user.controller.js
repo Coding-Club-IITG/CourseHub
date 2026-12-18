@@ -1,11 +1,10 @@
 import { studentSessions } from "../auth/session.js";
 import AppError from "../../utils/app-error.js";
 import logger from "../../utils/logger.js";
-import User, { RemoveCourse } from "./user.model.js";
+import User from "./user.model.js";
 import {
   addToFavourites,
   removeFromFavourites,
-  AddNewCourse,
   AddReadOnlyCourse,
   RemoveReadOnly,
 } from "./user.model.js";
@@ -113,18 +112,6 @@ export const addToFavouriteController = async (req, res, next) => {
   );
   return res.status(200).json(updatedUser);
 };
-export const addNewCourse = async (req, res, next) => {
-  const data = req.body;
-  if (!data.code || !data.name) return res.sendStatus(400);
-
-  const updatedUser = await AddNewCourse(
-    req.user._id,
-    normalizeCourseCode(data.code),
-    data.name,
-  );
-  return res.status(200).json(updatedUser);
-};
-
 export const addReadOnly = async (req, res, next) => {
   const data = req.body;
   if (!data.code || !data.name) return res.sendStatus(400);
@@ -134,17 +121,6 @@ export const addReadOnly = async (req, res, next) => {
     normalizeCourseCode(data.code),
     data.name,
   );
-  return res.status(200).json(updatedUser);
-};
-
-export const deleteCourse = async (req, res, next) => {
-  const { code } = req.params;
-  if (!code) return res.sendStatus(400);
-  const updatedUser = await RemoveCourse(
-    req.user._id,
-    normalizeCourseCode(code),
-  );
-
   return res.status(200).json(updatedUser);
 };
 
