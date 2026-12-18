@@ -6,9 +6,8 @@ registerPlugin(FilePondPluginFileValidateSize);
 import "filepond/dist/filepond.min.css";
 import { useMemo, useRef, useState } from "react";
 import "./styles.scss";
-import { v4 as uuidv4 } from "uuid";
 import { CreateNewContribution } from "../../api/contribution";
-import { useDispatch, useSelector, useStore } from "react-redux";
+import { useDispatch, useStore } from "react-redux";
 import { toast } from "../../feedback";
 import server from "../../api/server";
 import { UpdateFolder } from "../../actions/file-browser-actions";
@@ -78,15 +77,12 @@ function applyUploadName(data) {
 
 const Contributions = ({ onClose }) => {
   const store = useStore();
-  const uploadedBy = useSelector((state) => state.user.user._id);
-  const userName = useSelector((state) => state.user.user.name);
   // Keep the duplicate check and every retry tied to the original destination.
   const [{ currentFolder, currentCourseCode }] = useState(() => {
     const { currentFolder, currentCourseCode } = store.getState().fileBrowser;
     return { currentFolder, currentCourseCode };
   });
-  const [contributionId] = useState(uuidv4);
-  const created = useRef(false);
+  const contributionId = useRef(null);
   const dispatch = useDispatch();
   const [isUploading, setIsUploading] = useState(false);
   const [fileItems, setFileItems] = useState([]);
@@ -153,20 +149,18 @@ const Contributions = ({ onClose }) => {
     setIsUploading(true);
     setFileFeedback("");
     try {
-      if (!created.current) {
-        await CreateNewContribution({
-          parentFolder: currentFolder._id,
-          courseCode:
-            currentCourseCode ||
-            currentFolder.courses?.[0] ||
-            currentFolder.course,
-          description: "default",
-          approved: false,
-          contributionId,
-          uploadedBy,
-        });
-        created.current = true;
-      }
+      // A retry is a new draft for failed files only.
+      const { data } = await CreateNewContribution({
+        parentFolder: currentFolder._id,
+        courseCode:
+          currentCourseCode ||
+          currentFolder.courses?.[0] ||
+          currentFolder.course,
+        description: "default",
+        count: pending.length,
+      });
+      if (!data.contributionId) throw new Error("Missing contribution");
+      contributionId.current = data.contributionId;
       // Wait for every queued transfer before allowing another attempt.
       const results = await Promise.allSettled(
         pending.map((item) => pond.current.processFile(item.id)),
@@ -466,10 +460,8 @@ const Contributions = ({ onClose }) => {
               url: `${server}/api/contribution/upload`,
               process: {
                 ondata: applyUploadName,
-                headers: {
-                  "contribution-id": contributionId,
-                  username: userName,
-                },
+                withCredentials: true,
+                headers: () => ({ "contribution-id": contributionId.current }),
               },
             }}
             instantUpload={false}

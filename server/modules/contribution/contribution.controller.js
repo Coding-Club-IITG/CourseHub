@@ -1,9 +1,6 @@
 import { canSeeFile, reviewableFiles } from "../file/visibility.js";
-import { registeredBR } from "../br/registry.js";
 import Contribution from "./contribution.model.js";
-import Joi from "joi";
 import AppError from "../../utils/app-error.js";
-import validatePayload from "../../utils/validate.js";
 import UploadFile from "../../services/upload-file.js";
 import fs from "fs";
 import path from "path";
@@ -16,166 +13,41 @@ import {
 } from "../onedrive/onedrive.controller.js";
 import axios from "axios";
 
-async function ContributionCreation(contributionId, data) {
-  const existingContribution = await Contribution.findOne({ contributionId });
-  if (!existingContribution) {
-    const newContribution = await Contribution.create({
-      ...data,
-      contributionId,
-    });
-    return newContribution;
-  }
-  if (
-    existingContribution.uploadedBy !== data.uploadedBy ||
-    String(existingContribution.parentFolder) !== data.parentFolder ||
-    existingContribution.courseCode !== data.courseCode
-  )
-    throw new AppError(409, "Contribution already exists");
-  return existingContribution;
-}
-
-async function HandleFileToDB(contributionId, fileId) {
-  const existingContribution = await Contribution.findOne({ contributionId });
-
-  if (!existingContribution) {
-    const newContribution = await Contribution.create({
-      contributionId,
-      files: [fileId],
-    });
-    return newContribution;
-  }
-
-  const parentFolder = existingContribution.parentFolder
-    ? await FolderModel.findOne({ _id: existingContribution.parentFolder })
-    : null;
-
-  existingContribution.files.push(fileId);
-  if (parentFolder) {
-    parentFolder.children.push(fileId);
-    await parentFolder.save();
-  }
-  await existingContribution.save();
-  return existingContribution;
-}
-
 async function GetAllContributions(req, res, next) {
   const allContributions = await Contribution.find({});
   res.json(allContributions);
 }
 
-async function HandleFileUpload(req, res, next) {
-  logger.info("Handling File Upload");
-  const contributionId = req.headers["contribution-id"];
-  const username = req.headers.username || "user";
-  const files = req.files;
-  if (!files || files.length === 0) {
-    return res.status(400).json({ error: "No files were uploaded" });
+async function HandleFileUpload(req, res) {
+  const { draft, verified } = req.submission;
+  const file = req.file;
+  if (!file) throw new AppError(400, "File required");
+  try {
+    const { name, ext } = path.parse(file.originalname);
+    const author = req.user.name.replace(/[\\/:*?"<>|~\x00-\x1f]/g, "_");
+    const displayName = name + "~" + author + ext;
+    const fileId = await UploadFile(file.path, displayName, verified);
+    if (!fileId) throw new AppError(502, "File upload failed");
+    const added = await Contribution.updateOne(
+      { _id: draft._id, uploadedBy: String(req.user._id) },
+      {
+        $addToSet: { files: fileId },
+        ...(!verified && { $set: { approved: false } }),
+      },
+    );
+    if (!added.matchedCount) throw new AppError(409, "Contribution closed");
+    const linked = await FolderModel.updateOne(
+      { _id: draft.parentFolder, childType: "File" },
+      { $addToSet: { children: fileId } },
+    );
+    if (!linked.matchedCount)
+      throw new AppError(409, "Destination unavailable");
+    return res.send(String(fileId));
+  } finally {
+    await fs.promises
+      .unlink(file.path)
+      .catch(() => logger.warn("Could not remove staged file"));
   }
-
-  const uploadedFiles = [];
-
-  for (const file of files) {
-    try {
-      let initialPath = file.path;
-      let originalFilename = file.originalname;
-
-      let wordArr = originalFilename.split(".");
-      let fileExtension = wordArr.length > 1 ? wordArr.pop() : "";
-      let baseName = wordArr.join(".");
-      let finalFileName = `${baseName}~${username}${fileExtension ? "." + fileExtension : ""}`;
-
-      const dirName = path.dirname(initialPath);
-      const renamedPath = path.join(dirName, finalFileName);
-
-      await fs.promises.rename(initialPath, renamedPath);
-
-      // UploadFile expects directory path ending with slash/backslash
-      const finalDirPath = dirName.endsWith(path.sep)
-        ? dirName
-        : `${dirName}${path.sep}`;
-      let fileId = null;
-
-      try {
-        fileId = await UploadFile(contributionId, finalDirPath, finalFileName);
-      } catch (uploadError) {
-        logger.error("Contribution upload failed", {
-          error: uploadError,
-          attributes: {
-            dependency: "microsoft-graph",
-            operation: "upload-contribution",
-            outcome: "failure",
-            retryable: true,
-          },
-        });
-      }
-
-      if (fileId) {
-        await HandleFileToDB(contributionId, fileId);
-        uploadedFiles.push(fileId.toString());
-      }
-
-      // Cleanup local temp file
-      if (fs.existsSync(renamedPath)) {
-        await fs.promises.unlink(renamedPath).catch(() => {});
-      }
-    } catch (err) {
-      logger.error("Contribution file processing failed", {
-        error: err,
-        attributes: {
-          operation: "process-contribution",
-          outcome: "failure",
-          retryable: false,
-        },
-      });
-    }
-  }
-
-  if (uploadedFiles.length === 0) {
-    return res.status(500).json({ error: "File upload failed" });
-  }
-
-  // Return the primary file ID string or response for FilePond
-  return res.status(200).send(uploadedFiles[0]);
-}
-
-async function CreateNewContribution(req, res, next) {
-  const payloadSchema = {
-    contributionId: Joi.string().required(),
-    uploadedBy: Joi.string().required(),
-    courseCode: Joi.string().required(),
-    parentFolder: Joi.string().required(),
-    approved: Joi.bool(),
-    description: Joi.string().required(),
-  };
-  const uploader = req.user;
-  const data = {
-    ...req.body,
-    courseCode: normalizeCourseCode(req.body.courseCode),
-    uploadedBy: String(uploader._id),
-    approved: await registeredBR(uploader.email),
-  };
-
-  const valid = validatePayload(payloadSchema, data);
-  if (valid.error) {
-    return next(new AppError(400, valid.error));
-  }
-
-  const newContribution = await ContributionCreation(data.contributionId, data);
-
-  logger.metric?.("contribution_created", {
-    value: 1,
-    dimensions: {
-      courseCode: data.courseCode,
-      userId: data.uploadedBy,
-      department: uploader ? uploader.department : "unknown",
-      semester: uploader ? uploader.semester : 0,
-    },
-  });
-
-  return res.json({
-    created: true,
-    data: newContribution,
-  });
 }
 
 async function GetMyContributions(req, res, next) {
@@ -265,7 +137,6 @@ async function viewFile(req, res, next) {
 
 export default {
   GetAllContributions,
-  CreateNewContribution,
   HandleFileUpload,
   GetMyContributions,
   GetContributionsUpdatedSince,

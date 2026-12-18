@@ -2,7 +2,6 @@ import fs from "fs";
 import { getAccessToken } from "../modules/onedrive/onedrive.controller.js";
 import axios from "axios";
 import { FileModel } from "../modules/course/course.model.js";
-import Contribution from "../modules/contribution/contribution.model.js";
 import logger from "../utils/logger.js";
 import { logGraphError } from "../utils/graph-error.js";
 import { uploadThumbnail, deleteThumbnail } from "./imagekit.js";
@@ -11,7 +10,7 @@ const parent_item_id = process.env.ONEDRIVE_FOLDER_ID;
 
 async function createUploadSession(folderId, fileName) {
   const access_token = await getAccessToken();
-  const url = `https://graph.microsoft.com/v1.0/me/drive/items/${folderId}:/${fileName}:/createUploadSession`;
+  const url = `https://graph.microsoft.com/v1.0/me/drive/items/${folderId}:/${encodeURIComponent(fileName)}:/createUploadSession`;
   const config = {
     headers: {
       Authorization: `Bearer ${access_token}`,
@@ -27,7 +26,7 @@ async function createUploadSession(folderId, fileName) {
   }
 }
 
-async function UploadFile(contributionId, filePath, fileName) {
+async function UploadFile(filePath, fileName, verified) {
   const folderId = parent_item_id;
   const session = await createUploadSession(folderId, fileName);
   if (!session?.url) {
@@ -42,8 +41,7 @@ async function UploadFile(contributionId, filePath, fileName) {
     return null;
   }
   const { url, access_token } = session;
-  const existingContribution = await Contribution.findOne({ contributionId });
-  const file = fs.readFileSync(`${filePath}${fileName}`);
+  const file = await fs.promises.readFile(filePath);
   const config = {
     headers: {
       "Content-Range": `bytes 0-${file.length - 1}/${file.length}`,
@@ -75,7 +73,7 @@ async function UploadFile(contributionId, filePath, fileName) {
     const webUrl = urldata?.data?.link?.webUrl;
 
     const fileData = new FileModel({
-      isVerified: !!existingContribution?.approved,
+      isVerified: verified,
       fileId: data.id,
       size: data.size,
       thumbnail: tempThumbnailUrl ? { url: tempThumbnailUrl } : undefined,

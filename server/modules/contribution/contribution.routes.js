@@ -1,3 +1,4 @@
+import { createDraft, authorizeUpload } from "./draft.js";
 import isAdmin from "../../middleware/is-admin.js";
 import { isBR } from "../../middleware/is-br.js";
 import express from "express";
@@ -12,14 +13,12 @@ const upload = multer({
 });
 router.get("/", isAuthenticated, ContributionController.GetMyContributions);
 router.get("/all", isAdmin, ContributionController.GetAllContributions);
-router.post(
-  "/",
-  isAuthenticated,
-  catchAsync(ContributionController.CreateNewContribution),
-);
+router.post("/", isAuthenticated, catchAsync(createDraft));
 router.post(
   "/upload",
-  upload.array("file"),
+  isAuthenticated,
+  catchAsync(authorizeUpload),
+  upload.single("file"),
   catchAsync(ContributionController.HandleFileUpload),
 );
 router.post(

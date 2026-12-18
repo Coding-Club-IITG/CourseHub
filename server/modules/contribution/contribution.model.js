@@ -2,7 +2,8 @@ import { model, Schema } from "mongoose";
 
 const ContributionSchema = Schema(
   {
-    contributionId: { type: String },
+    contributionId: { type: String, index: true },
+    remaining: { type: Number, select: false },
     uploadedBy: { type: String },
     courseCode: { type: String },
     parentFolder: { type: Schema.Types.ObjectId, ref: "Folder" },
