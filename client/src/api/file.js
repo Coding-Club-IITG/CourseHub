@@ -11,16 +11,19 @@ export const verifyFile = async (file) => {
 export function thumbnailSource(url) {
   return url?.startsWith("/api/file/thumbnail/") ? root + url : url;
 }
-let batch;
-export function getThumbnail(id) {
+const batches = new Map();
+export function getThumbnail(id, repair = false) {
+  let batch = batches.get(repair);
   if (!batch) {
     const current = (batch = new Map());
+    batches.set(repair, current);
     setTimeout(async () => {
-      if (batch === current) batch = undefined;
+      if (batches.get(repair) === current) batches.delete(repair);
       let results;
       try {
         ({ data: results } = await API.post("/file/thumbnails", {
           ids: [...current.keys()],
+          repair,
         }));
       } catch {
         results = {};
@@ -32,7 +35,7 @@ export function getThumbnail(id) {
   return new Promise((resolve) => {
     if (!batch.has(id)) batch.set(id, []);
     batch.get(id).push(resolve);
-    if (batch.size === 100) batch = undefined;
+    if (batch.size === 100) batches.delete(repair);
   });
 }
 

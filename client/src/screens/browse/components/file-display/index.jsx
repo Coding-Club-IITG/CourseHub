@@ -2,7 +2,7 @@ import { canViewFile } from "../../../../utils/folder-utils";
 import { isReadOnly } from "../../../../utils/user-courses";
 import { FileStatus } from "../../../../components/ui/file-status";
 import "./styles.scss";
-import { useState, useId, useRef } from "react";
+import { useState, useId, useRef, useEffect } from "react";
 import { fileDetails, formatFileSize } from "../../../../utils/format-file";
 import { toast } from "../../../../feedback";
 import { useDispatch, useSelector } from "react-redux";
@@ -20,23 +20,50 @@ import {
 import { FileReviewDialog } from "../../../../components/ui/file-review-dialog";
 import { ItemName, ItemButton, DeleteItem } from "../item-name";
 
-function Thumbnail({ url, fileId, type }) {
-  const [replacement, setReplacement] = useState();
-  const src = replacement === undefined ? url : replacement;
+function Thumbnail({ url, fileId, type, approved }) {
+  const [src, setSrc] = useState(url);
+  const box = useRef(null);
+  const renewed = useRef(false);
+  const requested = useRef(false);
+  useEffect(() => {
+    if (src || !approved || !fileId || requested.current) return;
+    let closed = false,
+      timer;
+    const observer = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting || closed) return;
+      observer.disconnect();
+      requested.current = true;
+      getThumbnail(fileId, true).then((next) => {
+        if (closed) return;
+        if (next && next !== url && !renewed.current) {
+          setSrc(next);
+          return;
+        }
+        // One batched refresh for a completed job. Never poll a failed image.
+        timer = setTimeout(async () => {
+          const ready = await getThumbnail(fileId);
+          if (!closed && ready && ready !== url) setSrc(ready);
+        }, 3000);
+      });
+    });
+    observer.observe(box.current);
+    return () => {
+      closed = true;
+      observer.disconnect();
+      clearTimeout(timer);
+    };
+  }, [src, approved, fileId, url]);
   const recover = async () => {
-    if (replacement !== undefined || !fileId) {
-      setReplacement(null);
+    if (!approved || !fileId || renewed.current || requested.current) {
+      setSrc(null);
       return;
     }
-    try {
-      const next = await getThumbnail(fileId);
-      setReplacement(typeof next === "string" && next !== url ? next : null);
-    } catch {
-      setReplacement(null);
-    }
+    renewed.current = true;
+    const next = await getThumbnail(fileId);
+    setSrc(next && next !== src ? next : null);
   };
   return (
-    <div className="img-preview">
+    <div ref={box} className="img-preview">
       {src ? (
         <img
           loading="lazy"
@@ -89,7 +116,8 @@ const FileDisplay = ({ file, isMobileView = false }) => {
     <div className="file-display">
       <div className="file-preview">
         <Thumbnail
-          key={thumbnailUrl}
+          key={file._id + ":" + thumbnailUrl}
+          approved={file.isVerified === true}
           url={thumbnailUrl}
           fileId={file._id}
           type={type}

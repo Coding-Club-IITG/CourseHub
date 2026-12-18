@@ -85,3 +85,5 @@ export const imports = budget(account, 20, 2);
 export const sync = budget(account, 4, 1);
 export const drafts = budget(account, 60, 3);
 export const transferBudget = budget(account, Infinity, 2);
+
+export const imageBatches = budget(account, 120, 4);

@@ -1,3 +1,5 @@
+import { transfer } from "./graph.js";
+import { inlineFormat } from "../utils/inline-format.js";
 import { randomUUID } from "node:crypto";
 import getClient from "./imagekit.js";
 
@@ -8,7 +10,7 @@ const lifetime = 300;
 const capacity = 10000;
 const endpoint = () => process.env.IMAGEKIT_URL_ENDPOINT?.replace(/\/+$/, "");
 
-function pathFor(file) {
+export function pathFor(file) {
   const { fileId, thumbnail } = file;
   const url = typeof thumbnail === "string" ? thumbnail : thumbnail?.url;
   if (!url || !fileId || !/^[a-zA-Z0-9!_.-]+$/.test(fileId)) return;
@@ -73,4 +75,17 @@ export function thumbnailFor(file) {
 export function approvedImage(id, token) {
   const grant = grants.get(id);
   if (grant?.token === token && grant.expires > Date.now()) return grant;
+}
+
+export function invalidateImage(id) {
+  grants.delete(String(id));
+}
+
+export async function readImage(src, signal) {
+  const { data } = await transfer(src, { responseType: "arraybuffer", signal });
+  const bytes = Buffer.from(data);
+  const type = [".webp", ".png", ".jpg"]
+    .map((ext) => inlineFormat("image" + ext, bytes))
+    .find(Boolean);
+  if (type) return { bytes, type };
 }

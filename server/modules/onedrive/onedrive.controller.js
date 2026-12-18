@@ -1,10 +1,11 @@
-import { transfer } from "../../services/graph.js";
+import { thumbnailsConfigured } from "../../config/runtime.js";
+import { queueImages } from "../../services/thumbnail-repair.js";
 import {
+  readImage,
   approvedImage,
   thumbnailFor,
   signedImage,
 } from "../../services/thumbnail.js";
-import { inlineFormat } from "../../utils/inline-format.js";
 import { targetCourses } from "../course/membership.js";
 import { canSeeFile } from "../file/visibility.js";
 import { FileModel } from "../course/course.model.js";
@@ -25,17 +26,23 @@ export async function thumbnails(req, res) {
     !ids.every(valid)
   )
     throw new AppError(400, "Invalid thumbnail request");
+  if (!thumbnailsConfigured())
+    return res.set("Cache-Control", "private, no-store").json({});
   const [files, paths] = await Promise.all([
     FileModel.find({ _id: { $in: ids }, isVerified: true })
       .select(fields)
       .lean(),
     targetCourses(ids, { files: true }),
   ]);
-  const result = {};
+  const result = {},
+    repairs = [];
   for (const file of files) {
     const id = String(file._id);
-    if (paths.get(id)?.size) result[id] = thumbnailFor(file);
+    if (!paths.get(id)?.size) continue;
+    result[id] = thumbnailFor(file);
+    if (req.body.repair === true) repairs.push(id);
   }
+  await queueImages(repairs);
   return res.set("Cache-Control", "private, no-store").json(result);
 }
 
@@ -61,15 +68,9 @@ export async function thumbnail(req, res) {
   if (!src) throw unavailable();
   const controller = new AbortController();
   res.once("close", () => controller.abort());
-  const { data } = await transfer(src, {
-    responseType: "arraybuffer",
-    signal: controller.signal,
-  });
-  const bytes = Buffer.from(data);
-  const type = [".webp", ".png", ".jpg"]
-    .map((ext) => inlineFormat(ext.slice(1) + ext, bytes))
-    .find(Boolean);
-  if (!type) throw unavailable();
+  const image = await readImage(src, controller.signal);
+  if (!image) throw unavailable();
+  const { bytes, type } = image;
   res
     .set({
       "Cache-Control": cache,

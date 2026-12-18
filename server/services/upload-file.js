@@ -2,16 +2,14 @@ import { createHash, randomUUID } from "node:crypto";
 import { model, Schema, Types } from "mongoose";
 import { validateUpload } from "../utils/upload-format.js";
 import { uploadRanges, completedItem } from "./upload-ranges.js";
-import { driveItem, transfer } from "./graph.js";
+import { driveItem } from "./graph.js";
 import { createWorker, jobFields } from "./durable-worker.js";
 import { FileModel, FolderModel } from "../modules/course/course.model.js";
 import { authorizeDestination } from "../modules/contribution/draft.js";
 import Contribution from "../modules/contribution/contribution.model.js";
 import User from "../modules/user/user.model.js";
-import logger from "../utils/logger.js";
 import AppError from "../utils/app-error.js";
-import { discardThumbnail } from "../modules/file/removal.js";
-import { uploadThumbnail } from "./imagekit.js";
+import { queueImages } from "./thumbnail-repair.js";
 
 const root = process.env.ONEDRIVE_FOLDER_ID;
 const Upload = model(
@@ -165,69 +163,10 @@ async function finish(key, row) {
     },
   });
   if (!result.matchedCount) throw conflict();
-  if (row.verified)
-    void enrich({ _id: row.file }, { id: row.remoteId }).catch(() =>
-      logger.warn("Thumbnail unavailable"),
-    );
+  if (row.verified) void queueImages([row.file]);
 }
 
 export const uploadWorker = createWorker(Upload, attach, finish);
-
-async function enrich(fileData, data) {
-  if (
-    !(await FileModel.exists({
-      _id: fileData._id,
-      fileId: data.id,
-      isVerified: true,
-    }))
-  )
-    return;
-  const thumbnail = await driveItem(data.id, { action: "thumbnails" });
-  const tempThumbnailUrl = thumbnail.data?.value?.[0]?.medium?.url;
-  // Upload thumbnail to ImageKit in the background - don't block the response
-  if (tempThumbnailUrl) {
-    (async () => {
-      try {
-        const imgResponse = await transfer(tempThumbnailUrl, {
-          responseType: "arraybuffer",
-        });
-        const {
-          url: permanentUrl,
-          fileId: imagekitFileId,
-          path: imagekitPath,
-        } = await uploadThumbnail(data.id, Buffer.from(imgResponse.data));
-        const linked = await FileModel.updateOne(
-          { _id: fileData._id, fileId: data.id },
-          {
-            thumbnail: {
-              url: permanentUrl,
-              fileId: imagekitFileId,
-              path: imagekitPath,
-            },
-          },
-        );
-        if (!linked.matchedCount) return await discardThumbnail(imagekitFileId);
-        logger.info("ImageKit thumbnail stored", {
-          attributes: {
-            dependency: "imagekit",
-            operation: "store-thumbnail",
-            outcome: "success",
-          },
-        });
-      } catch (thumbErr) {
-        logger.warn("ImageKit thumbnail upload failed", {
-          error: thumbErr,
-          attributes: {
-            dependency: "imagekit",
-            operation: "store-thumbnail",
-            outcome: "failure",
-            retryable: true,
-          },
-        });
-      }
-    })();
-  }
-}
 
 export default async function UploadFile(
   path,

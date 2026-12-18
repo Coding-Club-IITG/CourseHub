@@ -2,6 +2,7 @@ import { invalidSettings } from "./config/runtime.js";
 import { apiError } from "./middleware/api-error.js";
 import { activity } from "./utils/activity.js";
 import "dotenv/config";
+import { thumbnailWorker } from "./services/thumbnail-repair.js";
 import { uploadWorker } from "./services/upload-file.js";
 import { removalWorker } from "./modules/file/removal.js";
 import http from "node:http";
@@ -120,7 +121,11 @@ export function shutdown({ signal, error, exitCode }) {
     else lifecycleLogger.info("Server shutdown started", details);
     scheduler?.stop();
     await closeServer();
-    await Promise.all([uploadWorker.stop(), removalWorker.stop()]);
+    await Promise.all([
+      thumbnailWorker.stop(),
+      uploadWorker.stop(),
+      removalWorker.stop(),
+    ]);
     await mongoose.disconnect();
     clearInterval(activityTimer);
     activity.rotate(new Date(), true);
@@ -162,6 +167,7 @@ export async function start() {
   scheduler = initScheduler();
   removalWorker.start();
   uploadWorker.start();
+  thumbnailWorker.start();
   activityTimer = setInterval(() => activity.rotate(), 60_000);
   activityTimer.unref();
   await new Promise((resolve, reject) => {

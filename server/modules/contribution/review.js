@@ -1,3 +1,4 @@
+import { queueImages } from "../../services/thumbnail-repair.js";
 import { rejectionReason } from "./feedback.js";
 import Contribution from "./contribution.model.js";
 import { FileModel } from "../course/course.model.js";
@@ -19,6 +20,7 @@ export async function publish(id, name) {
     { $set: { isVerified: true } },
   );
   if (!result.modifiedCount) throw changed();
+  void queueImages([id]);
 }
 
 export async function handleContribution(req, res) {
