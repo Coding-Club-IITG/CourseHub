@@ -1,3 +1,4 @@
+import { registeredCatalogue } from "./registered-catalogue.js";
 import { randomUUID } from "node:crypto";
 import { Schema, model } from "mongoose";
 import { registrationTable } from "../../services/registrations.js";
@@ -101,6 +102,8 @@ export async function publishRegistrations({ session, currentYear }) {
   }
   if (Buffer.byteLength(JSON.stringify(students)) > 12 * 1024 * 1024)
     throw unavailable();
+  const codes = new Set(Object.values(students).flat());
+  await registeredCatalogue(codes, year);
   const version = randomUUID(),
     verifiedAt = new Date();
   const changed = await Edition.updateOne(

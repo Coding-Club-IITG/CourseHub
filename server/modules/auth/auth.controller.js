@@ -1,5 +1,8 @@
 import { recordsFor } from "../course/registrations.js";
-import { aliasesFor, canonicalCodes } from "../course/alias.js";
+import {
+  registeredCatalogue,
+  resolveCourseNames,
+} from "../course/registered-catalogue.js";
 import { studentSessions } from "./session.js";
 import { registrationsFor } from "../../services/registrations.js";
 import AppError from "../../utils/app-error.js";
@@ -17,35 +20,13 @@ import {
   currentSemester,
   semesterFor,
 } from "../../config/academic.js";
-import CourseModel from "../course/course.model.js";
-import {
-  getCourseTitle,
-  getCourseCodeCaseInsensitiveRegex,
-  normalizeCourseCode,
-} from "../../utils/course.js";
+
+import { normalizeCourseCode } from "../../utils/course.js";
 
 import UserUpdate from "../user/user-update.model.js";
 import CourseAllotment from "../course/course-allotment.model.js";
 import logger from "../../utils/logger.js";
 import { needsPreviousCourseSync } from "../../utils/course-history.js";
-
-function indexTitles(courses, aliases) {
-  const titles = new Map();
-  for (const { code, name } of courses) {
-    const key = normalizeCourseCode(code);
-    if (titles.has(key)) titles.set(key, null);
-    else titles.set(key, name);
-  }
-  return { titles, aliases };
-}
-
-function resolveCourseNames(codes, { titles, aliases }) {
-  const keys = canonicalCodes(codes, aliases);
-  return Array.from(keys, (code) => ({
-    code,
-    name: getCourseTitle(code, titles.get(code)),
-  }));
-}
 
 export const fetchCourses = async (rollNumber) => {
   const academic = academicTerm();
@@ -65,17 +46,11 @@ export const fetchCourses = async (rollNumber) => {
   if (!cached && rawCodes.length === 0)
     throw new AppError(404, "No courses found for this roll number");
 
-  const aliases = await aliasesFor(rawCodes);
-  const dbCourses = await CourseModel.find({
-    code: {
-      $in: [...canonicalCodes(rawCodes, aliases)].map(
-        getCourseCodeCaseInsensitiveRegex,
-      ),
-    },
-  })
-    .select("code name")
-    .lean();
-  const courses = resolveCourseNames(rawCodes, indexTitles(dbCourses, aliases));
+  const index = await registeredCatalogue(
+    rawCodes,
+    cached ? undefined : academic.currentYear,
+  );
+  const courses = resolveCourseNames(rawCodes, index);
   await User.updateOne({ rollNumber }, { $set: { courses } });
   if (cached) return courses;
 
@@ -116,10 +91,7 @@ export const fetchPreviousCourses = async (rollNumber) => {
 
   // Find all semesters cached for this student to minimize network calls
   const cachedSemesters = await recordsFor([roll]);
-  const titles = indexTitles(
-    await CourseModel.find({}).select("code name").lean(),
-    await aliasesFor(),
-  );
+  const titles = await registeredCatalogue();
 
   for (let yr = startYear; yr <= currentYear; yr++) {
     if (
