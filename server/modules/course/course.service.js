@@ -1,3 +1,8 @@
+import AppError from "../../utils/app-error.js";
+import {
+  normalizeCourseCode,
+  getCourseCodeCaseInsensitiveRegex,
+} from "../../utils/course.js";
 import { academicTerm } from "../../config/academic.js";
 import { FolderModel } from "./course.model.js";
 import CourseModel from "./course.model.js";
@@ -28,6 +33,51 @@ export function buildYear(name, code) {
   return nodes;
 }
 
+export function courseInput(rawCode, rawName) {
+  const code = typeof rawCode === "string" ? normalizeCourseCode(rawCode) : "";
+  const name = typeof rawName === "string" ? rawName.trim() : "";
+  if (
+    !/^[A-Z0-9][A-Z0-9._+-]{0,63}$/.test(code) ||
+    !name ||
+    name.length > 256 ||
+    /[\u0000-\u001f\u007f]/.test(name)
+  )
+    throw new AppError(400, "Invalid course code or title");
+  return { code, name };
+}
+
+// Prepare a complete first year before publishing a new course. Never
+// backfill or overwrite an existing course as a side effect of looking it up.
+export async function provisionCourse(
+  rawCode,
+  rawName,
+  year = academicTerm().currentYear,
+) {
+  const { code, name } = courseInput(rawCode, rawName);
+  const existing = await CourseModel.findOne({
+    code: getCourseCodeCaseInsensitiveRegex(code),
+  }).lean();
+  if (existing) return { created: false, course: existing };
+  const nodes = buildYear(String(year), code);
+  const root = nodes.at(-1)._id;
+  await FolderModel.insertMany(nodes);
+  try {
+    const course = await CourseModel.create({ code, name, children: [root] });
+    return { created: true, course };
+  } catch (error) {
+    // Only a confirmed uniqueness conflict proves that our new folders
+    // were not published. Keep uncertain outcomes for operator review.
+    if (error.code !== 11000) throw error;
+    const winner = await CourseModel.findOne({ code }).lean();
+    if (!winner || winner.children.some((id) => id.equals(root))) throw error;
+    await FolderModel.deleteMany({
+      _id: { $in: nodes.map((node) => node._id) },
+    });
+    return { created: false, course: winner };
+  }
+}
+
+// Legacy operator script only. Application requests use provisionCourse.
 export const bootstrapCourseFolders = async (courseCode) => {
   const currentYear = Number(academicTerm().currentYear);
   const targetYears = Array.from({ length: 5 }, (_, i) =>

@@ -2,40 +2,23 @@ import { activity } from "../../utils/activity.js";
 import AppError from "../../utils/app-error.js";
 import CourseModel from "./course.model.js";
 import logger from "../../utils/logger.js";
-import { bootstrapCourseFolders } from "./course.service.js";
 import {
-  getCourseTitle,
   courseLabel,
   normalizeCourseCode,
   getCourseCodeCaseInsensitiveRegex,
 } from "../../utils/course.js";
 import { readCourse } from "./browse.js";
 
-const createCourse = async (code, user) => {
-  const normalizedCode = normalizeCourseCode(code);
-  await CourseModel.create({
-    code: normalizedCode,
-    name: getCourseTitle(normalizedCode),
-    children: [],
-    books: [],
-  });
-
-  // Bootstrap folders
-  await bootstrapCourseFolders(normalizedCode);
-
-  return readCourse(normalizedCode, user);
-};
-
 export const getCourse = async (req, res, next) => {
   const { code } = req.params;
   logger.info("Course requested");
 
   const normalizedCode = normalizeCourseCode(code);
-  if (!normalizedCode) throw new AppError(400, "Missing Course Id");
-  const courseObj =
-    (await readCourse(normalizedCode, req.user)) ||
-    (await createCourse(normalizedCode, req.user));
-  if (!courseObj) throw new AppError(500, "Failed to create course");
+  if (!normalizedCode || normalizedCode.length > 64)
+    throw new AppError(400, "Invalid course code");
+  const courseObj = await readCourse(normalizedCode, req.user);
+  if (!courseObj)
+    return res.set("Cache-Control", "private, no-store").json({ found: false });
 
   activity.courseOpened();
   res.set("Cache-Control", "private, no-store");
