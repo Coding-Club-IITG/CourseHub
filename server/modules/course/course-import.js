@@ -1,7 +1,7 @@
 import { aliasesFor } from "./alias.js";
 import { createHash } from "node:crypto";
 import {
-  courseCatalogue,
+  catalogueRows,
   getCourseTitle,
   normalizeCourseCode,
   getCourseCodeCaseInsensitiveRegex,
@@ -31,7 +31,7 @@ export async function importCourses(
   refreshReferences,
   approved = "[]",
 ) {
-  const source = rows ? csvRows(rows) : Object.entries(courseCatalogue);
+  const source = rows ? csvRows(rows) : catalogueRows();
   if (!source.length) throw new AppError(400, "Include at least one course.");
   const seen = new Set();
   const input = source.map(([rawCode, rawName], i) => {

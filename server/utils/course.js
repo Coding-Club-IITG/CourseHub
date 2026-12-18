@@ -11,18 +11,24 @@ import courselist from "../modules/course/legacy-course-titles.js";
 const require = createRequire(import.meta.url);
 
 // Courses can share the last three digits, so match the full code
-const titles = new Map();
-export const courseCatalogue = Object.freeze(
-  require("../modules/course/course-titles.json"),
-);
-for (const source of [courselist, courseCatalogue]) {
-  for (const [raw, name] of Object.entries(source)) {
-    const code = normalizeCourseCode(raw);
-    if (code && typeof name === "string" && name.trim())
-      titles.set(code, name.trim());
-  }
+const bundle = require("../modules/course/course-titles.json");
+export const seedTitles = [
+  ...new Map(
+    Object.entries({ ...courselist, ...bundle }).map(([code, name]) => [
+      normalizeCourseCode(code),
+      name.trim(),
+    ]),
+  ),
+];
+export const eligible = Object.keys(bundle);
+let titles = new Map(seedTitles);
+let provisionable = eligible;
+export function installTitles({ names, codes }) {
+  titles = new Map(names);
+  provisionable = codes;
 }
-
+export const catalogueRows = () =>
+  provisionable.map((code) => [code, titles.get(normalizeCourseCode(code))]);
 export function getCourseTitle(code, stored) {
   const title = typeof stored === "string" ? stored.trim() : "";
   if (title && !/^name unavailable$/i.test(title)) return title;
