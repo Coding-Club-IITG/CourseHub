@@ -15,13 +15,6 @@ export const createFolder = async ({
   return data;
 };
 
-export const deleteFolder = async ({ folder, parentFolderId, courseCode }) => {
-  const { data } = await API.delete(`/folder/delete`, {
-    data: { folder, parentFolderId, courseCode },
-  });
-  return data;
-};
-
 export const fetchFolder = async (folderId, courseCode) => {
   const url =
     "/folder/content/" +

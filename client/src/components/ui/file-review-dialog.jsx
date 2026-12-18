@@ -1,6 +1,8 @@
 import { visibleFilename } from "../../utils/format-file";
 import { useState } from "react";
-import { verifyFile, unverifyFile } from "../../api/file";
+import { useDeletion } from "../../../../ui/deletion";
+import serverRoot from "../../api/server";
+import { verifyFile } from "../../api/file";
 import { toast } from "../../feedback";
 import { ActionDialog } from "./dialog";
 
@@ -14,15 +16,24 @@ export function FileReviewDialog({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const deleting = action === "delete";
+  const deletion = useDeletion(
+    serverRoot + "/api/folder",
+    "file",
+    deleting ? file._id : null,
+  );
   const verb = deleting ? "Delete" : "Verify";
   const review = async () => {
     setBusy(true);
     setError("");
     try {
-      if (deleting) await unverifyFile(file._id);
+      if (deleting) await deletion.remove();
       else await verifyFile(file._id);
     } catch {
-      setError(`Couldn’t ${action} this file. Try again.`);
+      setError(
+        deleting
+          ? "Couldn’t delete this file. Close and review it again."
+          : "Couldn’t verify this file. Try again.",
+      );
       setBusy(false);
       return;
     }
@@ -35,12 +46,13 @@ export function FileReviewDialog({
       title={`${verb} “${visibleFilename(file.name)}”?`}
       description={
         deleting
-          ? "This permanently deletes the file from every course that shares it."
+          ? deletion.description
           : "Students with access to this course will be able to see the file."
       }
       tone={deleting ? "danger" : "success"}
       confirm={verb}
       pending={deleting ? "Deleting…" : "Verifying…"}
+      disabled={deleting && !deletion.ready}
       busy={busy}
       error={error}
       onConfirm={review}

@@ -212,20 +212,6 @@ export const handleContribution = async (contributionId, action) => {
   return await response.json();
 };
 
-export const deleteNode = async (type, id) => {
-  const response = await fetch(`${API_BASE_URL}api/admin/node/${type}/${id}`, {
-    method: "DELETE",
-    headers: {
-      "Content-Type": "application/json",
-    },
-    credentials: "include",
-  });
-  if (!response.ok) {
-    const errorData = await response.json().catch(() => ({}));
-    throw new Error(errorData.message || "Failed to delete Item");
-  }
-};
-
 export const getFileDownloadUrl = async (fileId) => {
   try {
     const response = await fetch(`${API_BASE_URL}api/file/download/${fileId}`, {

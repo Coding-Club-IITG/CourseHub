@@ -4,7 +4,7 @@ import { useId, useState } from "react";
 import { useSelector } from "react-redux";
 import { useDispatch } from "react-redux";
 import { UpdateFolder } from "../../../../actions/file-browser-actions";
-import { deleteFolder, renameFolder } from "../../../../api/folder";
+import { renameFolder } from "../../../../api/folder";
 import { toast } from "../../../../feedback";
 import { RemoveDialog } from "../remove-dialog";
 import { ItemName, DeleteItem } from "../item-name";
@@ -12,13 +12,7 @@ import { getSubtreeFileCount } from "../../../../utils/folder-utils";
 
 import { useNavigate } from "react-router-dom";
 
-const BrowseFolder = ({
-  name,
-  subject,
-  folderData,
-  parentFolder,
-  isMobileView = false,
-}) => {
+const BrowseFolder = ({ name, subject, folderData, isMobileView = false }) => {
   const dispatch = useDispatch();
   const navigate = useNavigate();
 
@@ -38,14 +32,8 @@ const BrowseFolder = ({
     if (courseCode && folderData?._id)
       navigate(`/browse/${courseCode}/${folderData._id}`);
   };
-  const handleDelete = async () => {
-    const response = await deleteFolder({
-      folder: folderData,
-      parentFolderId: parentFolder._id,
-      courseCode,
-    });
-    if (!response?.success) throw new Error("Folder removal failed");
-    toast.success(`Removed ${name} from ${courseCode}.`);
+  const handleDelete = () => {
+    toast.success("Folder deleted from all affected courses.");
     dispatch(
       UpdateFolder({
         ...currentFolder,

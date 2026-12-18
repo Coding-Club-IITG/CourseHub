@@ -12,8 +12,7 @@ import {
   getCourseCodeCaseInsensitiveRegex,
 } from "../../utils/course.js";
 import { runSync } from "../../scripts/sync-courses-cache.js";
-import mongoose from "mongoose";
-import { deleteFile, removeFile } from "../file/removal.js";
+import { deleteFile } from "../file/removal.js";
 import { DeleteFile } from "../../services/upload-file.js";
 import logger from "../../utils/logger.js";
 
@@ -84,116 +83,6 @@ export async function getCourseDashboardData(req, res, next) {
 
   res.json({ course, studentCount, contributions });
 }
-
-const delete_concurrency = 5;
-
-async function runWithConcurrency(items, limit, worker) {
-  for (let i = 0; i < items.length; i += limit) {
-    await Promise.allSettled(items.slice(i, i + limit).map(worker));
-  }
-}
-
-async function collectFolderTree(rootFolderId) {
-  const folderIds = [];
-  const fileIds = [];
-  const seen = new Set();
-  let level = [rootFolderId];
-
-  while (level.length > 0) {
-    const unseen = level.filter((id) => id && !seen.has(id.toString()));
-    unseen.forEach((id) => seen.add(id.toString()));
-
-    if (unseen.length === 0) break;
-
-    const folders = await FolderModel.find({ _id: { $in: unseen } })
-      .select("_id children childType")
-      .lean();
-
-    const nextLevel = [];
-
-    for (const folder of folders) {
-      folderIds.push(folder._id);
-      const children = Array.isArray(folder.children) ? folder.children : [];
-
-      if (folder.childType === "Folder") nextLevel.push(...children);
-      else if (folder.childType === "File") fileIds.push(...children);
-    }
-    level = nextLevel;
-  }
-  return { folderIds, fileIds };
-}
-
-async function deleteFolderTree(folderId) {
-  const { folderIds, fileIds } = await collectFolderTree(folderId);
-  if (folderIds.length === 0) return;
-
-  if (fileIds.length > 0) {
-    const files = await FileModel.find({ _id: { $in: fileIds } })
-      .select("_id fileId")
-      .lean();
-
-    await runWithConcurrency(
-      files.filter((f) => f.fileId),
-      delete_concurrency,
-      (f) => DeleteFile(f.fileId),
-    );
-
-    await FileModel.deleteMany({ _id: { $in: fileIds } });
-    await Contribution.updateMany(
-      { files: { $in: fileIds } },
-      { $pull: { files: { $in: fileIds } } },
-    );
-    await Contribution.deleteMany({ files: { $size: 0 } });
-  }
-
-  await FolderModel.deleteMany({ _id: { $in: folderIds } });
-
-  const deletedIds = [...folderIds, ...fileIds];
-  await CourseModel.updateMany(
-    { children: { $in: deletedIds } },
-    { $pull: { children: { $in: deletedIds } } },
-  );
-  await FolderModel.updateMany(
-    { children: { $in: deletedIds } },
-    { $pull: { children: { $in: deletedIds } } },
-  );
-}
-
-export const deleteNode = async (req, res, next) => {
-  const { type, id } = req.params;
-
-  if (type !== "file" && type !== "folder") {
-    return next(new AppError(400, "Invalid node type"));
-  }
-
-  if (!mongoose.Types.ObjectId.isValid(id)) {
-    return next(new AppError(400, "Invalid node ID"));
-  }
-
-  const objectId = new mongoose.Types.ObjectId(id);
-
-  if (type === "file") {
-    await removeFile(objectId);
-  } else {
-    const folder = await FolderModel.findById(objectId);
-    if (!folder) {
-      return next(new AppError(404, "Folder not found"));
-    }
-
-    await CourseModel.updateMany(
-      { children: objectId },
-      { $pull: { children: objectId } },
-    );
-    await FolderModel.updateMany(
-      { children: objectId },
-      { $pull: { children: objectId } },
-    );
-
-    await deleteFolderTree(objectId);
-  }
-
-  return res.json({ success: true, message: `${type} deleted successfully` });
-};
 
 export async function handleContribution(req, res, next) {
   const { contributionId, action } = req.body;

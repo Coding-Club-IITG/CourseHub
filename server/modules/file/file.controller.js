@@ -1,5 +1,4 @@
 import { canSeeFile, filterPending } from "./visibility.js";
-import { removeFile } from "./removal.js";
 import { FileModel } from "../course/course.model.js";
 import { RenameOneDriveFile } from "../../services/upload-file.js";
 import logger from "../../utils/logger.js";
@@ -32,11 +31,6 @@ export const verifyFile = async (req, res) => {
     });
     res.status(500).json({ message: "Server error", error: err.message });
   }
-};
-
-export const unverifyFile = async (req, res) => {
-  await removeFile(req.params.id);
-  return res.json({ message: "File deleted." });
 };
 
 export const getAllFiles = async (req, res) => {

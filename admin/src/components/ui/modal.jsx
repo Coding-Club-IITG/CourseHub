@@ -57,11 +57,12 @@ export function ConfirmDialog({
   onSuccess,
   failure,
   positive = false,
+  disabled = false,
 }) {
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
   const submit = async () => {
-    if (busy) return;
+    if (busy || disabled) return;
     setBusy(true);
     setFailed(false);
     let result;
@@ -91,7 +92,7 @@ export function ConfirmDialog({
         </Button>
         <Button
           variant={positive ? "default" : "destructive"}
-          disabled={busy}
+          disabled={busy || disabled}
           onClick={submit}
         >
           {busy ? "Processing…" : confirm}

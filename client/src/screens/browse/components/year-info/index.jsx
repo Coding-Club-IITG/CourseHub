@@ -2,7 +2,6 @@ import { isReadOnly } from "../../../../utils/user-courses";
 import { toast } from "../../../../feedback";
 import { useState } from "react";
 import { useSelector } from "react-redux";
-import { deleteYear } from "../../../../api/year";
 import { useDispatch } from "react-redux";
 import {
   ChangeCurrentYearData,
@@ -63,11 +62,9 @@ const YearInfo = ({
     }
   };
 
-  const handleConfirmDeleteYear = async () => {
-    const response = await deleteYear({ folder: deleteTarget, courseCode });
-    if (!response?.success) throw new Error("Year removal failed");
+  const handleConfirmDeleteYear = () => {
     onDeleted(deleteTarget);
-    toast.success(`Removed ${deleteTarget.name} from ${courseCode}.`);
+    toast.success("Year deleted from all affected courses.");
     setDeleteTarget(null);
   };
   return (

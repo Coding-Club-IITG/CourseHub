@@ -4,7 +4,9 @@ import { ListError } from "@/components/ui/list-error";
 import ContributionReviews from "@/components/contribution-reviews";
 import { Link, useParams } from "react-router-dom";
 import { useEffect, useState } from "react";
-import { fetchCourseDashboardData, deleteNode } from "@/apis/courses";
+import { useDeletion } from "../../../ui/deletion";
+import { API_BASE_URL } from "@/apis/server";
+import { fetchCourseDashboardData } from "@/apis/courses";
 import {
   FiFolder,
   FiFile,
@@ -136,6 +138,11 @@ function CourseContent({ code }) {
   }, [code, revision]);
   const loading = result?.code !== code || result.revision !== revision;
   const [target, setTarget] = useState(null);
+  const deletion = useDeletion(
+    API_BASE_URL + "api/admin",
+    target?.type,
+    target?.id,
+  );
   if (loading)
     return (
       <div className="admin-page" role="status">
@@ -242,18 +249,17 @@ function CourseContent({ code }) {
           title={"Delete " + target.type + "?"}
           confirm={"Delete " + target.type}
           onCancel={() => setTarget(null)}
-          onConfirm={() => deleteNode(target.type, target.id)}
+          onConfirm={deletion.remove}
+          disabled={!deletion.ready}
           onSuccess={() => {
             setTarget(null);
             loadData();
             toast.success("Item deleted.");
           }}
-          failure="Couldn’t delete this item. Try again."
+          failure="Couldn’t delete this item. Close and review it again."
         >
           <p className="font-bold text-foreground mb-2">{target.path}</p>
-          This permanently deletes the {target.type}
-          {target.type === "folder" ? " and its contents" : ""} everywhere it is
-          referenced, including linked courses. This cannot be undone.
+          {deletion.description}
         </ConfirmDialog>
       )}
     </div>

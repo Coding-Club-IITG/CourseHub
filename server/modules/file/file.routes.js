@@ -2,7 +2,6 @@ import express from "express";
 import {
   getAllFiles,
   verifyFile,
-  unverifyFile,
   getFileLink,
   renameFile,
 } from "./file.controller.js";
@@ -15,7 +14,6 @@ const manageFile = manageTarget((req) => req.params.id, { files: true });
 
 router.get("/all", isAuthenticated, getAllFiles);
 router.put("/verify/:id", isAuthenticated, isBR, manageFile, verifyFile);
-router.delete("/unverify/:id", isAuthenticated, isBR, manageFile, unverifyFile);
 // route to download file
 router.post("/download", downloadFiles);
 router.get("/link/:id", isAuthenticated, getFileLink);

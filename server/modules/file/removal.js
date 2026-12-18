@@ -5,7 +5,7 @@ import AppError from "../../utils/app-error.js";
 
 // Retrieve the provider identity before changing local references. Only the
 // server's stored item ID can be passed to the storage service.
-export async function deleteFile(target) {
+export async function deleteFile(target, expected) {
   const id = target?._id ?? target;
   if (!/^[0-9a-f]{24}$/i.test(String(id)))
     throw new AppError(400, "Invalid file");
@@ -13,6 +13,7 @@ export async function deleteFile(target) {
   if (!file) throw new AppError(404, "File not found");
   if (
     !file.fileId ||
+    (expected !== undefined && file.fileId !== expected) ||
     (await FileModel.exists({ fileId: file.fileId, _id: { $ne: file._id } }))
   )
     throw new AppError(409, "Storage identity requires review");
@@ -30,8 +31,8 @@ export async function deleteFile(target) {
   return file._id;
 }
 
-export async function removeFile(id) {
-  const target = await deleteFile(id);
+export async function removeFile(id, expected) {
+  const target = await deleteFile(id, expected);
   await Promise.all([
     FolderModel.updateMany(
       { childType: "File", children: target },

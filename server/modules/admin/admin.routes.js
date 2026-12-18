@@ -1,6 +1,7 @@
 import express from "express";
 import catchAsync from "../../utils/catch-async.js";
 import adminController from "./admin.controller.js";
+import { previewDeletion, deleteNode } from "../folder/removal.js";
 import isAdmin from "../../middleware/is-admin.js";
 import multer from "multer";
 import { adminLogin, adminLogout } from "./auth.controller.js";
@@ -15,7 +16,6 @@ import {
 import {
   getCourseDashboardData,
   handleContribution,
-  deleteNode,
 } from "./admin-dashboard.controller.js";
 import { getAllPendingContributions } from "./admin-dashboard.controller.js";
 const router = express.Router();
@@ -31,6 +31,7 @@ router.get(
   catchAsync(getCourseDashboardData),
 );
 router.post("/contribution/action", isAdmin, catchAsync(handleContribution));
+router.get("/node/:type/:id", isAdmin, catchAsync(previewDeletion));
 router.delete("/node/:type/:id", isAdmin, catchAsync(deleteNode));
 router.get("/", isAdmin, catchAsync(adminController.getAdmin));
 router.get(

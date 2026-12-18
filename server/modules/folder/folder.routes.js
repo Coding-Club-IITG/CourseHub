@@ -1,10 +1,10 @@
 import express from "express";
 import {
   createFolder,
-  deleteFolder,
   getFolderContent,
   renameFolder,
 } from "./folder.controller.js";
+import { previewDeletion, deleteNode } from "./removal.js";
 import isAuthenticated from "../../middleware/is-authenticated.js";
 import { isBR, manageCourse, manageTarget } from "../../middleware/is-br.js";
 
@@ -18,13 +18,11 @@ router.post(
   manageTarget((req) => req.body?.parentFolder, { withinCourse: true }),
   createFolder,
 );
-router.delete(
-  "/delete",
-  isAuthenticated,
-  isBR,
-  manageTarget((req) => req.body?.folder?._id),
-  deleteFolder,
-);
+router
+  .route("/node/:type/:id")
+  .all(isAuthenticated, isBR)
+  .get(previewDeletion)
+  .delete(deleteNode);
 router.get("/content/:folderId", isAuthenticated, getFolderContent);
 router.post(
   "/rename",
