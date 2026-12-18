@@ -54,7 +54,7 @@ export async function createDraft(req, res) {
   res.json({ created: true, contributionId });
 }
 
-export async function authorizeUpload(req, res, next) {
+async function authorizeUpload(req) {
   const contributionId = req.get("contribution-id");
   if (!contributionId || !/^[a-f0-9-]{36}$/.test(contributionId)) {
     throw new AppError(400, "Missing contribution");
@@ -79,6 +79,27 @@ export async function authorizeUpload(req, res, next) {
     { $inc: { remaining: -1 } },
   );
   if (!result.modifiedCount) throw new AppError(409, "Contribution closed");
-  req.submission = { draft, verified };
-  next();
+  return { draft, verified };
+}
+
+const transfers = new Map();
+
+export function uploadContribution(receive, handle) {
+  return async (req, res) => {
+    const key = String(req.user._id);
+    const count = transfers.get(key) ?? 0;
+    if (count >= 2) {
+      res.set("Retry-After", "2");
+      throw new AppError(429, "Finish an active upload before retrying");
+    }
+    transfers.set(key, count + 1);
+    try {
+      req.submission = await authorizeUpload(req);
+      await receive(req, res, handle);
+    } finally {
+      const remaining = transfers.get(key) - 1;
+      if (remaining) transfers.set(key, remaining);
+      else transfers.delete(key);
+    }
+  };
 }

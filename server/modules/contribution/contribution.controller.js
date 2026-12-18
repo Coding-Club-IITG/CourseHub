@@ -2,10 +2,8 @@ import { canSeeFile, reviewableFiles } from "../file/visibility.js";
 import Contribution from "./contribution.model.js";
 import AppError from "../../utils/app-error.js";
 import UploadFile from "../../services/upload-file.js";
-import fs from "fs";
 import path from "path";
 import { FolderModel, FileModel } from "../course/course.model.js";
-import logger from "../../utils/logger.js";
 import { normalizeCourseCode } from "../../utils/course.js";
 import {
   getAccessToken,
@@ -21,33 +19,26 @@ async function GetAllContributions(req, res, next) {
 async function HandleFileUpload(req, res) {
   const { draft, verified } = req.submission;
   const file = req.file;
-  if (!file) throw new AppError(400, "File required");
-  try {
-    const { name, ext } = path.parse(file.originalname);
-    const author = req.user.name.replace(/[\\/:*?"<>|~\x00-\x1f]/g, "_");
-    const displayName = name + "~" + author + ext;
-    const fileId = await UploadFile(file.path, displayName, verified);
-    if (!fileId) throw new AppError(502, "File upload failed");
-    const added = await Contribution.updateOne(
-      { _id: draft._id, uploadedBy: String(req.user._id) },
-      {
-        $addToSet: { files: fileId },
-        ...(!verified && { $set: { approved: false } }),
-      },
-    );
-    if (!added.matchedCount) throw new AppError(409, "Contribution closed");
-    const linked = await FolderModel.updateOne(
-      { _id: draft.parentFolder, childType: "File" },
-      { $addToSet: { children: fileId } },
-    );
-    if (!linked.matchedCount)
-      throw new AppError(409, "Destination unavailable");
-    return res.send(String(fileId));
-  } finally {
-    await fs.promises
-      .unlink(file.path)
-      .catch(() => logger.warn("Could not remove staged file"));
-  }
+
+  const { name, ext } = path.parse(file.originalname);
+  const author = req.user.name.replace(/[\\/:*?"<>|~\x00-\x1f]/g, "_");
+  const displayName = name + "~" + author + ext;
+  const fileId = await UploadFile(file.path, displayName, verified);
+  if (!fileId) throw new AppError(502, "File upload failed");
+  const added = await Contribution.updateOne(
+    { _id: draft._id, uploadedBy: String(req.user._id) },
+    {
+      $addToSet: { files: fileId },
+      ...(!verified && { $set: { approved: false } }),
+    },
+  );
+  if (!added.matchedCount) throw new AppError(409, "Contribution closed");
+  const linked = await FolderModel.updateOne(
+    { _id: draft.parentFolder, childType: "File" },
+    { $addToSet: { children: fileId } },
+  );
+  if (!linked.matchedCount) throw new AppError(409, "Destination unavailable");
+  return res.send(String(fileId));
 }
 
 async function GetMyContributions(req, res, next) {

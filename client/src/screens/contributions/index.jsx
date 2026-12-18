@@ -456,10 +456,18 @@ const Contributions = ({ onClose }) => {
               setFileProgress((previous) => ({ ...previous, [file.id]: 0 }));
             }}
             maxFiles={40}
+            maxParallelUploads={2}
             server={{
               url: `${server}/api/contribution/upload`,
               process: {
                 ondata: applyUploadName,
+                onerror: (body) => {
+                  if (body?.includes("Finish an active upload"))
+                    setFileFeedback(
+                      "Two files are uploading. Retry when one finishes.",
+                    );
+                  return "Upload failed";
+                },
                 withCredentials: true,
                 headers: () => ({ "contribution-id": contributionId.current }),
               },
