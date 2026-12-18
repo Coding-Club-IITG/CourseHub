@@ -17,9 +17,13 @@ async function refresh(path) {
   }
 }
 
-export function fetchUserCoursesData() {
+export function fetchUserCoursesData(plan) {
   return {
-    current: refresh("fetchCourses"),
-    history: refresh("fetchPreviousCourses"),
+    current:
+      plan?.current === false ? Promise.resolve(null) : refresh("fetchCourses"),
+    history:
+      plan?.history === false
+        ? Promise.resolve(null)
+        : refresh("fetchPreviousCourses"),
   };
 }

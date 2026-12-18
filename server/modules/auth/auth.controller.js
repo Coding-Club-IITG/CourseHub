@@ -23,13 +23,12 @@ import {
 
 import { normalizeCourseCode } from "../../utils/course.js";
 
-import UserUpdate from "../user/user-update.model.js";
 import CourseAllotment from "../course/course-allotment.model.js";
-import logger from "../../utils/logger.js";
-import { needsPreviousCourseSync } from "../../utils/course-history.js";
+import { courseSyncPlan } from "../../utils/course-history.js";
 
 export const fetchCourses = async (rollNumber) => {
-  const academic = academicTerm();
+  const started = new Date();
+  const academic = academicTerm(started);
   const roll = parseInt(rollNumber);
 
   // 1. Try to find the cached allotments
@@ -51,36 +50,34 @@ export const fetchCourses = async (rollNumber) => {
     cached ? undefined : academic.currentYear,
   );
   const courses = resolveCourseNames(rawCodes, index);
-  await User.updateOne({ rollNumber }, { $set: { courses } });
-  if (cached) return courses;
-
-  try {
+  if (!cached)
     await CourseAllotment.updateOne(
       {
         rollNumber: roll,
         session: academic.session,
         year: academic.currentYear,
       },
-      { $set: { courses: rawCodes } },
+      { $setOnInsert: { courses: rawCodes } },
       { upsert: true },
     );
-  } catch (err) {
-    logger.error("Course allotment cache failed", {
-      error: err,
-      attributes: {
-        dependency: "mongodb",
-        operation: "cache-course-allotments",
-        outcome: "failure",
-        retryable: true,
+  const saved = await User.updateOne(
+    { rollNumber },
+    {
+      $set: {
+        courses,
+        semester: currentSemester(roll, academic),
+        currentCoursesSyncedAt: started,
+        refreshCoursesRequested: false,
       },
-    });
-  }
-
+    },
+  );
+  if (!saved.matchedCount) throw new AppError(404, "Student unavailable");
   return courses;
 };
 
 export const fetchPreviousCourses = async (rollNumber) => {
-  const academic = academicTerm();
+  const started = new Date();
+  const academic = academicTerm(started);
   const roll = parseInt(rollNumber);
   const rollstring = rollNumber.toString();
   const currentYear = parseInt(academic.currentYear);
@@ -155,40 +152,30 @@ export const fetchPreviousCourses = async (rollNumber) => {
           courses: semesterCourses,
         });
 
-        // Cache newly fetched historical allotments
-        try {
-          const rawCodes = codes
-            .map((c) => normalizeCourseCode(c.normalized))
-            .filter(Boolean);
-          await CourseAllotment.updateOne(
-            { rollNumber: roll, session: resObj.sess, year: resObj.yr },
-            { $set: { courses: rawCodes } },
-            { upsert: true },
-          );
-        } catch (err) {
-          logger.error("Previous course cache failed", {
-            error: err,
-            attributes: {
-              dependency: "mongodb",
-              operation: "cache-previous-courses",
-              outcome: "failure",
-              retryable: true,
-            },
-          });
-        }
-      }
+        const rawCodes = codes.map((c) => normalizeCourseCode(c.normalized));
+        await CourseAllotment.updateOne(
+          { rollNumber: roll, session: resObj.sess, year: resObj.yr },
+          { $setOnInsert: { courses: rawCodes } },
+          { upsert: true },
+        );
+      } else
+        throw new AppError(
+          503,
+          "No confirmed historical record for this period",
+        );
     }
   }
 
   previousCourses.sort((a, b) => a.semester - b.semester);
 
-  await User.updateOne(
+  const result = await User.updateOne(
     { rollNumber },
     {
-      $set: { previousCourses, previousCoursesSyncedAt: new Date() },
+      $set: { previousCourses, previousCoursesSyncedAt: started },
     },
   );
 
+  if (!result.matchedCount) throw new AppError(404, "Student unavailable");
   return previousCourses;
 };
 
@@ -196,7 +183,6 @@ export const fetchPreviousCourses = async (rollNumber) => {
 export const fetchCoursesForBr = fetchPreviousCourses;
 
 export const redirectHandler = async (req, res, next) => {
-  let newUser = false;
   const profile = await studentIdentity(await completeLogin(req, res));
   const { roll, email: normalizedEmail } = profile;
   let existingUser = await resolveStudent(profile);
@@ -224,27 +210,10 @@ export const redirectHandler = async (req, res, next) => {
         "Account already registered. Please sign in again.",
       );
     }
-    newUser = true;
-  }
-
-  let userUpdated = await UserUpdate.findOne({ rollNumber: roll });
-
-  if (existingUser && !userUpdated) {
-    existingUser.semester = currentSemester(roll);
-    await existingUser.save();
-    const newUpdation = new UserUpdate({ rollNumber: roll });
-    await newUpdation.save();
   }
 
   await studentSessions.issue(existingUser, res);
-
-  if (newUser || (existingUser && !userUpdated)) {
-    return res.redirect(`${appConfig.clientURL}/loading`);
-  }
-
-  const needsCourseSync = needsPreviousCourseSync(existingUser);
-
-  if (needsCourseSync) {
+  if (courseSyncPlan(existingUser).needsCourseSync) {
     return res.redirect(`${appConfig.clientURL}/loading`);
   }
 

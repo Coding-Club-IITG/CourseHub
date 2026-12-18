@@ -16,6 +16,8 @@ const userSchema = Schema({
   // Historical records may still contain this flag. The registry is authoritative.
   isBR: { type: Boolean, select: false },
   previousCourses: { type: Array, default: [] },
+  currentCoursesSyncedAt: Date,
+  refreshCoursesRequested: Boolean,
   previousCoursesSyncedAt: { type: Date },
   department: { type: String, required: true }, //dup
   favourites: [

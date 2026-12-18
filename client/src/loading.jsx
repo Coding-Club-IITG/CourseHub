@@ -32,7 +32,7 @@ const LoadingPage = () => {
         return navigate("/", { replace: true });
       }
 
-      const { current, history } = fetchUserCoursesData();
+      const { current, history } = fetchUserCoursesData(user.refresh);
       const courses = await current;
       if (!active) return;
       dispatch(LoginUser({ ...user, courses: courses ?? user.courses ?? [] }));

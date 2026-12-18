@@ -13,6 +13,7 @@ const UserReducer = (
         loggedIn: true,
         user: { ...state.user, ...action.payload.user },
       };
+    case "UPDATE_CURRENT_COURSES":
     case "UPDATE_COURSE_HISTORY": {
       const { sessionTag, previousCourses } = action.payload;
       if (
@@ -21,7 +22,11 @@ const UserReducer = (
         sessionTag !== state.user.sessionTag
       )
         return state;
-      return { ...state, user: { ...state.user, previousCourses } };
+      const lists =
+        action.type === "UPDATE_CURRENT_COURSES"
+          ? { courses: action.payload.courses }
+          : { previousCourses };
+      return { ...state, user: { ...state.user, ...lists } };
     }
     case "UPDATE_READONLY_COURSES":
       return {

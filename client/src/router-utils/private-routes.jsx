@@ -3,7 +3,12 @@ import { Outlet, useLocation, useNavigate } from "react-router-dom";
 import { useDispatch, useSelector } from "react-redux";
 import { getUser } from "../api/user";
 import { UpdateCourses } from "../actions/file-browser-actions";
-import { LoginUser } from "../actions/user-actions";
+import { fetchUserCoursesData } from "../api/course";
+import {
+  LoginUser,
+  UpdateCurrentCourses,
+  UpdateCourseHistory,
+} from "../actions/user-actions";
 import Loader from "../components/loader";
 import LandingPage from "../screens/landing";
 import { rememberDestination, takeDestination } from "./destination";
@@ -38,6 +43,15 @@ export default function PrivateRoutes() {
         }
         const { initialCourse, ...profile } = data;
         dispatch(LoginUser(profile));
+        if (profile.refresh?.current || profile.refresh?.history) {
+          const { current, history } = fetchUserCoursesData(profile.refresh);
+          current.then((rows) => {
+            if (rows) dispatch(UpdateCurrentCourses(profile.sessionTag, rows));
+          });
+          history.then((rows) => {
+            if (rows) dispatch(UpdateCourseHistory(profile.sessionTag, rows));
+          });
+        }
         if (initialCourse)
           dispatch(UpdateCourses({ ...initialCourse, requestedCode: code }));
         if (

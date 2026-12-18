@@ -1,5 +1,5 @@
 import User from "../user/user.model.js";
-import { academicTerm } from "../../config/academic.js";
+import { academicTerm, currentSemester } from "../../config/academic.js";
 import {
   registeredCatalogue,
   resolveCourseNames,
@@ -119,7 +119,7 @@ export async function publishRegistrations({ session, currentYear }) {
     { upsert: !previous },
   );
   if (!changed.matchedCount && !changed.upsertedCount) throw unavailable();
-  const updated = await refreshLists(students, catalogue);
+  const updated = await refreshLists(students, catalogue, verifiedAt);
   return {
     updated,
     session,
@@ -133,11 +133,11 @@ export async function publishRegistrations({ session, currentYear }) {
 
 // Student lists are a display cache. The published edition is authoritative.
 // Replaying a sync repairs an interrupted refresh without rewriting unchanged lists.
-async function refreshLists(students, catalogue) {
+async function refreshLists(students, catalogue, verifiedAt) {
   const profiles = User.find({
     rollNumber: { $in: Object.keys(students).map((k) => Number(k.slice(1))) },
   })
-    .select("courses rollNumber")
+    .select("courses rollNumber semester refreshCoursesRequested")
     .lean()
     .cursor();
   const operations = [];
@@ -158,7 +158,13 @@ async function refreshLists(students, catalogue) {
       students[slot(student.rollNumber)],
       catalogue,
     );
+    const semester = currentSemester(
+      student.rollNumber,
+      academicTerm(verifiedAt),
+    );
     if (
+      !student.refreshCoursesRequested &&
+      student.semester === semester &&
       student.courses?.length === courses.length &&
       courses.every(
         ({ code, name }, i) =>
@@ -170,7 +176,14 @@ async function refreshLists(students, catalogue) {
     operations.push({
       updateOne: {
         filter: { _id: student._id, courses: student.courses },
-        update: { $set: { courses } },
+        update: {
+          $set: {
+            courses,
+            semester,
+            currentCoursesSyncedAt: verifiedAt,
+            refreshCoursesRequested: false,
+          },
+        },
       },
     });
     if (operations.length === 200) await flush();

@@ -48,3 +48,8 @@ export const UpdateCourseHistory = (sessionTag, previousCourses) => ({
   type: "UPDATE_COURSE_HISTORY",
   payload: { sessionTag, previousCourses },
 });
+
+export const UpdateCurrentCourses = (sessionTag, courses) => ({
+  type: "UPDATE_CURRENT_COURSES",
+  payload: { sessionTag, courses },
+});

@@ -1,11 +1,11 @@
+import User from "./user.model.js";
 import { activity } from "../../utils/activity.js";
 import { currentSemester } from "../../config/academic.js";
 import { sendInitialCourse } from "../../utils/course-response.js";
 import { readCourse } from "../course/browse.js";
 import { createHash } from "node:crypto";
-import { studentSessions } from "../auth/session.js";
 import AppError from "../../utils/app-error.js";
-import User from "./user.model.js";
+
 import {
   addToFavourites,
   removeFromFavourites,
@@ -13,10 +13,9 @@ import {
   RemoveReadOnly,
 } from "./user.model.js";
 import { updateUserData } from "./user.model.js";
-import UserUpdate from "./user-update.model.js";
 import { registeredBR } from "../br/registry.js";
 import { normalizeCourseCode } from "../../utils/course.js";
-import { needsPreviousCourseSync } from "../../utils/course-history.js";
+import { courseSyncPlan } from "../../utils/course-history.js";
 
 export const getUser = async (req, res, next) => {
   const user = req.user;
@@ -24,25 +23,18 @@ export const getUser = async (req, res, next) => {
 
   // A direct browse link can restore one existing course with the session.
   // Never create a missing course or pay for a tree on ordinary profile checks.
-  const needsCourseSync = needsPreviousCourseSync(user);
+  const refresh = courseSyncPlan(user);
+  const { needsCourseSync } = refresh;
   const requested = req.query.course;
   const code =
     !needsCourseSync && typeof requested === "string" && requested.length <= 64
       ? normalizeCourseCode(requested)
       : "";
-  const [userUpdated, isBranchRep, course] = await Promise.all([
-    UserUpdate.exists({ rollNumber: user.rollNumber }),
+  const [isBranchRep, course] = await Promise.all([
     registeredBR(user.email),
     // If the optional read fails, leave retries to the normal browse screen.
     code ? readCourse(code, user).catch(() => null) : null,
   ]);
-  if (!userUpdated) {
-    await studentSessions.end(req, res, User);
-    return res
-      .status(401)
-      .json({ error: "User update required, please log in again" });
-  }
-
   const previousCourses = Array.isArray(user.previousCourses)
     ? user.previousCourses
     : [];
@@ -68,6 +60,7 @@ export const getUser = async (req, res, next) => {
     readOnly: user.readOnly,
     previousCourses,
     needsCourseSync,
+    refresh,
   };
 
   if (course) return sendInitialCourse(req, res, responseUser);
