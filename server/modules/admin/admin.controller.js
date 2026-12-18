@@ -1,16 +1,10 @@
 import AppError from "../../utils/app-error.js";
-import CourseModel, { FileModel, FolderModel } from "../course/course.model.js";
-import SearchResults from "../search/search.model.js";
+import CourseModel from "../course/course.model.js";
 import {
   normalizeCourseCode,
   getCourseCodeCaseInsensitiveRegex,
 } from "../../utils/course.js";
 import logger from "../../utils/logger.js";
-
-const buildCourseFilePrefixMatcher = (code) => ({
-  $regex: `^${normalizeCourseCode(code)}\\s-\\s`,
-  $options: "i",
-});
 
 async function getAdmin(req, res, next) {
   const admin = req.admin;
@@ -25,35 +19,6 @@ async function getAdmin(req, res, next) {
 async function getDBCourses(req, res, next) {
   const dbCourses = await CourseModel.find({});
   return res.json(dbCourses);
-}
-
-async function deleteCourseByCode(req, res, next) {
-  const normalizedCode = normalizeCourseCode(req.params.code);
-  if (!normalizedCode) return next(new AppError(400, "invalid course code"));
-  const courseCodeRegex = getCourseCodeCaseInsensitiveRegex(normalizedCode);
-
-  const search = await SearchResults.findOne({ code: courseCodeRegex });
-  if (!search) return next(new AppError(400, "invalid course code"));
-  await CourseModel.deleteOne({ code: courseCodeRegex });
-  const courseFolders = await FolderModel.find({ courses: courseCodeRegex });
-  for (const folder of courseFolders) {
-    if (folder.courses.length > 1) {
-      await FolderModel.updateOne(
-        { _id: folder._id },
-        { $pull: { courses: normalizedCode } },
-      );
-    } else {
-      await FolderModel.deleteOne({ _id: folder._id });
-    }
-  }
-  await FileModel.deleteMany({
-    course: buildCourseFilePrefixMatcher(normalizedCode),
-  });
-  await SearchResults.updateOne(
-    { code: courseCodeRegex },
-    { isAvailable: false },
-  );
-  return res.json({ deleted: true });
 }
 
 async function getCourseFolder(req, res, next) {
@@ -114,6 +79,5 @@ async function getCourseFolder(req, res, next) {
 export default {
   getAdmin,
   getDBCourses,
-  deleteCourseByCode,
   getCourseFolder,
 };

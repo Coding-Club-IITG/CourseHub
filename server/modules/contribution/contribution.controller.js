@@ -185,13 +185,6 @@ async function GetMyContributions(req, res, next) {
   res.json(myContributions);
 }
 
-async function DeleteContribution(req, res, next) {
-  const { contributionId } = req.params;
-  await Contribution.deleteOne({ contributionId });
-  res.json({ deleted: true });
-}
-
-// date format : YYYY-MM-DD
 async function GetContributionsUpdatedSince(req, res, next) {
   const { date } = req.body;
   if (!date) return next(new AppError(400, "Invalid date"));
@@ -282,7 +275,6 @@ export default {
   CreateNewContribution,
   HandleFileUpload,
   GetMyContributions,
-  DeleteContribution,
   GetContributionsUpdatedSince,
   GetBrContribution,
   viewFile,

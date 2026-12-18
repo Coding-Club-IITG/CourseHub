@@ -1,6 +1,6 @@
 import AppError from "../../utils/app-error.js";
 import User from "../user/user.model.js";
-import CourseModel, { FolderModel, FileModel } from "./course.model.js";
+import CourseModel from "./course.model.js";
 import logger from "../../utils/logger.js";
 import SearchResults from "../search/search.model.js";
 import courselist from "./legacy-course-titles.js";
@@ -106,30 +106,6 @@ export const getCourse = async (req, res, next) => {
   });
 
   return res.json({ found: true, ...courseObj });
-};
-
-export const deleteCourseByCode = async (req, res, next) => {
-  const { code } = req.params;
-  const normalizedCode = normalizeCourseCode(code);
-  if (!normalizedCode) throw new AppError(400, "Missing Course Id");
-
-  const courseCodeRegex = getCourseCodeCaseInsensitiveRegex(normalizedCode);
-  const courseFolders = await FolderModel.find({ courses: courseCodeRegex });
-  for (const folder of courseFolders) {
-    if (folder.courses.length > 1) {
-      await FolderModel.updateOne(
-        { _id: folder._id },
-        { $pull: { courses: normalizedCode } },
-      );
-    } else {
-      await FolderModel.deleteOne({ _id: folder._id });
-    }
-  }
-  await FileModel.deleteMany({
-    course: { $regex: `^${normalizedCode}\\s-\\s`, $options: "i" },
-  });
-  await CourseModel.deleteOne({ code: courseCodeRegex });
-  res.sendStatus(200);
 };
 
 export const getAllCourses = async (req, res, next) => {

@@ -42,11 +42,6 @@ router.get(
   (_req, res) => res.sendStatus(410),
 );
 router.get("/dbcourses", isAdmin, catchAsync(adminController.getDBCourses));
-router.delete(
-  "/course/:code",
-  isAdmin,
-  catchAsync(adminController.deleteCourseByCode),
-);
 router.get(
   "/course/:code",
   isAdmin,

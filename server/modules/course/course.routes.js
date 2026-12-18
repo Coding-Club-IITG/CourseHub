@@ -1,6 +1,5 @@
 import express from "express";
 import {
-  deleteCourseByCode,
   getAllCourses,
   getCourse,
   isCourseUpdated,
@@ -59,7 +58,7 @@ router.post("/create/:code", async (req, res) => {
   }
 });
 router.get("/", catchAsync(getAllCourses));
-router.get("/delete/:code", catchAsync(deleteCourseByCode));
+router.get("/delete/:code", (_req, res) => res.sendStatus(410));
 router.post("/isUpdated", isAuthenticated, catchAsync(isCourseUpdated));
 router.get("/:code", catchAsync(getCourse));
 
