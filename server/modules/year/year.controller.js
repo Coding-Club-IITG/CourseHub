@@ -1,6 +1,6 @@
 import { FolderModel } from "../course/course.model.js";
 import CourseModel from "../course/course.model.js";
-import { deleteFile } from "../file/file.controller.js";
+import { deleteFile } from "../file/removal.js";
 import {
   normalizeCourseCode,
   getCourseCodeCaseInsensitiveRegex,

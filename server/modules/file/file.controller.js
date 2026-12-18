@@ -1,6 +1,7 @@
 import { registeredBR } from "../br/registry.js";
-import { FileModel, FolderModel } from "../course/course.model.js";
-import { DeleteFile, RenameOneDriveFile } from "../../services/upload-file.js";
+import { removeFile } from "./removal.js";
+import { FileModel } from "../course/course.model.js";
+import { RenameOneDriveFile } from "../../services/upload-file.js";
 import logger from "../../utils/logger.js";
 import { isValidObjectId } from "mongoose";
 
@@ -34,40 +35,8 @@ export const verifyFile = async (req, res) => {
 };
 
 export const unverifyFile = async (req, res) => {
-  try {
-    const { id } = req.params;
-    const { folderId, oneDriveId } = req.body;
-
-    if (!folderId || !oneDriveId) {
-      return res
-        .status(400)
-        .json({ message: "folderId and oneDriveId required" });
-    }
-
-    await FolderModel.findByIdAndUpdate(folderId, { $pull: { children: id } });
-    const file = await FileModel.findByIdAndDelete(id);
-    if (!file) return res.status(404).json({ message: "File not found" });
-
-    await DeleteFile(oneDriveId);
-
-    res.status(200).json({ message: "File deleted (unverified) successfully" });
-  } catch (err) {
-    logger.error("File removal failed", {
-      error: err,
-      attributes: {
-        dependency: "microsoft-graph",
-        operation: "remove-file",
-        outcome: "failure",
-        retryable: true,
-      },
-    });
-    res.status(500).json({ message: "Server error", error: err.message });
-  }
-};
-
-export const deleteFile = async (file) => {
-  await FileModel.findByIdAndDelete(file._id);
-  await DeleteFile(file.fileId);
+  await removeFile(req.params.id);
+  return res.json({ message: "File deleted." });
 };
 
 export const getAllFiles = async (req, res) => {

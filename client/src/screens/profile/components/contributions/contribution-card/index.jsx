@@ -53,7 +53,6 @@ export default function ContributionCard(props) {
         <FileReviewDialog
           action={review}
           file={props.file}
-          folderId={props.parentFolder}
           courseCode={props.courseCode}
           onReviewed={props.onReviewed}
           onCancel={() => setReview(null)}

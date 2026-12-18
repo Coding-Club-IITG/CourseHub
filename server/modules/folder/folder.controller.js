@@ -1,6 +1,6 @@
 import { belongsToCourse, coursesForTarget } from "../course/membership.js";
 import { FolderModel } from "../course/course.model.js";
-import { deleteFile } from "../file/file.controller.js";
+import { deleteFile } from "../file/removal.js";
 import { normalizeCourseCode } from "../../utils/course.js";
 import {
   browseChildren,

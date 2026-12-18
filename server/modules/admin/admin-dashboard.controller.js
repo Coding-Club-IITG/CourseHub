@@ -13,7 +13,7 @@ import {
 } from "../../utils/course.js";
 import { runSync } from "../../scripts/sync-courses-cache.js";
 import mongoose from "mongoose";
-import { deleteFile } from "../file/file.controller.js";
+import { deleteFile, removeFile } from "../file/removal.js";
 import { DeleteFile } from "../../services/upload-file.js";
 import logger from "../../utils/logger.js";
 
@@ -173,26 +173,7 @@ export const deleteNode = async (req, res, next) => {
   const objectId = new mongoose.Types.ObjectId(id);
 
   if (type === "file") {
-    const file = await FileModel.findById(objectId);
-    if (!file) {
-      return next(new AppError(404, "File not found"));
-    }
-
-    await CourseModel.updateMany(
-      { children: objectId },
-      { $pull: { children: objectId } },
-    );
-    await FolderModel.updateMany(
-      { children: objectId },
-      { $pull: { children: objectId } },
-    );
-
-    await Contribution.updateMany(
-      { files: objectId },
-      { $pull: { files: objectId } },
-    );
-    await Contribution.deleteMany({ files: { $size: 0 } });
-    await deleteFile(file);
+    await removeFile(objectId);
   } else {
     const folder = await FolderModel.findById(objectId);
     if (!folder) {

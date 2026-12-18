@@ -25,6 +25,7 @@ const FileSchema = Schema({
   isVerified: { type: Boolean, default: false, required: true },
 });
 
+FileSchema.index({ fileId: 1 });
 export const FileModel = model("File", FileSchema);
 
 const CourseSchema = Schema(

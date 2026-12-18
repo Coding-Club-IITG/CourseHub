@@ -7,7 +7,6 @@ import { ActionDialog } from "./dialog";
 export function FileReviewDialog({
   action,
   file,
-  folderId,
   courseCode,
   onReviewed,
   onCancel,
@@ -20,7 +19,7 @@ export function FileReviewDialog({
     setBusy(true);
     setError("");
     try {
-      if (deleting) await unverifyFile(file._id, file.fileId, folderId);
+      if (deleting) await unverifyFile(file._id);
       else await verifyFile(file._id);
     } catch {
       setError(`Couldn’t ${action} this file. Try again.`);
@@ -36,7 +35,7 @@ export function FileReviewDialog({
       title={`${verb} “${visibleFilename(file.name)}”?`}
       description={
         deleting
-          ? "This permanently deletes the file. This cannot be undone."
+          ? "This permanently deletes the file from every course that shares it."
           : "Students with access to this course will be able to see the file."
       }
       tone={deleting ? "danger" : "success"}

@@ -54,9 +54,6 @@ const FileDisplay = ({ file, isMobileView = false }) => {
   const currCourseCode = useSelector(
     (state) => state.fileBrowser?.currentCourseCode,
   );
-  const currFolderId = useSelector(
-    (state) => state.fileBrowser?.currentFolder?._id,
-  );
   const isReadOnlyCourse = isReadOnly(user, currCourseCode);
 
   const canManage = !isMobileView && user?.isBR && !isReadOnlyCourse;
@@ -171,7 +168,6 @@ const FileDisplay = ({ file, isMobileView = false }) => {
         <FileReviewDialog
           action={review}
           file={file}
-          folderId={currFolderId}
           courseCode={currCourseCode}
           onReviewed={() => {
             dispatch(

@@ -6,13 +6,8 @@ export const verifyFile = async (fileId) => {
   const { data } = await API.put(`/files/verify/${fileId}`);
   return data;
 };
-export const unverifyFile = async (fileId, oneDriveId, folderId) => {
-  await API.delete(`/files/unverify/${fileId}`, {
-    data: {
-      oneDriveId,
-      folderId,
-    },
-  });
+export const unverifyFile = async (fileId) => {
+  await API.delete(`/files/unverify/${fileId}`);
 };
 
 export const getThumbnail = async (fileId) => {
