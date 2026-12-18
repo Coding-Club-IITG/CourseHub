@@ -14,7 +14,11 @@ export function lease() {
 
 // A worker owns one record at a time. Each step must tolerate replay after
 // a process exit. Losing the lease also loses the right to record progress.
-export function createWorker(Model, perform) {
+export function createWorker(
+  Model,
+  perform,
+  finish = (key) => Model.deleteOne(key),
+) {
   let timer;
   let running;
   let active = false;
@@ -45,7 +49,7 @@ export function createWorker(Model, perform) {
     try {
       await perform(row, checkpoint, signal);
       signal.throwIfAborted();
-      await Model.deleteOne(key);
+      await finish(key, row);
     } catch {
       report();
       const delay = Math.min(3600, 2 ** Math.min(row.attempts, 12));

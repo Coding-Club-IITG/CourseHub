@@ -33,7 +33,8 @@ export async function driveItem(id, options = {}) {
   const { method = "get", action, uploadName, params, data, etag } = options;
   let url =
     "https://graph.microsoft.com/v1.0/me/drive/items/" + encodeURIComponent(id);
-  if (uploadName) url += ":/" + encodeURIComponent(uploadName) + ":";
+  if (uploadName)
+    url += ":/" + encodeURIComponent(uploadName) + (action ? ":" : "");
   if (action) url += "/" + encodeURIComponent(action);
   const signal = deadline(options.signal, 15000);
   const until = Date.now() + 15000;

@@ -3,7 +3,7 @@ import Contribution from "./contribution.model.js";
 import AppError from "../../utils/app-error.js";
 import UploadFile from "../../services/upload-file.js";
 import { uploadName } from "../../utils/file-name.js";
-import { FolderModel } from "../course/course.model.js";
+
 import { normalizeCourseCode } from "../../utils/course.js";
 
 async function GetAllContributions(req, res, next) {
@@ -16,26 +16,13 @@ async function HandleFileUpload(req, res) {
   const file = req.file;
 
   const { name, extension } = uploadName(file.originalname);
-  const contributor = req.user.name?.trim() || "Anonymous";
   const fileId = await UploadFile(file.path, {
+    draft,
+    verified,
     name,
     extension,
-    contributor,
-    verified,
+    operation: req.body.operationId,
   });
-  if (!fileId) throw new AppError(502, "File upload failed");
-  const added = await Contribution.updateOne(
-    { _id: draft._id, uploadedBy: String(req.user._id) },
-    {
-      $addToSet: { files: fileId },
-    },
-  );
-  if (!added.matchedCount) throw new AppError(409, "Contribution closed");
-  const linked = await FolderModel.updateOne(
-    { _id: draft.parentFolder, childType: "File" },
-    { $addToSet: { children: fileId } },
-  );
-  if (!linked.matchedCount) throw new AppError(409, "Destination unavailable");
   return res.send(String(fileId));
 }
 

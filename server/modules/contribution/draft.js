@@ -8,7 +8,7 @@ import { coursesForTarget } from "../course/membership.js";
 import { courseCode as requireCode } from "../../utils/content-fields.js";
 import AppError from "../../utils/app-error.js";
 
-async function authorizeDestination(user, parentFolder, courseCode) {
+export async function authorizeDestination(user, parentFolder, courseCode) {
   const [destination, paths, eligible, br] = await Promise.all([
     FolderModel.exists({ _id: parentFolder, childType: "File" }),
     coursesForTarget(parentFolder),

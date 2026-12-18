@@ -69,8 +69,9 @@ function checkNames(items, children) {
 function applyUploadName(data) {
   const [metadata, file] = data.getAll("file");
   if (typeof metadata === "string" && file) {
-    const { uploadName } = JSON.parse(metadata);
-    if (uploadName) data.set("file", file, uploadName);
+    const { uploadName, operationId } = JSON.parse(metadata);
+    data.set("file", file, uploadName || file.name);
+    if (operationId) data.set("operationId", operationId);
   }
   return data;
 }
@@ -149,7 +150,10 @@ const Contributions = ({ onClose }) => {
     setIsUploading(true);
     setFileFeedback("");
     try {
-      // A retry is a new draft for failed files only.
+      // Keep this identity across new drafts for failed-only retries.
+      for (const item of pending)
+        if (!item.getMetadata("operationId"))
+          item.setMetadata("operationId", crypto.randomUUID(), true);
       const { data } = await CreateNewContribution({
         parentFolder: currentFolder._id,
         courseCode:
