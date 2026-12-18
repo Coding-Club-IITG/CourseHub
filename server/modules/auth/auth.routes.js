@@ -1,3 +1,9 @@
+import {
+  limited,
+  signInStarts,
+  signInCallbacks,
+  courseRefresh,
+} from "../../middleware/request-limits.js";
 import { loginHandler } from "./sign-in.js";
 import express from "express";
 const router = express.Router();
@@ -10,17 +16,17 @@ import {
   fetchPreviousCourses,
 } from "./auth.controller.js";
 
-router.get("/login", catchAsync(loginHandler));
+router.get("/login", limited(loginHandler, signInStarts));
 router.get("/login/guest", (_req, res) => res.sendStatus(410));
 
 function refreshCourses(load) {
-  return catchAsync(async (req, res) => {
+  return limited(async (req, res) => {
     const { rollNumber } = req.user;
     if (!rollNumber)
       return res.status(400).json({ error: "Missing student record" });
     const courses = await load(rollNumber);
     res.json({ courses });
-  });
+  }, courseRefresh);
 }
 
 router.post("/fetchCourses", isAuthenticated, refreshCourses(fetchCourses));
@@ -30,7 +36,7 @@ router.post(
   refreshCourses(fetchPreviousCourses),
 );
 
-router.get("/login/redirect", catchAsync(redirectHandler));
+router.get("/login/redirect", limited(redirectHandler, signInCallbacks));
 
 router.post("/logout", catchAsync(logoutHandler));
 

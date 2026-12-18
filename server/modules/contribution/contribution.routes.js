@@ -1,3 +1,8 @@
+import {
+  limited,
+  drafts,
+  transferBudget,
+} from "../../middleware/request-limits.js";
 import { createDraft, uploadContribution } from "./draft.js";
 import isAdmin from "../../middleware/is-admin.js";
 import { isBR } from "../../middleware/is-br.js";
@@ -11,12 +16,13 @@ import { stagedFile } from "../../middleware/staging.js";
 const receive = stagedFile(50 * 1024 * 1024);
 router.get("/", isAuthenticated, ContributionController.GetMyContributions);
 router.get("/all", isAdmin, ContributionController.GetAllContributions);
-router.post("/", isAuthenticated, catchAsync(createDraft));
+router.post("/", isAuthenticated, limited(createDraft, drafts));
 router.post(
   "/upload",
   isAuthenticated,
-  catchAsync(
+  limited(
     uploadContribution(receive, ContributionController.HandleFileUpload),
+    transferBudget,
   ),
 );
 router.post(

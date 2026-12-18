@@ -1,3 +1,10 @@
+import {
+  limited,
+  adminPeer,
+  adminAttempts,
+  imports,
+  sync,
+} from "../../middleware/request-limits.js";
 import express from "express";
 import catchAsync from "../../utils/catch-async.js";
 import adminController from "./admin.controller.js";
@@ -21,7 +28,7 @@ import { getAllPendingContributions } from "./admin-dashboard.controller.js";
 const router = express.Router();
 
 // Admin auth
-router.post("/auth/login", catchAsync(adminLogin));
+router.post("/auth/login", limited(adminLogin, adminPeer, adminAttempts));
 router.post("/auth/logout", catchAsync(adminLogout));
 
 router.get(
@@ -53,11 +60,15 @@ router.get(
   catchAsync(getAllPendingContributions),
 );
 
-router.post("/courses/upload", isAdmin, catchAsync(csvUpload(uploadCourses)));
+router.post(
+  "/courses/upload",
+  isAdmin,
+  limited(csvUpload(uploadCourses), imports),
+);
 router.post(
   "/courses/bulk-link",
   isAdmin,
-  catchAsync(csvUpload(bulkLinkCourses)),
+  limited(csvUpload(bulkLinkCourses), imports),
 );
 router.patch("/course/:code", isAdmin, renameCourse);
 router.post("/course/:code/link", isAdmin, linkLegacyCourse);
@@ -65,7 +76,7 @@ router.delete("/course/:code/delete", isAdmin, catchAsync(deleteCourse));
 router.post(
   "/sync-courses-cache",
   isAdmin,
-  catchAsync(syncCoursesCacheController),
+  limited(syncCoursesCacheController, sync),
 );
 
 export default router;
