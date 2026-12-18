@@ -12,8 +12,7 @@ export function RemoveDialog({ item, kind, courseCode, onCancel, onConfirm }) {
     setBusy(true);
     setError("");
     try {
-      await deletion.remove();
-      await onConfirm();
+      await onConfirm(await deletion.remove());
     } catch {
       setBusy(false);
       setError(`Couldn’t remove the ${kind}. Close and review it again.`);

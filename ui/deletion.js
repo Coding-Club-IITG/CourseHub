@@ -45,3 +45,11 @@ export function useDeletion(base, type, id) {
   }
   return { description, ready: Boolean(data?.revision), remove };
 }
+
+export function removalMessage(result, kind) {
+  return (
+    kind +
+    " removed from all affected courses." +
+    (result?.cleanupPending ? " Storage cleanup queued." : "")
+  );
+}

@@ -1,48 +1,144 @@
+import { model, Schema } from "mongoose";
 import { FileModel, FolderModel } from "../course/course.model.js";
 import Contribution from "../contribution/contribution.model.js";
-import { DeleteFile } from "../../services/upload-file.js";
+import { driveItem } from "../../services/graph.js";
+import { deleteThumbnail } from "../../services/imagekit.js";
+import {
+  createWorker,
+  jobFields,
+  lease,
+} from "../../services/durable-worker.js";
 import AppError from "../../utils/app-error.js";
 
-// Retrieve the provider identity before changing local references. Only the
-// server's stored item ID can be passed to the storage service.
-export async function deleteFile(target, expected) {
-  const id = target?._id ?? target;
-  if (!/^[0-9a-f]{24}$/i.test(String(id)))
-    throw new AppError(400, "Invalid file");
-  const file = await FileModel.findById(String(id)).select("fileId").lean();
-  if (!file) throw new AppError(404, "File not found");
-  if (
-    !file.fileId ||
-    (expected !== undefined && file.fileId !== expected) ||
-    (await FileModel.exists({ fileId: file.fileId, _id: { $ne: file._id } }))
-  )
-    throw new AppError(409, "Storage identity requires review");
-  try {
-    await DeleteFile(file.fileId);
-  } catch {
-    throw new AppError(502, "Unable to remove the stored file");
-  }
-  const result = await FileModel.deleteOne({
-    _id: file._id,
-    fileId: file.fileId,
+const Removal = model(
+  "Removal",
+  new Schema({
+    ...jobFields,
+    driveId: String,
+    imageId: String,
+    version: String,
+    detached: Boolean,
+    driveDone: Boolean,
+  }),
+);
+const conflict = () =>
+  new AppError(409, "File changed or storage identity is ambiguous");
+const shared = async (driveId, imageId, except) => {
+  const identities = [];
+  if (driveId) identities.push({ fileId: driveId });
+  if (imageId)
+    identities.push(
+      { "thumbnail.fileId": imageId },
+      { imagekitFileId: imageId },
+    );
+  return FileModel.exists({
+    ...(except && { _id: { $ne: except } }),
+    $or: identities,
   });
-  if (!result.deletedCount)
-    throw new AppError(409, "File changed during removal");
-  return file._id;
-}
+};
 
-export async function removeFile(id, expected) {
-  const target = await deleteFile(id, expected);
+async function detach(id) {
   await Promise.all([
     FolderModel.updateMany(
-      { childType: "File", children: target },
-      { $pull: { children: target } },
+      { childType: "File", children: id },
+      { $pull: { children: id } },
     ),
-    // Never sweep unrelated empty drafts, including uploads in progress.
-    Contribution.deleteMany({ files: [target] }),
+    // Keep the draft for later files still in flight.
+    Contribution.updateMany({ files: id }, { $pull: { files: id } }),
   ]);
-  await Contribution.updateMany(
-    { files: target },
-    { $pull: { files: target } },
-  );
+}
+
+async function purgeDrive(row, checkpoint, signal) {
+  const { driveId } = row;
+  if (!driveId || driveId === process.env.ONEDRIVE_FOLDER_ID) throw conflict();
+  let data;
+  try {
+    ({ data } = await driveItem(driveId, {
+      signal,
+      params: { $select: "id,eTag,file,folder,remoteItem,package,root" },
+    }));
+  } catch (error) {
+    // Only a previously checked operation may have already removed the item.
+    if (row.version && error.status === 404) return;
+    throw error;
+  }
+  if (
+    data?.id !== driveId ||
+    !data.file ||
+    !data.eTag ||
+    data.folder ||
+    data.remoteItem ||
+    data.package ||
+    data.root ||
+    (row.version && row.version !== data.eTag)
+  )
+    throw conflict();
+  if (!row.version) await checkpoint({ version: data.eTag });
+  await driveItem(driveId, { signal, method: "delete", etag: data.eTag });
+}
+
+export const removalWorker = createWorker(
+  Removal,
+  async (row, checkpoint, signal) => {
+    // An interrupted preparation may not have won the conditional removal.
+    // Never delete a stored file while the corresponding local file exists.
+    if (!row.detached) {
+      if (await FileModel.exists({ _id: row._id })) return;
+      await detach(row._id);
+      await checkpoint({ detached: true });
+    }
+    if (await shared(row.driveId, row.imageId)) throw conflict();
+    if (!row.driveDone) {
+      await purgeDrive(row, checkpoint, signal);
+      await checkpoint({ driveDone: true });
+    }
+    if (row.imageId) await deleteThumbnail(row.imageId, signal);
+  },
+);
+
+export async function discardThumbnail(imageId) {
+  if (!imageId) return;
+  await Removal.create({ imageId, detached: true, driveDone: true });
+  removalWorker.wake();
+}
+
+// Persist provider identities first. The pending record is held by this
+// request until the exact reviewed file is no longer accessible.
+export async function removeFile(expected) {
+  const { _id, fileId, name, isVerified } = expected;
+  if (!fileId || fileId === process.env.ONEDRIVE_FOLDER_ID) throw conflict();
+  const match = {
+    _id,
+    fileId,
+    name,
+    isVerified: isVerified === true ? true : { $ne: true },
+  };
+  const current = await FileModel.findOne(match)
+    .select("thumbnail.fileId imagekitFileId")
+    .lean();
+  if (!current) throw conflict();
+  const imageId = current.thumbnail?.fileId || current.imagekitFileId;
+  if (await shared(fileId, imageId, _id)) throw conflict();
+  const held = lease();
+  try {
+    await Removal.create({ _id, driveId: fileId, imageId, ...held });
+  } catch (error) {
+    if (error.code === 11000) throw conflict();
+    throw error;
+  }
+  const key = { _id, claim: held.claim };
+  const gone = await FileModel.deleteOne({
+    ...match,
+    "thumbnail.fileId": current.thumbnail?.fileId ?? null,
+  });
+  if (!gone.deletedCount) {
+    await Removal.deleteOne(key);
+    throw conflict();
+  }
+  await detach(_id);
+  await Removal.updateOne(key, {
+    $set: { detached: true, due: new Date() },
+    $unset: { claim: 1 },
+  });
+  removalWorker.wake();
 }

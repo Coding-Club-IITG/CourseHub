@@ -5,7 +5,8 @@ import { driveItem, transfer } from "./graph.js";
 import { FileModel } from "../modules/course/course.model.js";
 import logger from "../utils/logger.js";
 import { logGraphError } from "../utils/graph-error.js";
-import { uploadThumbnail, deleteThumbnail } from "./imagekit.js";
+import { discardThumbnail } from "../modules/file/removal.js";
+import { uploadThumbnail } from "./imagekit.js";
 
 const parent_item_id = process.env.ONEDRIVE_FOLDER_ID;
 
@@ -79,8 +80,8 @@ async function UploadFile(
             fileId: imagekitFileId,
             path: imagekitPath,
           } = await uploadThumbnail(data.id, Buffer.from(imgResponse.data));
-          await FileModel.updateOne(
-            { fileId: data.id },
+          const linked = await FileModel.updateOne(
+            { _id: fileData._id, fileId: data.id },
             {
               thumbnail: {
                 url: permanentUrl,
@@ -89,6 +90,8 @@ async function UploadFile(
               },
             },
           );
+          if (!linked.matchedCount)
+            return await discardThumbnail(imagekitFileId);
           logger.info("ImageKit thumbnail stored", {
             attributes: {
               dependency: "imagekit",
@@ -117,61 +120,4 @@ async function UploadFile(
   }
 }
 
-async function DeleteFile(fileId) {
-  if (
-    typeof fileId !== "string" ||
-    !fileId.trim() ||
-    fileId === "." ||
-    fileId === ".." ||
-    fileId === parent_item_id
-  ) {
-    throw new Error("Invalid storage file ID");
-  }
-
-  try {
-    const { data } = await driveItem(fileId, {
-      params: { $select: "id,eTag,file,folder,remoteItem,package,root" },
-    });
-    if (
-      data?.id !== fileId ||
-      !data.file ||
-      !data.eTag ||
-      data.folder ||
-      data.remoteItem ||
-      data.package ||
-      data.root
-    ) {
-      throw new Error("Storage item is not a local file");
-    }
-
-    // A concurrent replacement must not turn a checked file into another target.
-    await driveItem(fileId, { method: "delete", etag: data.eTag });
-  } catch (err) {
-    logGraphError(logger, err);
-    throw new Error("Unable to remove storage file");
-  }
-
-  // Delete ImageKit thumbnail in the background - don't block the response
-  FileModel.findOne({ fileId })
-    .lean()
-    .then((fileDoc) => {
-      const imagekitId = fileDoc?.thumbnail?.fileId || fileDoc?.imagekitFileId;
-      if (imagekitId) {
-        deleteThumbnail(imagekitId).catch((ikErr) => {
-          logger.warn("ImageKit thumbnail deletion failed", {
-            error: ikErr,
-            attributes: {
-              dependency: "imagekit",
-              operation: "delete-thumbnail",
-              outcome: "failure",
-              retryable: true,
-            },
-          });
-        });
-      }
-    })
-    .catch(() => {});
-}
-
-export { DeleteFile };
 export default UploadFile;

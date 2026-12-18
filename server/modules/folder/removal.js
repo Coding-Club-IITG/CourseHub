@@ -91,9 +91,7 @@ export async function deleteNode(req, res) {
   try {
     for (let i = 0; i < records.length; i += 5) {
       const results = await Promise.allSettled(
-        records
-          .slice(i, i + 5)
-          .map((record) => removeFile(record._id, record.fileId)),
+        records.slice(i, i + 5).map(removeFile),
       );
       const failed = results.find((item) => item.status === "rejected");
       if (failed) throw failed.reason;
@@ -109,7 +107,9 @@ export async function deleteNode(req, res) {
       ]);
       await FolderModel.deleteMany({ _id: { $in: ids } });
     }
-    return res.json({ success: true });
+    return res
+      .status(records.length ? 202 : 200)
+      .json({ success: true, cleanupPending: records.length });
   } finally {
     for (const key of keys) deleting.delete(key);
   }

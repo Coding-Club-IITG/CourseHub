@@ -11,9 +11,8 @@ import {
   getCourseCodeCaseInsensitiveRegex,
 } from "../../utils/course.js";
 import { runSync } from "../../scripts/sync-courses-cache.js";
-import { deleteFile } from "../file/removal.js";
-import { DeleteFile } from "../../services/upload-file.js";
-import logger from "../../utils/logger.js";
+import { removeFile } from "../file/removal.js";
+import { coursesForTarget } from "../course/membership.js";
 
 export async function uploadCourses(req, res, rows) {
   const report = await importCourses(
@@ -89,8 +88,6 @@ export async function handleContribution(req, res, next) {
       message: "Contribution approved and files published.",
     });
   } else {
-    const parentFolder = await FolderModel.findById(contribution.parentFolder);
-
     const filesToReject = contribution.files.filter((file) => !file.isVerified);
 
     if (filesToReject.length === 0) {
@@ -102,35 +99,11 @@ export async function handleContribution(req, res, next) {
       );
     }
 
-    const rejectedIds = new Set(
-      filesToReject.map((file) => file._id.toString()),
-    );
-
-    if (parentFolder) {
-      parentFolder.children = parentFolder.children.filter(
-        (childId) => !rejectedIds.has(childId.toString()),
-      );
-      await parentFolder.save();
-    }
-
-    for (const file of filesToReject) {
-      await deleteFile(file);
-    }
-
-    const remainingFiles = contribution.files.filter(
-      (file) => !rejectedIds.has(file._id.toString()),
-    );
-
-    if (remainingFiles.length === 0) {
-      await Contribution.findByIdAndDelete(contribution._id);
-    } else {
-      contribution.files = remainingFiles.map((file) => file._id);
-      await contribution.save();
-    }
-
-    return res.json({
+    for (const file of filesToReject) await removeFile(file);
+    return res.status(202).json({
       success: true,
-      message: "Contribution denied files rejected.",
+      cleanupPending: filesToReject.length,
+      message: "Pending files removed. Storage cleanup queued.",
     });
   }
 }
@@ -322,33 +295,13 @@ export async function deleteCourse(req, res, next) {
       ) {
         // Delete all files in this folder using the file deletion logic
         for (const file of folder.children) {
-          try {
-            // Check if this folder is shared with other courses
-            // If it is, we might not want to delete the files?
-            // BUT if the user is deleting the course, they probably expect the data to be cleaned up
-            // UNLESS it's a shared folder.
-            // If it's a shared folder, we should ONLY delete files if we are deleting the last reference.
-            if (folder.courses.length <= 1) {
-              // Remove file from database
-              await FileModel.findByIdAndDelete(file._id);
-
-              // Delete file from OneDrive if fileId exists
-              if (file.fileId) {
-                await DeleteFile(file.fileId);
-              }
-            }
-          } catch (fileError) {
-            logger.error("Admin file deletion failed", {
-              error: fileError,
-              attributes: {
-                dependency: "microsoft-graph",
-                operation: "delete-file",
-                outcome: "failure",
-                retryable: true,
-              },
-            });
-            // Continue with other files even if one fails
-          }
+          const linked = await coursesForTarget(file._id, { files: true });
+          if (
+            folder.courses.length === 1 &&
+            linked.size === 1 &&
+            linked.has(codeUpper)
+          )
+            await removeFile(file);
         }
       }
     }

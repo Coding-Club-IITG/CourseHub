@@ -50,8 +50,16 @@ export async function uploadThumbnail(fileId, imageBuffer) {
 /**
  * Delete a thumbnail from ImageKit by its internal fileId.
  */
-export async function deleteThumbnail(imagekitFileId) {
-  await getClient().files.delete(imagekitFileId);
+export async function deleteThumbnail(imagekitFileId, signal) {
+  try {
+    await getClient().files.delete(imagekitFileId, {
+      signal,
+      timeout: 15000,
+      maxRetries: 0,
+    });
+  } catch (error) {
+    if (error.status !== 404) throw error;
+  }
 }
 
 /**

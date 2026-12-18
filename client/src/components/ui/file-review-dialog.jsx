@@ -1,6 +1,6 @@
 import { visibleFilename } from "../../utils/format-file";
 import { useState } from "react";
-import { useDeletion } from "../../../../ui/deletion";
+import { useDeletion, removalMessage } from "../../../../ui/deletion";
 import serverRoot from "../../api/server";
 import { verifyFile } from "../../api/file";
 import { toast } from "../../feedback";
@@ -26,7 +26,8 @@ export function FileReviewDialog({
     setBusy(true);
     setError("");
     try {
-      if (deleting) await deletion.remove();
+      if (deleting)
+        toast.success(removalMessage(await deletion.remove(), "File"));
       else await verifyFile(file._id);
     } catch {
       setError(
@@ -37,7 +38,7 @@ export function FileReviewDialog({
       setBusy(false);
       return;
     }
-    toast.success(deleting ? "File deleted." : "File verified.");
+    if (!deleting) toast.success("File verified.");
     onReviewed();
   };
   return (

@@ -1,3 +1,4 @@
+import { removalMessage } from "../../../../../../ui/deletion";
 import { isReadOnly } from "../../../../utils/user-courses";
 import "./styles.scss";
 import { useId, useState } from "react";
@@ -32,8 +33,8 @@ const BrowseFolder = ({ name, subject, folderData, isMobileView = false }) => {
     if (courseCode && folderData?._id)
       navigate(`/browse/${courseCode}/${folderData._id}`);
   };
-  const handleDelete = () => {
-    toast.success("Folder deleted from all affected courses.");
+  const handleDelete = (result) => {
+    toast.success(removalMessage(result, "Folder"));
     dispatch(
       UpdateFolder({
         ...currentFolder,
