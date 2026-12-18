@@ -40,3 +40,25 @@ export const saveExamDates = async (firstYearDates, otherDates) => {
     throw error;
   }
 };
+
+export async function timetable(scope, action, data = {}) {
+  const url = API_BASE_URL + "api/event/admin/timetable",
+    read = action === "read";
+  const body = JSON.stringify({ ...data, ...scope, action });
+  if (new Blob([body]).size > 100 * 1024)
+    throw new Error("The two CSV files must fit within 100 KiB combined.");
+  const response = await fetch(
+    read ? url + "?" + new URLSearchParams(scope) : url,
+    {
+      credentials: "include",
+      ...(!read && {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body,
+      }),
+    },
+  );
+  const result = await response.json();
+  if (!response.ok) throw new Error(result.message || "Timetable unavailable.");
+  return result;
+}

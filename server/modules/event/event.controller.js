@@ -1,16 +1,9 @@
 import EventModel, { EXAM_DATES_ID } from "./event.model.js";
 import AppError from "../../utils/app-error.js";
 
-import { currentSemester, toISTDateString } from "../../config/academic.js";
+import { currentSemester, academicTerm } from "../../config/academic.js";
 
-function parseISTDate(value) {
-  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value))
-    return null;
-  const date = new Date(`${value}T00:00:00+05:30`);
-  if (isNaN(date.getTime()) || toISTDateString(date) !== value) return null;
-  return date;
-}
-
+import { parseISTDate, formatDates, findExamDates } from "./dates.js";
 function parseDateGroup(group, label) {
   const midSem = parseISTDate(group?.midSem);
   const endSem = parseISTDate(group?.endSem);
@@ -21,20 +14,6 @@ function parseDateGroup(group, label) {
       `${label} end-sem date cannot be before mid-sem date`,
     );
   return { midSem, endSem };
-}
-
-function formatDates(dates) {
-  return {
-    midSem: toISTDateString(dates?.midSem),
-    endSem: toISTDateString(dates?.endSem),
-  };
-}
-
-// Falls back to the legacy record until the fixed-_id migration has run.
-async function findExamDates() {
-  return (
-    (await EventModel.findById(EXAM_DATES_ID)) ?? (await EventModel.findOne())
-  );
 }
 
 async function GetExamDates(req, res, next) {
@@ -48,6 +27,7 @@ async function GetExamDates(req, res, next) {
 async function GetAdminExamDates(req, res) {
   const event = await findExamDates();
   return res.json({
+    term: academicTerm(),
     firstYearDates: formatDates(event?.firstYearDates),
     otherDates: formatDates(event?.otherDates),
   });

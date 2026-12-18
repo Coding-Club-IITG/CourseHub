@@ -1,3 +1,4 @@
+import Timetable from "@/components/timetable";
 import { useState, useEffect } from "react";
 import { toast } from "../feedback";
 import { Button } from "@/components/ui/button";
@@ -68,7 +69,7 @@ export default function ExamDates() {
         dates.firstYearDates,
         dates.otherDates,
       );
-      setDates(result);
+      setDates({ ...result, term: dates.term });
       setSubmitted(false);
       toast.success("Exam dates saved");
     } catch {
@@ -160,6 +161,7 @@ export default function ExamDates() {
             </FormFooter>
           </form>
         )}
+        {dates?.term && <Timetable active={dates.term} />}
       </div>
     </div>
   );
