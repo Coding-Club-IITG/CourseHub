@@ -20,14 +20,16 @@ export const RemoveYear = (courseCode, yearId) => ({
   type: "REMOVE_YEAR",
   payload: { courseCode, yearId },
 });
-export const ChangeFolder = (folder) => {
-  return {
-    type: "CHANGE_CURRENT_FOLDER",
-    payload: {
-      currentFolder: folder,
-    },
-  };
-};
+export const ChangeFolder = (currentFolder) => ({
+  type: "CHANGE_CURRENT_FOLDER",
+  payload: { currentFolder },
+});
+
+export const UpdateFolder = (currentFolder) => ({
+  type: "UPDATE_FOLDER",
+  payload: { currentFolder },
+});
+
 export const LoadCourses = (data) => {
   return {
     type: "LOAD_COURSES",

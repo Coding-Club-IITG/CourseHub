@@ -169,6 +169,8 @@ const FileBrowserReducer = (
       };
     }
     case "CHANGE_CURRENT_FOLDER":
+      return { ...state, currentFolder: action.payload.currentFolder };
+    case "UPDATE_FOLDER":
       if (!action.payload.currentFolder) {
         return { ...state, currentFolder: null };
       }

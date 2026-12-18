@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 import { useStore } from "react-redux";
-import { ChangeFolder } from "../../../actions/file-browser-actions";
+import { UpdateFolder } from "../../../actions/file-browser-actions";
 import { toast } from "../../../feedback";
 import removeIcon from "@/assets/icons/remove.svg";
 import "./item-name.scss";
@@ -109,7 +109,7 @@ export function ItemName({
       const { currentFolder } = store.getState().fileBrowser;
       if (currentFolder && currentFolder._id === folderId)
         store.dispatch(
-          ChangeFolder({
+          UpdateFolder({
             ...currentFolder,
             children: currentFolder.children.map((child) =>
               child._id === id ? { ...child, name: next } : child,

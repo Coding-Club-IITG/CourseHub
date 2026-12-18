@@ -12,7 +12,7 @@ import { useDispatch, useSelector, useStore } from "react-redux";
 import { toast } from "../../feedback";
 import server from "../../api/server";
 import {
-  ChangeFolder,
+  UpdateFolder,
   RefreshCurrentFolder,
 } from "../../actions/file-browser-actions";
 import { fetchFolder } from "../../api/folder";
@@ -127,7 +127,7 @@ const Contributions = ({ onClose }) => {
         browser.currentCourseCode !== currentCourseCode
       )
         return;
-      dispatch(ChangeFolder(folder));
+      dispatch(UpdateFolder(folder));
       dispatch(RefreshCurrentFolder());
     } catch {
       toast.warning(

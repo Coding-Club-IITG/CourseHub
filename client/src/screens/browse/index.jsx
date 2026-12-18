@@ -16,6 +16,7 @@ import {
   RemoveYear,
   ChangeCurrentYearData,
   ChangeFolder,
+  UpdateFolder,
   LoadCourses,
   UpdateCourses,
 } from "../../actions/file-browser-actions";
@@ -231,7 +232,7 @@ const BrowseScreen = ({ isMobile }) => {
                   ),
                 );
               }
-              dispatch(ChangeFolder(freshFolder));
+              dispatch(UpdateFolder(freshFolder));
             } else {
               toast.error("Folder not found!");
               navigate(`/browse/${code}`, { replace: true });
@@ -269,7 +270,7 @@ const BrowseScreen = ({ isMobile }) => {
       .then((data) => {
         if (!active) return;
         const updated = data && findFolderById(data.children, folderData._id);
-        if (updated) dispatch(ChangeFolder(updated));
+        if (updated) dispatch(UpdateFolder(updated));
       })
       .catch(() => {
         if (active) toast.error("Could not refresh folder view.");

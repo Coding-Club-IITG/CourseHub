@@ -3,7 +3,7 @@ import "./styles.scss";
 import { toast } from "../../../../feedback";
 import { useState } from "react";
 import { createFolder } from "../../../../api/folder";
-import { ChangeFolder } from "../../../../actions/file-browser-actions";
+import { UpdateFolder } from "../../../../actions/file-browser-actions";
 import { useDispatch, useSelector } from "react-redux";
 import { AddFolderDialog } from "./add-folder-dialog";
 import { getFileDownloadLink } from "../../../../api/file";
@@ -118,7 +118,7 @@ const FolderInfo = ({
 
       if (currentFolder) {
         dispatch(
-          ChangeFolder({
+          UpdateFolder({
             ...currentFolder,
             children: [...(currentFolder.children || []), newFolder],
           }),

@@ -3,7 +3,7 @@ import "./styles.scss";
 import { useId, useState } from "react";
 import { useSelector } from "react-redux";
 import { useDispatch } from "react-redux";
-import { ChangeFolder } from "../../../../actions/file-browser-actions";
+import { UpdateFolder } from "../../../../actions/file-browser-actions";
 import { deleteFolder, renameFolder } from "../../../../api/folder";
 import { toast } from "../../../../feedback";
 import { RemoveDialog } from "../remove-dialog";
@@ -47,7 +47,7 @@ const BrowseFolder = ({
     if (!response?.success) throw new Error("Folder removal failed");
     toast.success(`Removed ${name} from ${courseCode}.`);
     dispatch(
-      ChangeFolder({
+      UpdateFolder({
         ...currentFolder,
         children: (currentFolder?.children || []).filter(
           (child) => child._id !== folderData._id,
