@@ -2,7 +2,6 @@ import { thumbnailsConfigured } from "../../config/runtime.js";
 import { queueImages } from "../../services/thumbnail-repair.js";
 import {
   readImage,
-  approvedImage,
   thumbnailFor,
   signedImage,
 } from "../../services/thumbnail.js";
@@ -45,25 +44,14 @@ export async function thumbnails(req, res) {
   return res.set("Cache-Control", "private, no-store").json(result);
 }
 
-export async function thumbnail(req, res) {
-  const { id, token } = req.params;
+export async function pendingThumbnail(req, res) {
+  const { id } = req.params;
   if (!valid(id)) throw unavailable();
-  let src;
-  let cache = "private, no-store";
-  if (token) {
-    const grant = approvedImage(id, token);
-    if (!grant) throw unavailable();
-    src = grant.signed;
-    cache =
-      "private, max-age=" +
-      Math.max(0, Math.floor((grant.expires - Date.now()) / 1000));
-  } else {
-    const file = await FileModel.findById(id).select(fields).lean();
-    if (!file || !(await canSeeFile(req.user, file))) throw unavailable();
-    const paths = await targetCourses([id], { files: true });
-    if (!paths.get(id)?.size) throw unavailable();
-    src = signedImage(file);
-  }
+  const file = await FileModel.findById(id).select(fields).lean();
+  if (!file || !(await canSeeFile(req.user, file))) throw unavailable();
+  const paths = await targetCourses([id], { files: true });
+  if (!paths.get(id)?.size) throw unavailable();
+  const src = signedImage(file);
   if (!src) throw unavailable();
   const controller = new AbortController();
   res.once("close", () => controller.abort());
@@ -72,7 +60,7 @@ export async function thumbnail(req, res) {
   const { bytes, type } = image;
   res
     .set({
-      "Cache-Control": cache,
+      "Cache-Control": "private, no-store",
       "X-Content-Type-Options": "nosniff",
       "Referrer-Policy": "no-referrer",
       "Content-Type": type,
