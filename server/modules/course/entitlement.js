@@ -1,15 +1,15 @@
 import { aliasesFor, canonicalCodes } from "./alias.js";
 import { recordsFor } from "./registrations.js";
-import { academicTerm } from "../../config/academic.js";
+import { academicTerm, sessions } from "../../config/academic.js";
 import { normalizeCourseCode } from "../../utils/course.js";
 
-// Use portal registrations for BR access, including previous terms
+// Use verified registrations for BR access, including previous terms
 export async function registeredCourses(rollNumbers) {
   const rolls = [...new Set(rollNumbers.filter(Number.isSafeInteger))];
   if (!rolls.length) return new Set();
   const academic = academicTerm();
   const year = Number(academic.currentYear);
-  const terms = ["Jan-May", "July-Nov"];
+  const terms = sessions;
   const records = await recordsFor(rolls, {
     $or: [
       { year: { $lt: year }, session: { $in: terms } },

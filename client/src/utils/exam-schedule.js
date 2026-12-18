@@ -1,17 +1,6 @@
-export const timeZone = "Asia/Kolkata";
-const calendar = new Intl.DateTimeFormat("en-CA", {
-  timeZone,
-  year: "numeric",
-  month: "2-digit",
-  day: "2-digit",
-});
-export function examDay(date = new Date()) {
-  const fields = Object.fromEntries(
-    calendar.formatToParts(date).map(({ type, value }) => [type, value]),
-  );
-  return [fields.year, fields.month, fields.day].join("-");
-}
-
+import { dayInIndia as examDay, indianTime } from "../../../ui/academic.mjs";
+export { examDay };
+export { timeZone } from "../../../ui/academic.mjs";
 export function daysUntil(day, today = examDay()) {
   if (!day) return null;
   const difference = Date.parse(day) - Date.parse(today);
@@ -20,7 +9,5 @@ export function daysUntil(day, today = examDay()) {
 
 // The countdown rolls over at midnight IST
 export function nextDayDelay(now = Date.now()) {
-  return (
-    Date.parse(examDay(new Date(now)) + "T00:00:00+05:30") + 86400000 - now
-  );
+  return indianTime(examDay(new Date(now))).getTime() + 86400000 - now;
 }

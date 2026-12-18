@@ -1,3 +1,4 @@
+import { timeZone } from "../../../ui/academic.mjs";
 import { RejectionReason } from "../../../ui/rejection-reason";
 import { fileUrl } from "../../../ui/file-url";
 import { ConfirmDialog } from "./ui/modal";
@@ -13,7 +14,7 @@ import { fileDetails, visibleFilename } from "../../../ui/filename";
 const updated = new Intl.DateTimeFormat("en-IN", {
   dateStyle: "medium",
   timeStyle: "short",
-  timeZone: "Asia/Kolkata",
+  timeZone,
 });
 function fileCount(n) {
   return n === 1 ? "1 file" : n + " files";
