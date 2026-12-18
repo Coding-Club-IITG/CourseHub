@@ -17,10 +17,20 @@ import {
 const __filename = fileURLToPath(import.meta.url);
 dotenv.config({ path: path.join(path.dirname(__filename), "../.env") });
 
-export async function runSync({
+const jobs = new Map();
+export function runSync({
   correlationId = getCorrelationId() || randomUUID(),
 } = {}) {
   const academic = academicTerm();
+  const key = academic.session + "/" + academic.currentYear;
+  if (!jobs.has(key))
+    jobs.set(
+      key,
+      refresh(academic, correlationId).finally(() => jobs.delete(key)),
+    );
+  return jobs.get(key);
+}
+async function refresh(academic, correlationId) {
   lifecycleLogger.info("Course cache job started", {
     correlationId,
     attributes: {

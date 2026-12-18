@@ -1,3 +1,4 @@
+import { timeZone } from "./academic.js";
 import { randomUUID } from "node:crypto";
 import cron from "node-cron";
 import { runSync } from "../scripts/sync-courses-cache.js";
@@ -11,10 +12,16 @@ export function initScheduler() {
       outcome: "success",
     },
   });
-  return cron.schedule("0 0 1 * *", async () => {
-    const correlationId = randomUUID();
-    try {
-      await runSync({ correlationId });
-    } catch {}
-  });
+  return cron.schedule(
+    "0 0 * * 1",
+    async () => {
+      const correlationId = randomUUID();
+      try {
+        await runSync({ correlationId });
+      } catch {
+        /* runSync records the failure */
+      }
+    },
+    { timezone: timeZone, noOverlap: true },
+  );
 }
