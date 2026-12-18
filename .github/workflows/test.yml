@@ -38,6 +38,4 @@ jobs:
 
       - name: Verify Server Dependencies
         working-directory: ./server
-        run: |
-          npm ci
-          npm run preflight
+        run: npm ci

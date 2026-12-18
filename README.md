@@ -206,7 +206,6 @@ The API must be running before either frontend can load live data.
 cd server
 cp .env.example .env
 npm ci
-npm run preflight
 npm run dev
 ```
 
@@ -254,9 +253,6 @@ Use `npm run format:check` to check the repository or `npm run format` to rewrit
 Run the relevant checks before opening a pull request:
 
 ```bash
-# Backend
-npm --prefix server run preflight
-
 # Student client
 npm --prefix client run build
 

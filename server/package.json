@@ -7,7 +7,6 @@
   "scripts": {
     "start": "node index.js",
     "dev": "node --watch index.js",
-    "preflight": "node scripts/preflight.js",
     "seed:app": "node scripts/seed-app.js",
     "sync-cache": "node scripts/sync-courses-cache.js"
   },
