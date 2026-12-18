@@ -12,7 +12,7 @@ import AppError from "../../utils/app-error.js";
 import CourseAllotment from "./course-allotment.model.js";
 
 // Publish the whole term in one write
-const Edition = model(
+export const Edition = model(
   "RegistrationEdition",
   new Schema(
     {
@@ -22,6 +22,8 @@ const Edition = model(
       version: String,
       verifiedAt: Date,
       students: Schema.Types.Mixed,
+      offerings: Schema.Types.Mixed,
+      source: Schema.Types.Mixed,
     },
     { versionKey: false },
   ),
@@ -35,8 +37,11 @@ const unavailable = () =>
   );
 
 export async function recordsFor(rolls, period = {}) {
-  const projection = { _id: 1, year: 1, session: 1, verifiedAt: 1 };
-  for (const roll of rolls) projection["students." + slot(roll)] = 1;
+  const projection = { version: 1, _id: 1, year: 1, session: 1, verifiedAt: 1 };
+  for (const roll of rolls) {
+    projection["students." + slot(roll)] = 1;
+    projection["offerings." + slot(roll)] = 1;
+  }
   const [terms, legacy] = await Promise.all([
     Edition.find(period, projection).lean(),
     CourseAllotment.find({ ...period, rollNumber: { $in: rolls } })
@@ -49,7 +54,15 @@ export async function recordsFor(rolls, period = {}) {
       row,
     ]),
   );
-  for (const { _id, session, year, students, verifiedAt } of terms) {
+  for (const {
+    _id,
+    session,
+    year,
+    students,
+    verifiedAt,
+    offerings,
+    version,
+  } of terms) {
     for (const rollNumber of rolls) {
       const courses = students?.[slot(rollNumber)];
       if (courses)
@@ -58,6 +71,8 @@ export async function recordsFor(rolls, period = {}) {
           year,
           rollNumber,
           courses,
+          version,
+          assignments: offerings?.[slot(rollNumber)] ?? [],
           verifiedAt,
         });
     }
