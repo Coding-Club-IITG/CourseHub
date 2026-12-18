@@ -1,45 +1,19 @@
 // EMAIL_ID=br@example.edu npm --prefix server run seed:app
 // Set the initial BR email here or in server/.env
-// Sample exam dates are added only if no schedule exists
+// Set real exam dates in Semester after sign-in
 
 import dotenv from "dotenv";
 import mongoose from "mongoose";
 import path from "path";
 import { fileURLToPath } from "url";
 import { databaseTarget } from "../config/database-target.js";
-import EventModel, { EXAM_DATES_ID } from "../modules/event/event.model.js";
+
 import { enroll, normalizeEmail } from "../modules/br/registry.js";
 import { validEmail } from "../utils/email.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 dotenv.config({ path: path.resolve(__dirname, "../.env") });
-
-const addDaysAtUtcMidnight = (baseDate, daysToAdd) => {
-  const date = new Date(
-    Date.UTC(
-      baseDate.getUTCFullYear(),
-      baseDate.getUTCMonth(),
-      baseDate.getUTCDate(),
-    ),
-  );
-  date.setUTCDate(date.getUTCDate() + daysToAdd);
-  return date;
-};
-
-const buildExamDateSeed = (today = new Date()) => {
-  return {
-    _id: EXAM_DATES_ID,
-    firstYearDates: {
-      midSem: addDaysAtUtcMidnight(today, 45),
-      endSem: addDaysAtUtcMidnight(today, 110),
-    },
-    otherDates: {
-      midSem: addDaysAtUtcMidnight(today, 42),
-      endSem: addDaysAtUtcMidnight(today, 105),
-    },
-  };
-};
 
 async function seed() {
   try {
@@ -48,13 +22,6 @@ async function seed() {
     if (validEmail.validate(email).error) throw new Error("Invalid BR email");
 
     await mongoose.connect(uri, { serverSelectionTimeoutMS: 5000 });
-    if (!(await EventModel.exists({}))) {
-      await EventModel.updateOne(
-        { _id: EXAM_DATES_ID },
-        { $setOnInsert: buildExamDateSeed() },
-        { upsert: true },
-      );
-    }
     await enroll(email);
     console.log("Seed complete. Existing records have been preserved.");
   } catch {
