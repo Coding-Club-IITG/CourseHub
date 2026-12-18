@@ -1,3 +1,4 @@
+import { archiveManifest } from "./archive.js";
 import express from "express";
 import {
   createFolder,
@@ -23,6 +24,7 @@ router
   .all(isAuthenticated, isBR)
   .get(previewDeletion)
   .delete(deleteNode);
+router.get("/archive/:folderId", isAuthenticated, archiveManifest);
 router.get("/content/:folderId", isAuthenticated, getFolderContent);
 router.post(
   "/rename",

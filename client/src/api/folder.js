@@ -38,3 +38,11 @@ export const renameFolder = async (folderId, newName) => {
   }
   return response.data;
 };
+
+export async function archiveManifest(folderId, courseCode, signal) {
+  const { data } = await API.get(
+    "/folder/archive/" + encodeURIComponent(folderId),
+    { params: { courseCode }, signal },
+  );
+  return data.entries;
+}
