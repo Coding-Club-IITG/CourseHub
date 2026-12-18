@@ -29,7 +29,7 @@ export const createBR = async (email) => {
     const result = await response.json();
 
     if (!response.ok) {
-      throw new Error(result.error || result.message || "Failed to create BR");
+      throw new Error(result.message || result.error || "Failed to create BR");
     }
 
     return result;
@@ -39,50 +39,21 @@ export const createBR = async (email) => {
   }
 };
 
-// Parse CSV and upload BRs
+// Submit the original bytes so quoted fields and row numbers are preserved.
 export const uploadBRs = async (file) => {
-  try {
-    // Parse CSV file
-    const csvText = await file.text();
-    const lines = csvText.split("\n").filter((line) => line.trim() !== "");
-
-    // Skip header row and extract emails
-    const emails = [];
-    for (let i = 1; i < lines.length; i++) {
-      const email = lines[i].trim().replace(/"/g, ""); // Remove quotes if any
-      if (email && email.includes("@")) {
-        // Basic email validation
-        emails.push({ email: email });
-      }
-    }
-
-    if (emails.length === 0) {
-      throw new Error("No valid emails found in the CSV file");
-    }
-
-    // Call backend API
-    const response = await fetch(`${API_BASE_URL}api/br/updateList`, {
-      method: "POST",
-      credentials: "include",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({ emails }),
-    });
-
-    const result = await response.json();
-
-    if (!response.ok) {
-      throw result;
-    }
-
-    return result;
-  } catch (error) {
-    console.error("Error uploading BRs:", error);
-    throw error;
-  }
+  const body = new FormData();
+  body.set("file", file);
+  const response = await fetch(`${API_BASE_URL}api/br/updateList`, {
+    method: "POST",
+    credentials: "include",
+    body,
+  });
+  const result = await response.json();
+  if (!response.ok)
+    throw new Error(result.message || "Could not import this roster.");
+  return result;
 };
-// Delete BR
+
 export const deleteBR = async (email) => {
   try {
     const response = await fetch(`${API_BASE_URL}api/br/delete`, {

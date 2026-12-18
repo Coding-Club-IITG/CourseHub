@@ -14,3 +14,25 @@ export function revokeBR(email) {
   if (!key) throw new Error("Student email missing");
   return BR.deleteMany({ email: key }).collation(emailCollation);
 }
+
+export async function enroll(email) {
+  let record;
+  try {
+    record = await BR.findOneAndUpdate(
+      { email },
+      { $setOnInsert: { email } },
+      {
+        upsert: true,
+        new: true,
+        includeResultMetadata: true,
+        collation: emailCollation,
+      },
+    );
+  } catch (error) {
+    if (error.code === 11000) return null;
+    throw error;
+  }
+  if (!record.lastErrorObject.upserted) return null;
+
+  return record.value;
+}

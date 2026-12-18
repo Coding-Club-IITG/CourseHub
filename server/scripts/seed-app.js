@@ -4,8 +4,7 @@ import path from "path";
 import { fileURLToPath } from "url";
 import { databaseTarget } from "../config/database-target.js";
 import EventModel, { EXAM_DATES_ID } from "../modules/event/event.model.js";
-import BR from "../modules/br/br.model.js";
-import { emailCollation, normalizeEmail } from "../modules/br/registry.js";
+import { enroll, normalizeEmail } from "../modules/br/registry.js";
 import { validEmail } from "../utils/email.js";
 
 const __filename = fileURLToPath(import.meta.url);
@@ -53,11 +52,7 @@ async function seed() {
         { upsert: true },
       );
     }
-    await BR.updateOne(
-      { email },
-      { $setOnInsert: { email } },
-      { upsert: true, collation: emailCollation },
-    );
+    await enroll(email);
     console.log("Seed complete. Existing records have been preserved.");
   } catch {
     console.error("Seed failed. Check MONGO_URI and EMAIL_ID.");
