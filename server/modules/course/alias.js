@@ -60,3 +60,7 @@ export function canonicalCodes(raw, aliases) {
   }
   return codes;
 }
+
+export function previousNames(course) {
+  return Alias.distinct("_id", { course });
+}

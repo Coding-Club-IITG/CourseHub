@@ -1,3 +1,4 @@
+import { retireCourse, previewRetirement } from "../course/retirement.js";
 import { mountDelivery } from "../file/delivery.js";
 import {
   limited,
@@ -16,7 +17,6 @@ import { adminLogin, adminLogout } from "./auth.controller.js";
 import {
   uploadCourses,
   renameCourse,
-  deleteCourse,
   linkLegacyCourse,
   bulkLinkCourses,
   syncCoursesCacheController,
@@ -78,7 +78,8 @@ router.post(
 );
 router.patch("/course/:code", isAdmin, renameCourse);
 router.post("/course/:code/link", isAdmin, linkLegacyCourse);
-router.delete("/course/:code/delete", isAdmin, catchAsync(deleteCourse));
+router.get("/course/:code/retirement", isAdmin, catchAsync(previewRetirement));
+router.delete("/course/:code/delete", isAdmin, catchAsync(retireCourse));
 router.post(
   "/sync-courses-cache",
   isAdmin,

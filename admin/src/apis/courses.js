@@ -75,13 +75,25 @@ export async function importCourses(file, revision) {
 }
 
 // Delete a course
-export const deleteCourse = async (code) => {
+export async function retirementImpact(code) {
+  const result = await fetch(
+    API_BASE_URL +
+      "api/admin/course/" +
+      encodeURIComponent(code) +
+      "/retirement",
+    { credentials: "include" },
+  );
+  if (!result.ok) throw new Error("Could not review course");
+  return result.json();
+}
+export const deleteCourse = async (code, revision) => {
   try {
     const safeCode = code.toLowerCase().trim();
     const response = await fetch(
       `${API_BASE_URL}api/admin/course/${safeCode}/delete`,
       {
         method: "DELETE",
+        body: JSON.stringify({ revision }),
         headers: {
           "Content-Type": "application/json",
         },

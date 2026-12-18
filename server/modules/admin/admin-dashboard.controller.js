@@ -7,15 +7,12 @@ import { linkCourses } from "../course/link.js";
 import AppError from "../../utils/app-error.js";
 import CourseModel, { FolderModel } from "../course/course.model.js";
 import User from "../user/user.model.js";
-import UserUpdate from "../user/user-update.model.js";
 import Contribution from "../contribution/contribution.model.js";
 import {
   normalizeCourseCode,
   getCourseCodeCaseInsensitiveRegex,
 } from "../../utils/course.js";
 import { runSync } from "../../scripts/sync-courses-cache.js";
-import { removeFile } from "../file/removal.js";
-import { coursesForTarget } from "../course/membership.js";
 
 export async function uploadCourses(req, res, rows) {
   const report = await importCourses(
@@ -170,138 +167,6 @@ export async function renameCourse(req, res, next) {
   }
   await renameStudentCourses(codeRegex, course);
   res.json(course);
-}
-
-/**
- * Delete a course and remove it from all users' course lists
- * @description This function safely deletes a course by:
- * 1. Removing the course from all users who have it in their courses, previousCourses, or readOnly arrays
- * 2. Deleting all associated folders and files from the database
- * 3. Deleting all contributions related to this course
- * 4. Finally deleting the course itself from the database
- * @param {Object} req - Express request object with course code in params
- * @param {Object} res - Express response object
- * @param {Function} next - Express next middleware function
- */
-export async function deleteCourse(req, res, next) {
-  const { code } = req.params;
-
-  if (!code) {
-    return next(new AppError(400, "Course code required"));
-  }
-
-  const codeUpper = normalizeCourseCode(code);
-  if (!codeUpper) {
-    return next(new AppError(400, "Course code required"));
-  }
-  const codeRegex = getCourseCodeCaseInsensitiveRegex(codeUpper);
-
-  try {
-    // Find the course first
-    const course = await CourseModel.findOne({ code: codeRegex });
-    if (!course) {
-      return next(new AppError(404, "Course not found"));
-    }
-
-    // Find all users who have this course and remove it from their lists
-    const users = await User.find({
-      $or: [
-        {
-          courses: {
-            $elemMatch: { code: { $regex: `^${codeUpper}$`, $options: "i" } },
-          },
-        },
-        {
-          previousCourses: {
-            $elemMatch: { code: { $regex: `^${codeUpper}$`, $options: "i" } },
-          },
-        },
-        {
-          readOnly: {
-            $elemMatch: { code: { $regex: `^${codeUpper}$`, $options: "i" } },
-          },
-        },
-      ],
-    });
-
-    // Remove the course from each user's lists
-    for (const user of users) {
-      // Remove from courses array
-      user.courses = user.courses.filter(
-        (c) => normalizeCourseCode(c.code) !== codeUpper,
-      );
-
-      // Remove from previousCourses array
-      user.previousCourses = user.previousCourses.filter(
-        (c) => normalizeCourseCode(c.code) !== codeUpper,
-      );
-
-      // Remove from readOnly array
-      user.readOnly = user.readOnly.filter(
-        (c) => normalizeCourseCode(c.code) !== codeUpper,
-      );
-
-      await user.save();
-
-      // Delete user update records for affected users
-      await UserUpdate.deleteOne({ rollNumber: user.rollNumber });
-    }
-
-    // Delete all associated folders and files
-    // Find all folders associated with this course
-    const courseFolders = await FolderModel.find({
-      courses: codeRegex,
-    }).populate("children");
-
-    // Process folders that contain files first
-    for (const folder of courseFolders) {
-      if (
-        folder.childType === "File" &&
-        folder.children &&
-        folder.children.length > 0
-      ) {
-        // Delete all files in this folder using the file deletion logic
-        for (const file of folder.children) {
-          const linked = await coursesForTarget(file._id, { files: true });
-          if (
-            folder.courses.length === 1 &&
-            linked.size === 1 &&
-            linked.has(codeUpper)
-          )
-            await removeFile(file);
-        }
-      }
-    }
-
-    // Now handle folders: if shared, just pull the code; if not, delete.
-    for (const folder of courseFolders) {
-      if (folder.courses.length > 1) {
-        await FolderModel.updateOne(
-          { _id: folder._id },
-          { $pull: { courses: codeUpper } },
-        );
-      } else {
-        await FolderModel.deleteOne({ _id: folder._id });
-      }
-    }
-
-    // Delete all contributions related to this course
-    const contributionsDeleted = await Contribution.deleteMany({
-      courseCode: codeRegex,
-    });
-
-    // Finally, delete the course from the database
-    await CourseModel.deleteOne({ code: codeRegex });
-
-    res.json({
-      message: "Course deleted successfully",
-      deletedCourse: course,
-      affectedUsers: users.length,
-      deletedContributions: contributionsDeleted.deletedCount,
-    });
-  } catch (error) {
-    return next(error);
-  }
 }
 
 export async function linkLegacyCourse(req, res, next) {

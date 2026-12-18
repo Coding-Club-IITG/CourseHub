@@ -9,9 +9,9 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ListError } from "@/components/ui/list-error";
 import { Badge } from "@/components/ui/badge";
-import { ConfirmDialog } from "@/components/ui/modal";
+import RetireCourse from "@/components/retire-course";
 import CourseImport from "@/components/course-import";
-import { fetchCourses, updateCourseName, deleteCourse } from "@/apis/courses";
+import { fetchCourses, updateCourseName } from "@/apis/courses";
 import { normalizeCourseCode as normalize } from "@/lib/course-code";
 
 function duplicateCodes(courses) {
@@ -142,13 +142,14 @@ function Courses() {
       setSaving(false);
     }
   };
-  const deleted = ({ affectedUsers }) => {
+  const deleted = ({ affectedUsers, cleanupPending }) => {
     if (duplicates.has(normalize(courseToDelete.code)))
       setListStatus("loading");
     else setCourses((rows) => rows.filter((c) => c !== courseToDelete));
     toast.success(
       courseToDelete.code +
-        " deleted." +
+        " retired." +
+        (cleanupPending ? " Storage cleanup queued." : "") +
         (Number.isInteger(affectedUsers)
           ? " " +
             affectedUsers +
@@ -424,7 +425,7 @@ function Courses() {
                                   variant="ghost"
                                   size="icon"
                                   disabled={saving}
-                                  title={`Delete ${code}`}
+                                  title={`Retire ${code}`}
                                   className="text-danger"
                                   onClick={() => setCourseToDelete(course)}
                                 >
@@ -490,22 +491,12 @@ function Courses() {
         />
       )}
       {courseToDelete && (
-        <ConfirmDialog
-          title={`Delete ${courseToDelete.code}?`}
-          confirm="Delete course"
-          onConfirm={() => deleteCourse(courseToDelete.code)}
+        <RetireCourse
+          key={courseToDelete._id}
+          course={courseToDelete}
           onCancel={() => setCourseToDelete(null)}
           onSuccess={deleted}
-          failure="Couldn’t delete this course. Try again."
-        >
-          <p>
-            <strong>{courseToDelete.code}</strong> {courseToDelete.name}
-          </p>
-          <p className="mt-3">
-            This removes the course from all users and permanently deletes all
-            course data. This cannot be undone.
-          </p>
-        </ConfirmDialog>
+        />
       )}
     </div>
   );
