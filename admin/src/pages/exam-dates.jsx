@@ -83,7 +83,7 @@ export default function ExamDates() {
       <div className="max-w-[820px]">
         <PageHeading
           title="Exam dates"
-          description="Announce start dates in IST. Published timetable dates take priority. Leave a date blank to clear its announcement."
+          description="Announce start dates in IST. Leave a date blank to clear its announcement."
         />
         {failed ? (
           <ListError

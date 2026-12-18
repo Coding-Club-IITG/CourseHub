@@ -13,9 +13,23 @@ const endpoint = () => process.env.IMAGEKIT_URL_ENDPOINT?.replace(/\/+$/, "");
 export function pathFor(file) {
   const { fileId, thumbnail } = file;
   const url = typeof thumbnail === "string" ? thumbnail : thumbnail?.url;
-  if (!url || !fileId || !/^[a-zA-Z0-9!_.-]+$/.test(fileId)) return;
+  const base = endpoint();
+  if (
+    !base ||
+    typeof url !== "string" ||
+    !fileId ||
+    !/^[a-zA-Z0-9!_.-]+$/.test(fileId)
+  )
+    return;
   const path = "/thumbnails/" + fileId + ".webp";
-  if (url === endpoint() + path) return path;
+  const expected = base + path;
+  // ImageKit may append a cache timestamp. Only sign the canonical path.
+  if (
+    url === expected ||
+    (url.startsWith(expected) &&
+      /^\?updatedAt=\d+$/.test(url.slice(expected.length)))
+  )
+    return path;
 }
 
 export function signedImage(file) {

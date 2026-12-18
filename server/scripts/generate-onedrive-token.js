@@ -19,7 +19,7 @@ function configuration() {
   const redirect = new URL(env.ONEDRIVE_REDIRECT_URI);
   if (
     redirect.protocol !== "http:" ||
-    redirect.hostname !== "127.0.0.1" ||
+    !["localhost", "127.0.0.1"].includes(redirect.hostname) ||
     !redirect.port ||
     redirect.pathname !== "/onedrive/consent" ||
     redirect.href !== redirect.origin + redirect.pathname ||
@@ -168,7 +168,8 @@ export function requestConsent() {
       clearTimeout(timer);
       reject(error);
     });
-    server.listen(Number(redirect.port), redirect.hostname, () => {
+    // Keep the listener on loopback even when the registered URL uses localhost.
+    server.listen(Number(redirect.port), "127.0.0.1", () => {
       console.log(
         "Open this one-time link locally with the OneDrive owner account.",
       );

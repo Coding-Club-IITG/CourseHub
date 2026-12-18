@@ -48,7 +48,21 @@ function Details({ data, title }) {
   );
 }
 
-const templates = { courses: "course,slot", exams: "slot,type,date,start,end" };
+function csvTemplates({ year, session }) {
+  const [mid, end] =
+    session === "Jan-May" ? ["02-20", "04-25"] : ["09-20", "11-25"];
+  return {
+    courses: ["course,slot", "CS101,A", "MA101,B"],
+    exams: [
+      "slot,type,date,start,end",
+      `A,midSem,${year}-${mid},09:00,11:00`,
+      `B,midSem,${year}-${mid},14:00,16:00`,
+      `A,endSem,${year}-${end},09:00,12:00`,
+      `B,endSem,${year}-${end},14:00,17:00`,
+    ],
+  };
+}
+
 export default function Timetable({ active }) {
   const [scope, setScope] = useState({
     year: Number(active.currentYear),
@@ -144,9 +158,7 @@ export default function Timetable({ active }) {
       <div>
         <h2 className="font-bold text-xl">Exam timetable</h2>
         <p className="text-sm text-muted-foreground">
-          Upload both CSVs for one term and audience. Use YYYY-MM-DD, 24-hour
-          HH:mm in IST and midSem or endSem. Published times take precedence
-          over announcements.
+          Published times take precedence over announcements.
         </p>
       </div>
       <div className="grid gap-3 md:grid-cols-3">
@@ -175,7 +187,7 @@ export default function Timetable({ active }) {
         <p role="status">Checking timetable…</p>
       ) : null}
       <div key={JSON.stringify(scope)} className="grid gap-4 sm:grid-cols-2">
-        {Object.entries(templates).map(([key, header]) => (
+        {Object.entries(csvTemplates(scope)).map(([key, rows]) => (
           <div key={key}>
             <label className="font-bold">
               {key === "courses" ? "Course slots CSV" : "Exam times CSV"}
@@ -195,7 +207,7 @@ export default function Timetable({ active }) {
               className="text-sm underline"
               href={
                 "data:text/csv;charset=utf-8," +
-                encodeURIComponent(header + "\r\n")
+                encodeURIComponent(rows.join("\r\n") + "\r\n")
               }
               download={key + ".csv"}
             >

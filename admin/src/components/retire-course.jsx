@@ -39,8 +39,12 @@ export default function RetireCourse({ course, onCancel, onSuccess }) {
         ) : (
           <>
             This removes the course from student lists and prevents automatic
-            recreation. Exclusive files to delete · {impact.files}. Shared files
-            to keep · {impact.preserved}. This cannot be undone.
+            recreation.
+            <br />
+            {impact.files} exclusive files to delete. {impact.preserved} shared
+            files to keep.
+            <br />
+            This cannot be undone.
           </>
         )}
       </p>

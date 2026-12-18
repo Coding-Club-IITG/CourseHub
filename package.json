@@ -5,10 +5,12 @@
     "node": "^24.12.0"
   },
   "scripts": {
+    "dev": "concurrently --kill-others --names admin,client,server \"npm --prefix admin run dev\" \"npm --prefix client run dev\" \"npm --prefix server run dev\"",
     "format": "prettier --write .",
     "format:check": "prettier --check ."
   },
   "devDependencies": {
+    "concurrently": "^10.1.0",
     "prettier": "^3.10.3"
   }
 }

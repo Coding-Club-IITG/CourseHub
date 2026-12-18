@@ -1,15 +1,13 @@
 import { Dialog } from "../../components/ui/dialog";
-import { FilePond, FileStatus } from "react-filepond";
-import FilePondPluginFileValidateSize from "filepond-plugin-file-validate-size";
-import { registerPlugin } from "react-filepond";
-registerPlugin(FilePondPluginFileValidateSize);
-import "filepond/dist/filepond.min.css";
-import { useMemo, useRef, useState } from "react";
+import { createFilePondEntryTree } from "filepond";
+import { useEffect, useMemo, useRef, useState } from "react";
 import "./styles.scss";
-import { CreateNewContribution } from "../../api/contribution";
+import {
+  CreateNewContribution,
+  uploadContributionFile,
+} from "../../api/contribution";
 import { useDispatch, useStore } from "react-redux";
 import { toast } from "../../feedback";
-import server from "../../api/server";
 import { UpdateFolder } from "../../actions/file-browser-actions";
 import { fetchFolder } from "../../api/folder";
 
@@ -22,11 +20,9 @@ import {
 } from "../../utils/format-file";
 
 const MAX_SIZE = 50 * 1024 * 1024;
-const complete = (item) => item.status === FileStatus.PROCESSING_COMPLETE;
-const invalid = (item) =>
-  item.fileSize > MAX_SIZE || item.status === FileStatus.LOAD_ERROR;
-
-const uploadName = (item) => item.getMetadata("uploadName") || item.filename;
+const MAX_FILES = 40;
+const complete = (item) => item.state.status === "uploaded";
+const invalid = (item) => item.size > MAX_SIZE;
 
 function checkNames(items, children) {
   const folder = new Set(
@@ -36,14 +32,14 @@ function checkNames(items, children) {
   // New items may precede files already uploaded in this batch.
   const pending = [];
   for (const item of items) {
-    if (complete(item)) occupied.add(filenameKey(uploadName(item)));
+    if (complete(item)) occupied.add(filenameKey(item.name));
     else if (!invalid(item)) pending.push(item);
   }
   const reserved = new Set(occupied);
-  for (const item of pending) reserved.add(filenameKey(uploadName(item)));
+  for (const item of pending) reserved.add(filenameKey(item.name));
   const duplicates = new Map();
   for (const item of pending) {
-    const name = uploadName(item);
+    const name = item.name;
     const key = filenameKey(name);
     if (!occupied.has(key)) {
       occupied.add(key);
@@ -65,15 +61,15 @@ function checkNames(items, children) {
   return { duplicates, occupied };
 }
 
-// FilePond puts the item's JSON metadata and binary file under the same key.
-function applyUploadName(data) {
-  const [metadata, file] = data.getAll("file");
-  if (typeof metadata === "string" && file) {
-    const { uploadName, operationId } = JSON.parse(metadata);
-    data.set("file", file, uploadName || file.name);
-    if (operationId) data.set("operationId", operationId);
-  }
-  return data;
+function uploadError(error) {
+  const message = error.response?.data?.message;
+  if (typeof message !== "string") return;
+  if (message.includes("Finish an active upload"))
+    return "Two files are uploading. Retry when one finishes.";
+  if (message.includes("Unsupported or invalid file format"))
+    return "Check the file type and contents. Encrypted archives are unsupported.";
+  if (message.includes("Invalid filename"))
+    return "Choose a shorter filename without reserved or special characters.";
 }
 
 const Contributions = ({ onClose }) => {
@@ -83,14 +79,39 @@ const Contributions = ({ onClose }) => {
     const { currentFolder, currentCourseCode } = store.getState().fileBrowser;
     return { currentFolder, currentCourseCode };
   });
-  const contributionId = useRef(null);
+  const picker = useRef(null);
+  const activeUpload = useRef(null);
   const dispatch = useDispatch();
   const [isUploading, setIsUploading] = useState(false);
   const [fileItems, setFileItems] = useState([]);
   const [isDragging, setIsDragging] = useState(false);
   const [fileFeedback, setFileFeedback] = useState("");
   const [fileProgress, setFileProgress] = useState({});
-  const pond = useRef();
+  const [pond] = useState(() => createFilePondEntryTree());
+
+  useEffect(() => pond.on("updateEntries", setFileItems), [pond]);
+  useEffect(() => () => activeUpload.current?.abort(), []);
+
+  function addFiles(files) {
+    if (!files?.length || activeUpload.current) return;
+    if (pond.entries.length + files.length > MAX_FILES) {
+      setFileFeedback(`You can select a maximum of ${MAX_FILES} files.`);
+      return;
+    }
+    setFileFeedback("");
+    pond.insertEntries(
+      Array.from(files, (src) => ({
+        src,
+        state: { operationId: crypto.randomUUID() },
+      })),
+    );
+  }
+
+  function removeFile(id) {
+    if (activeUpload.current) return;
+    pond.removeEntries(id);
+    setFileFeedback("");
+  }
 
   const { duplicates, occupied } = useMemo(
     () => checkNames(fileItems, currentFolder.children || []),
@@ -101,16 +122,8 @@ const Contributions = ({ onClose }) => {
   const uploaded = totalFiles - pending.length;
   const invalidCount = fileItems.filter(invalid).length;
   const canSubmit =
-    duplicates.size === 0 &&
-    pending.length > 0 &&
-    pending.every(
-      (item) =>
-        !invalid(item) &&
-        [FileStatus.IDLE, FileStatus.PROCESSING_ERROR].includes(item.status),
-    );
-  const failed = pending.some(
-    (item) => item.status === FileStatus.PROCESSING_ERROR,
-  );
+    duplicates.size === 0 && pending.length > 0 && !invalidCount;
+  const failed = pending.some((item) => item.state.status === "failed");
 
   const refreshFolder = async () => {
     try {
@@ -137,50 +150,73 @@ const Contributions = ({ onClose }) => {
   const handleDrop = (event) => {
     event.preventDefault();
     setIsDragging(false);
-    if (isUploading || !event.dataTransfer.files.length) return;
-    pond.current?.addFiles(Array.from(event.dataTransfer.files)).catch(() => {
-      // FilePond's error and warning callbacks present feedback below the list.
-    });
+    addFiles(event.dataTransfer.files);
   };
 
-  const syncFiles = () => setFileItems(pond.current?.getFiles() || []);
-
   async function handleSubmit() {
-    if (isUploading || !canSubmit) return;
+    if (activeUpload.current || !canSubmit) return;
+    const controller = new AbortController();
+    activeUpload.current = controller;
+    const { signal } = controller;
     setIsUploading(true);
     setFileFeedback("");
+    setFileProgress({});
     try {
-      // Keep this identity across new drafts for failed-only retries.
-      for (const item of pending)
-        if (!item.getMetadata("operationId"))
-          item.setMetadata("operationId", crypto.randomUUID(), true);
-      const { data } = await CreateNewContribution({
-        parentFolder: currentFolder._id,
-        courseCode:
-          currentCourseCode ||
-          currentFolder.courses?.[0] ||
-          currentFolder.course,
-        description: "default",
-        count: pending.length,
-      });
-      if (!data.contributionId) throw new Error("Missing contribution");
-      contributionId.current = data.contributionId;
-      // Wait for every queued transfer before allowing another attempt.
-      const results = await Promise.allSettled(
-        pending.map((item) => pond.current.processFile(item.id)),
+      const { data } = await CreateNewContribution(
+        {
+          parentFolder: currentFolder._id,
+          courseCode:
+            currentCourseCode ||
+            currentFolder.courses?.[0] ||
+            currentFolder.course,
+          description: "default",
+          count: pending.length,
+        },
+        signal,
       );
-      if (results.some((result) => result.status === "rejected")) {
-        syncFiles();
-        return;
+      if (!data.contributionId) throw new Error("Missing contribution");
+      // Both workers consume the same queue. A retry reuses each file's
+      // operation ID with a fresh draft and skips completed uploads.
+      const queue = pending.values();
+      let anyFailed = false;
+      async function worker() {
+        for (const { id, file, name, state } of queue) {
+          if (signal.aborted) return;
+          pond.updateEntry(id, { state: { status: "uploading" } });
+          try {
+            await uploadContributionFile({
+              contributionId: data.contributionId,
+              file,
+              name,
+              operationId: state.operationId,
+              signal,
+              onUploadProgress: ({ progress }) => {
+                if (progress != null && activeUpload.current === controller)
+                  setFileProgress((prev) => ({ ...prev, [id]: progress }));
+              },
+            });
+            pond.updateEntry(id, { state: { status: "uploaded" } });
+          } catch (error) {
+            if (signal.aborted) return;
+            anyFailed = true;
+            pond.updateEntry(id, { state: { status: "failed" } });
+            const message = uploadError(error);
+            if (message) setFileFeedback(message);
+          }
+        }
       }
+      await Promise.all([worker(), worker()]);
+      if (anyFailed || signal.aborted) return;
       toast.success("Files uploaded successfully!");
       refreshFolder();
       onClose();
     } catch {
+      if (signal.aborted) return;
       setFileFeedback(
         "Couldn't start this upload. Your selection is saved here. Try again.",
       );
     } finally {
+      activeUpload.current = null;
       setIsUploading(false);
     }
   }
@@ -192,7 +228,14 @@ const Contributions = ({ onClose }) => {
       busy={isUploading}
       onClose={closeDialog}
     >
-      <div className="upload-dialog">
+      <div
+        className="upload-dialog"
+        onPaste={(event) => {
+          if (!event.clipboardData.files.length) return;
+          event.preventDefault();
+          addFiles(event.clipboardData.files);
+        }}
+      >
         <header className="upload-header">
           <h2 id="upload-title">Share your files</h2>
           <span
@@ -249,7 +292,7 @@ const Contributions = ({ onClose }) => {
               type="button"
               className="ch-action secondary upload-browse"
               disabled={isUploading}
-              onClick={() => pond.current?.browse()}
+              onClick={() => picker.current?.click()}
             >
               Browse files
             </button>
@@ -268,7 +311,7 @@ const Contributions = ({ onClose }) => {
           )}
           <ul className="upload-file-list" aria-label="Selected files">
             {fileItems.map((item) => {
-              const name = uploadName(item);
+              const name = item.name;
               if (duplicates.has(item.id))
                 return (
                   <DuplicateFile
@@ -276,18 +319,13 @@ const Contributions = ({ onClose }) => {
                     name={name}
                     {...duplicates.get(item.id)}
                     occupied={occupied}
-                    onSkip={() => pond.current.removeFile(item.id)}
-                    onRename={(candidate) => {
-                      item.setMetadata("uploadName", candidate, true);
-                      syncFiles();
-                    }}
+                    onSkip={() => removeFile(item.id)}
+                    onRename={(name) => pond.updateEntry(item.id, { name })}
                   />
                 );
 
-              const tooLarge = item.fileSize > MAX_SIZE;
-              const failed =
-                item.status === FileStatus.PROCESSING_ERROR ||
-                item.status === FileStatus.LOAD_ERROR;
+              const tooLarge = invalid(item);
+              const failed = item.state.status === "failed";
               const done = complete(item);
               const progress = done
                 ? 1
@@ -321,14 +359,12 @@ const Contributions = ({ onClose }) => {
                       {name}
                     </p>
                     <p className="upload-file-meta">
-                      {formatFileSize(item.fileSize)}
+                      {formatFileSize(item.size)}
                       {tooLarge
                         ? " · Too large, max 50 MB"
-                        : item.status === FileStatus.LOAD_ERROR
-                          ? " · Couldn't read file"
-                          : failed
-                            ? " · Upload failed"
-                            : ""}
+                        : failed
+                          ? " · Upload failed"
+                          : ""}
                     </p>
                   </div>
                   {isUploading ? (
@@ -369,7 +405,7 @@ const Contributions = ({ onClose }) => {
                       type="button"
                       className="upload-remove"
                       aria-label={`Remove ${name}`}
-                      onClick={() => pond.current?.removeFile(item.id)}
+                      onClick={() => removeFile(item.id)}
                     >
                       <svg viewBox="0 0 18 18" aria-hidden="true">
                         <path d="m3 3 12 12M15 3 3 15" />
@@ -439,64 +475,17 @@ const Contributions = ({ onClose }) => {
                 : "Submit"}
           </button>
         </footer>
-        <div className="upload-engine" hidden aria-hidden="true">
-          <FilePond
-            name="file"
-            allowMultiple={true}
-            maxFileSize={MAX_SIZE}
-            onupdatefiles={(items) => {
-              setFileItems(items);
-              setFileFeedback("");
-            }}
-            onaddfile={syncFiles}
-            onprocessfile={syncFiles}
-            onwarning={() =>
-              setFileFeedback("You can select a maximum of 40 files.")
-            }
-            onprocessfileprogress={(file, progress) => {
-              setFileProgress((previous) => ({
-                ...previous,
-                [file.id]: progress,
-              }));
-            }}
-            onprocessfilestart={(file) => {
-              setFileProgress((previous) => ({ ...previous, [file.id]: 0 }));
-            }}
-            maxFiles={40}
-            maxParallelUploads={2}
-            server={{
-              url: `${server}/api/contribution/upload`,
-              process: {
-                ondata: applyUploadName,
-                onerror: (body) => {
-                  if (body?.includes("Finish an active upload"))
-                    setFileFeedback(
-                      "Two files are uploading. Retry when one finishes.",
-                    );
-                  if (body?.includes("Unsupported or invalid file format"))
-                    setFileFeedback(
-                      "Check the file type and contents. Encrypted archives are unsupported.",
-                    );
-                  if (body?.includes("Invalid filename"))
-                    setFileFeedback(
-                      "Choose a shorter filename without reserved or special characters.",
-                    );
-                  return "Upload failed";
-                },
-                withCredentials: true,
-                headers: () => ({ "contribution-id": contributionId.current }),
-              },
-            }}
-            instantUpload={false}
-            allowProcess={false}
-            allowRevert={false}
-            allowBrowse={!isUploading}
-            allowDrop={!isUploading}
-            allowPaste={!isUploading}
-            allowRemove={!isUploading}
-            ref={pond}
-          />
-        </div>
+        <input
+          ref={picker}
+          type="file"
+          hidden
+          multiple
+          disabled={isUploading}
+          onChange={(event) => {
+            addFiles(event.target.files);
+            event.target.value = "";
+          }}
+        />
       </div>
     </Dialog>
   );

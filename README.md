@@ -236,9 +236,11 @@ Set `VITE_API_BASE_URL` to the same API origin used by the student client.
 
 ## Development
 
+After installing dependencies and configuring `.env` in each app, run `npm ci` once at the repository root.
+Run `npm run dev` from the root to start the admin portal, student client, and API together.
+
 ### Formatting
 
-Run `npm ci` at the repository root to install Prettier.
 Use `npm run format:check` to check the repository or `npm run format` to rewrite supported files.
 
 ### Assets
