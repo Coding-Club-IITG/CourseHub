@@ -1,3 +1,4 @@
+import { courseInput } from "../../utils/content-fields.js";
 import { reviewPage } from "../contribution/queue.js";
 import { importCourses } from "../course/course-import.js";
 import { publicError } from "../../middleware/api-error.js";
@@ -115,14 +116,10 @@ async function renameStudentCourses(codeRegex, course) {
 
 export async function renameCourse(req, res, next) {
   const code = normalizeCourseCode(req.params.code);
-  const { name, newCode } = req.body;
-  const target = newCode ? normalizeCourseCode(newCode) : code;
-  if (typeof name !== "string" || !name.trim()) {
-    return next(new AppError(400, "Name required"));
-  }
-  if (!code || !target) {
-    return next(new AppError(400, "Course code required"));
-  }
+  const { name, code: target } = courseInput(
+    req.body?.newCode ?? code,
+    req.body?.name,
+  );
   const codeRegex = getCourseCodeCaseInsensitiveRegex(code);
   if (
     target !== code &&
@@ -135,7 +132,7 @@ export async function renameCourse(req, res, next) {
 
   const course = await CourseModel.findOneAndUpdate(
     { code: codeRegex },
-    { name: name.trim(), code: target },
+    { name, code: target },
     { returnDocument: "after" },
   );
   if (!course) return next(new AppError(404, "Course not found"));

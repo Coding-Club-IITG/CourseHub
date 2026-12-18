@@ -1,3 +1,4 @@
+import { folderName } from "../../utils/content-fields.js";
 import AppError from "../../utils/app-error.js";
 import CourseModel, { FolderModel } from "../course/course.model.js";
 import { buildYear } from "../course/course.service.js";
@@ -9,21 +10,6 @@ import {
 const editing = new Set();
 const conflict = () =>
   new AppError(409, "Folder changed. Refresh and try again.");
-
-function folderName(raw) {
-  const name =
-    typeof raw === "string"
-      ? raw.normalize("NFKC").trim().replace(/\s+/g, " ")
-      : "";
-  if (
-    !name ||
-    name.length > 200 ||
-    [".", ".."].includes(name) ||
-    /[\\/:*?"<>|\x00-\x1f]/.test(name)
-  )
-    throw new AppError(400, "Invalid folder name");
-  return name;
-}
 
 // Serialize conflicting sibling edits in this worker. Match the original
 // child array and revision before publishing anything to the parent.

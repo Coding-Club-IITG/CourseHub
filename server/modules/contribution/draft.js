@@ -5,7 +5,7 @@ import { FolderModel } from "../course/course.model.js";
 import { registeredBR } from "../br/registry.js";
 import { overlaps, registeredCourses } from "../course/entitlement.js";
 import { coursesForTarget } from "../course/membership.js";
-import { normalizeCourseCode } from "../../utils/course.js";
+import { courseCode as requireCode } from "../../utils/content-fields.js";
 import AppError from "../../utils/app-error.js";
 
 async function authorizeDestination(user, parentFolder, courseCode) {
@@ -38,7 +38,7 @@ export async function createDraft(req, res) {
   ) {
     throw new AppError(400, "Invalid contribution");
   }
-  const code = normalizeCourseCode(courseCode);
+  const code = requireCode(courseCode);
   await authorizeDestination(req.user, parentFolder, code);
   const contributionId = randomUUID();
   await Contribution.create({

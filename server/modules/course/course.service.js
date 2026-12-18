@@ -1,8 +1,5 @@
-import AppError from "../../utils/app-error.js";
-import {
-  normalizeCourseCode,
-  getCourseCodeCaseInsensitiveRegex,
-} from "../../utils/course.js";
+import { courseInput } from "../../utils/content-fields.js";
+import { getCourseCodeCaseInsensitiveRegex } from "../../utils/course.js";
 import { academicTerm } from "../../config/academic.js";
 import { FolderModel } from "./course.model.js";
 import CourseModel from "./course.model.js";
@@ -31,19 +28,6 @@ export function buildYear(name, code) {
     folder("Resources"),
   ]);
   return nodes;
-}
-
-export function courseInput(rawCode, rawName) {
-  const code = typeof rawCode === "string" ? normalizeCourseCode(rawCode) : "";
-  const name = typeof rawName === "string" ? rawName.trim() : "";
-  if (
-    !/^[A-Z0-9][A-Z0-9._+-]{0,63}$/.test(code) ||
-    !name ||
-    name.length > 256 ||
-    /[\u0000-\u001f\u007f]/.test(name)
-  )
-    throw new AppError(400, "Invalid course code or title");
-  return { code, name };
 }
 
 // Prepare a complete first year before publishing a new course. Never

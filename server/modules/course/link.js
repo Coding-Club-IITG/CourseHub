@@ -1,3 +1,4 @@
+import { courseCode } from "../../utils/content-fields.js";
 import CourseModel, { FolderModel } from "./course.model.js";
 import Contribution from "../contribution/contribution.model.js";
 import { readBranch } from "../folder/branch.js";
@@ -122,8 +123,8 @@ async function link(targetCode, sourceCode, preview) {
 }
 
 export async function linkCourses(target, source, preview = false) {
-  const code = normalizeCourseCode(target);
-  const legacy = normalizeCourseCode(source);
+  const code = courseCode(target);
+  const legacy = courseCode(source);
   if (!code || !legacy || code === legacy)
     throw new AppError(400, "Enter two different course codes");
   if (preview) return link(code, legacy, true);

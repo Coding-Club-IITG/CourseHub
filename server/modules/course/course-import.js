@@ -7,7 +7,8 @@ import {
 import { forEachBatch } from "../../utils/for-each-batch.js";
 import AppError from "../../utils/app-error.js";
 import Course from "./course.model.js";
-import { courseInput, provisionCourse } from "./course.service.js";
+import { courseInput } from "../../utils/content-fields.js";
+import { provisionCourse } from "./course.service.js";
 
 function csvRows([header, ...rows]) {
   const fields = header.map((cell) => cell.trim().toLowerCase());
