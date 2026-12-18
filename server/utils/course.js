@@ -64,21 +64,25 @@ function cellText(cell) {
   return value.trim();
 }
 
-export function* registrationRows(html) {
+export function* registrationRows(html, strict = false) {
   for (const row of descendants(parse(html))) {
     if (row.tagName !== "tr") continue;
     let column = 0;
     let roll;
-    for (const cell of descendants(row)) {
+    for (const cell of row.childNodes) {
       if (cell.tagName !== "td") continue;
       column++;
       if (column === 3) roll = cellText(cell);
       if (column === 4) {
         const raw = cellText(cell);
+        if (strict && (!roll || !raw))
+          throw new Error("Incomplete registration row");
         if (roll && raw && !raw.includes("SA")) yield [roll, raw];
         break;
       }
     }
+    if (strict && column && column < 4)
+      throw new Error("Incomplete registration row");
   }
 }
 

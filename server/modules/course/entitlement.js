@@ -1,5 +1,5 @@
 import { aliasesFor, canonicalCodes } from "./alias.js";
-import CourseAllotment from "./course-allotment.model.js";
+import { recordsFor } from "./registrations.js";
 import { academicTerm } from "../../config/academic.js";
 import { normalizeCourseCode } from "../../utils/course.js";
 
@@ -11,8 +11,7 @@ export async function registeredCourses(rollNumbers) {
   const academic = academicTerm();
   const year = Number(academic.currentYear);
   const terms = ["Jan-May", "July-Nov"];
-  const records = await CourseAllotment.find({
-    rollNumber: { $in: rolls },
+  const records = await recordsFor(rolls, {
     $or: [
       { year: { $lt: year }, session: { $in: terms } },
       {
@@ -20,9 +19,7 @@ export async function registeredCourses(rollNumbers) {
         session: { $in: academic.session === "Jan-May" ? ["Jan-May"] : terms },
       },
     ],
-  })
-    .select("courses")
-    .lean();
+  });
   const codes = new Set();
   for (const row of records) {
     for (const raw of row.courses || []) {

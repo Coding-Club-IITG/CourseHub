@@ -3,18 +3,16 @@ import { randomUUID } from "node:crypto";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
 import mongoose from "mongoose";
-import axios from "axios";
-import qs from "qs";
+
 import dotenv from "dotenv";
 import { databaseTarget } from "../config/database-target.js";
 import { academicTerm } from "../config/academic.js";
-import CourseAllotment from "../modules/course/course-allotment.model.js";
+import { publishRegistrations } from "../modules/course/registrations.js";
 import {
   lifecycleLogger,
   flushLogging,
   getCorrelationId,
 } from "../utils/logger.js";
-import { parseCourseAllotmentsFromHtml } from "../utils/course.js";
 
 const __filename = fileURLToPath(import.meta.url);
 dotenv.config({ path: path.join(path.dirname(__filename), "../.env") });
@@ -32,53 +30,17 @@ export async function runSync({
     },
   });
   try {
-    const response = await axios.post(
-      "https://academic.iitg.ac.in/sso/gen/student1.jsp",
-      qs.stringify({
-        cid: "All",
-        sess: academic.session,
-        yr: academic.currentYear,
-      }),
-      {
-        headers: { "Content-Type": "application/x-www-form-urlencoded" },
-        timeout: 60000,
+    const result = await publishRegistrations(academic);
+    lifecycleLogger.info("Course cache job completed", {
+      correlationId,
+      attributes: {
+        dependency: "mongodb",
+        jobName: "course-cache",
+        operation: "course-cache-sync",
+        outcome: "success",
       },
-    );
-    if (!response.data) throw new Error("Academic portal returned no data");
-    const allotments = parseCourseAllotmentsFromHtml(response.data);
-    const bulkOps = Object.keys(allotments).map((roll) => ({
-      updateOne: {
-        filter: {
-          rollNumber: Number.parseInt(roll),
-          session: academic.session,
-          year: academic.currentYear,
-        },
-        update: { $set: { courses: allotments[roll] } },
-        upsert: true,
-      },
-    }));
-    if (bulkOps.length) {
-      await CourseAllotment.bulkWrite(bulkOps);
-      lifecycleLogger.info("Course cache job completed", {
-        correlationId,
-        attributes: {
-          dependency: "mongodb",
-          jobName: "course-cache",
-          operation: "course-cache-sync",
-          outcome: "success",
-        },
-      });
-    } else {
-      lifecycleLogger.warn("Course cache job produced no updates", {
-        correlationId,
-        attributes: {
-          dependency: "academic-portal",
-          jobName: "course-cache",
-          operation: "course-cache-sync",
-          outcome: "empty",
-        },
-      });
-    }
+    });
+    return result;
   } catch (error) {
     lifecycleLogger.error("Course cache job failed", {
       error,

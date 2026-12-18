@@ -1,3 +1,4 @@
+import { coursePattern } from "../utils/content-fields.js";
 import axios from "axios";
 import { normalizeCourseCode, registrationRows } from "../utils/course.js";
 import AppError from "../utils/app-error.js";
@@ -35,32 +36,42 @@ async function loadPeriod(session, year) {
         timeout: 60000,
         signal: AbortSignal.timeout(60000),
         maxRedirects: 0,
+        maxContentLength: 32 * 1024 * 1024,
       },
     );
+    if (response.status !== 200) throw new Error();
     data = response.data;
   } catch {
     throw new AppError(503, "Academic portal unavailable");
   }
-  if (!data || typeof data !== "string")
+  if (
+    typeof data !== "string" ||
+    !/<\/table\s*>\s*(?:<\/body\s*>\s*)?(?:<\/html\s*>\s*)?$/i.test(data) ||
+    (data.match(/<tr\b/gi)?.length ?? 0) !==
+      (data.match(/<\/tr\s*>/gi)?.length ?? 0)
+  )
     throw new AppError(503, "Missing academic data");
 
   const students = new Map();
-  for (const [roll, original] of registrationRows(data)) {
-    if (!/^[1-9]\d{8}$/.test(roll)) continue;
-    const normalized = normalizeCourseCode(original);
-    if (!normalized) continue;
-    if (!students.has(roll)) students.set(roll, new Map());
-    const courses = students.get(roll);
-    if (!courses.has(normalized))
-      courses.set(normalized, { original, normalized });
+  try {
+    for (const [roll, original] of registrationRows(data, true)) {
+      if (!/^[1-9]\d{8}$/.test(roll)) throw new Error();
+      const normalized = normalizeCourseCode(original);
+      if (!coursePattern.test(normalized)) throw new Error();
+      if (!students.has(roll)) students.set(roll, new Map());
+      const courses = students.get(roll);
+      if (!courses.has(normalized))
+        courses.set(normalized, { original, normalized });
+    }
+  } catch {
+    throw new AppError(503, "Invalid registration data");
   }
   if (!students.size) throw new AppError(503, "Missing academic data");
   return students;
 }
 
-// Share only work in progress. The verified MongoDB records remain the
-// persistent cache. No caller receives another student's registration map.
-export async function registrationsFor(roll, session, year, history = false) {
+// One download per active term shared by login, admin and scheduler.
+export function registrationTable(session, year, history = false) {
   const key = session + "/" + year;
   let request = pending.get(key);
   if (!request) {
@@ -70,6 +81,11 @@ export async function registrationsFor(roll, session, year, history = false) {
     );
     pending.set(key, request);
   }
-  const courses = (await request).get(String(roll));
+  return request;
+}
+export async function registrationsFor(roll, session, year, history = false) {
+  const courses = (await registrationTable(session, year, history)).get(
+    String(roll),
+  );
   return courses ? [...courses.values()] : [];
 }

@@ -247,8 +247,9 @@ export async function bulkLinkCourses(req, res, rows) {
 
 export async function syncCoursesCacheController(req, res, next) {
   try {
-    await runSync();
+    const published = await runSync();
     res.json({
+      published,
       success: true,
       message: "Course cache synchronized successfully.",
     });

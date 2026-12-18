@@ -1,3 +1,4 @@
+import { recordsFor } from "../course/registrations.js";
 import { aliasesFor, canonicalCodes } from "../course/alias.js";
 import { studentSessions } from "./session.js";
 import { registrationsFor } from "../../services/registrations.js";
@@ -51,8 +52,7 @@ export const fetchCourses = async (rollNumber) => {
   const roll = parseInt(rollNumber);
 
   // 1. Try to find the cached allotments
-  const cached = await CourseAllotment.findOne({
-    rollNumber: roll,
+  const [cached] = await recordsFor([roll], {
     session: academic.session,
     year: academic.currentYear,
   });
@@ -115,7 +115,7 @@ export const fetchPreviousCourses = async (rollNumber) => {
   const configs = [];
 
   // Find all semesters cached for this student to minimize network calls
-  const cachedSemesters = await CourseAllotment.find({ rollNumber: roll });
+  const cachedSemesters = await recordsFor([roll]);
   const titles = indexTitles(
     await CourseModel.find({}).select("code name").lean(),
     await aliasesFor(),
