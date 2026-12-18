@@ -7,7 +7,10 @@ import { publish } from "../contribution/review.js";
 export async function verifyFile(req, res, next) {
   try {
     await publish(req.params.id, req.body?.name);
-    res.json({ message: "File verified successfully" });
+    res.json({
+      message: "File verified successfully",
+      courses: [...req.targetCourses],
+    });
   } catch (error) {
     next(error);
   }
@@ -41,7 +44,7 @@ export const renameFile = async (req, res, next) => {
       throw new AppError(409, "File changed. Refresh and retry.");
     res.json({
       message: "File renamed successfully",
-      file: { _id: file._id, name },
+      file: { _id: file._id, name, courses: [...req.targetCourses] },
     });
   } catch (error) {
     next(error);

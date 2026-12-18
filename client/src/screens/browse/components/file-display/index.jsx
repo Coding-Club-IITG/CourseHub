@@ -63,8 +63,7 @@ const FileDisplay = ({ file, isMobileView = false }) => {
   const thumbnailUrl =
     typeof file.thumbnail === "string" ? file.thumbnail : file.thumbnail?.url;
 
-  const handleRename = async (name) =>
-    (await renameFile(file._id, name)).file.name;
+  const handleRename = async (name) => (await renameFile(file._id, name)).file;
   const openFile = (action) => {
     if (!isLoggedIn) {
       toast.error("Please log in to " + action + " this file.");
@@ -133,6 +132,7 @@ const FileDisplay = ({ file, isMobileView = false }) => {
       </div>
       {review && canManage && (
         <FileReviewDialog
+          inBrowse
           action={review}
           file={file}
           courseCode={currCourseCode}

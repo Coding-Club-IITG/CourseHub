@@ -242,7 +242,7 @@ const BrowseScreen = ({ isMobile }) => {
                   ),
                 );
               }
-              dispatch(UpdateFolder(freshFolder));
+              dispatch(UpdateFolder(freshFolder, true));
             } else {
               toast.error("Folder not found!");
               navigate(`/browse/${code}`, { replace: true });

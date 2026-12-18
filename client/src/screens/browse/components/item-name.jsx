@@ -1,3 +1,4 @@
+import { InvalidateCourses } from "../../../actions/file-browser-actions";
 import { useRef, useState } from "react";
 import { useStore } from "react-redux";
 import { UpdateFolder } from "../../../actions/file-browser-actions";
@@ -104,9 +105,17 @@ export function ItemName({
     setBusy(true);
     const folderId = store.getState().fileBrowser.currentFolder?._id;
     try {
-      const next = await onRename(value);
+      const { name: next, courses = [] } = await onRename(value);
       // The user may navigate or change another item while this request is in flight.
-      const { currentFolder } = store.getState().fileBrowser;
+      const { currentFolder, currentCourseCode } = store.getState().fileBrowser;
+      store.dispatch(
+        InvalidateCourses(
+          courses.filter(
+            (code) =>
+              currentFolder?._id !== folderId || code !== currentCourseCode,
+          ),
+        ),
+      );
       if (currentFolder && currentFolder._id === folderId)
         store.dispatch(
           UpdateFolder({

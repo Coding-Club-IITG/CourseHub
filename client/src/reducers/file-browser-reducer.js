@@ -25,7 +25,7 @@ const replaceFolderInTree = (nodes, targetFolder) => {
   return changed ? nextNodes : nodes;
 };
 
-const syncFolderIntoCourseCache = (state, folder) => {
+const syncFolderIntoCourseCache = (state, folder, fromRead = false) => {
   if (!folder?._id || !state.currentCourseCode) {
     return {
       allCourseData: state.allCourseData,
@@ -34,8 +34,16 @@ const syncFolderIntoCourseCache = (state, folder) => {
     };
   }
 
-  const nextAllCourseData = Array.isArray(state.allCourseData)
-    ? state.allCourseData.map((course) => {
+  // Populated children can differ by course. Keep the edited tree and
+  // discard other views of that folder until they are opened again.
+  const others = fromRead
+    ? []
+    : (folder.courses ?? []).filter(
+        (code) => code.toUpperCase() !== state.currentCourseCode.toUpperCase(),
+      );
+  const retained = withoutCourses(state.allCourseData, others);
+  const nextAllCourseData = Array.isArray(retained)
+    ? retained.map((course) => {
         if (
           !course?.code ||
           course.code.toLowerCase() !== state.currentCourseCode.toLowerCase()
@@ -153,9 +161,20 @@ const FileBrowserReducer = (
         return { ...state, currentFolder: null };
       }
 
+      const { currentFolder, fromRead } = action.payload;
+      if (!fromRead && currentFolder._id !== state.currentFolder?._id) {
+        return {
+          ...state,
+          allCourseData: withoutCourses(
+            state.allCourseData,
+            currentFolder.courses ?? [],
+          ),
+        };
+      }
       const syncedState = syncFolderIntoCourseCache(
         state,
-        action.payload.currentFolder,
+        currentFolder,
+        fromRead,
       );
 
       return {
@@ -182,6 +201,12 @@ const FileBrowserReducer = (
         currentYear: null,
       };
     case "UPDATE_FILE_VERIFICATION_STATUS":
+      if (
+        !state.currentFolder?.children?.some(
+          (file) => file._id === action.payload.fileId,
+        )
+      )
+        return state;
       const verifiedFolder = {
         ...state.currentFolder,
         children: state.currentFolder.children.map((file) =>
@@ -204,6 +229,12 @@ const FileBrowserReducer = (
           verifiedSyncedState.currentYearFolderStructure,
       };
     case "REMOVE_FILE_FROM_FOLDER":
+      if (
+        !state.currentFolder?.children?.some(
+          (file) => file._id === action.payload,
+        )
+      )
+        return state;
       const folderAfterFileRemoval = {
         ...state.currentFolder,
         children: state.currentFolder.children.filter(

@@ -1,3 +1,5 @@
+import { useStore } from "react-redux";
+import { InvalidateCourses } from "../../actions/file-browser-actions";
 import { RejectionReason } from "../../../../ui/rejection-reason";
 import { visibleFilename } from "../../utils/format-file";
 import { useState } from "react";
@@ -9,11 +11,13 @@ import { ActionDialog } from "./dialog";
 
 export function FileReviewDialog({
   action,
+  inBrowse = false,
   file,
   courseCode,
   onReviewed,
   onCancel,
 }) {
+  const store = useStore();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const deleting = action === "delete";
@@ -29,16 +33,24 @@ export function FileReviewDialog({
     setBusy(true);
     setError("");
     try {
-      if (deleting)
-        toast.success(
-          removalMessage(
-            await deletion.remove(
-              rejecting ? { reason, pendingName: file.name } : undefined,
-            ),
-            "File",
+      const result = deleting
+        ? await deletion.remove(
+            rejecting ? { reason, pendingName: file.name } : undefined,
+          )
+        : await verifyFile(file);
+      const browser = store.getState().fileBrowser;
+      const displayed =
+        browser.currentFolder?.children?.some(
+          (child) => child._id === file._id,
+        ) && inBrowse;
+      store.dispatch(
+        InvalidateCourses(
+          result.courses.filter(
+            (code) => !displayed || code !== browser.currentCourseCode,
           ),
-        );
-      else await verifyFile(file);
+        ),
+      );
+      if (deleting) toast.success(removalMessage(result, "File"));
     } catch {
       setError(
         deleting

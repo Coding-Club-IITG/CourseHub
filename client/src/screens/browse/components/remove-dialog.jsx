@@ -1,9 +1,12 @@
+import { useDispatch } from "react-redux";
+import { InvalidateCourses } from "../../../actions/file-browser-actions";
 import { useDeletion } from "../../../../../ui/deletion";
 import serverRoot from "../../../api/server";
 import { useState } from "react";
 import { ActionDialog } from "../../../components/ui/dialog";
 
 export function RemoveDialog({ item, kind, courseCode, onCancel, onConfirm }) {
+  const dispatch = useDispatch();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const deletion = useDeletion(serverRoot + "/api/folder", "folder", item._id);
@@ -12,7 +15,11 @@ export function RemoveDialog({ item, kind, courseCode, onCancel, onConfirm }) {
     setBusy(true);
     setError("");
     try {
-      await onConfirm(await deletion.remove());
+      const result = await deletion.remove();
+      dispatch(
+        InvalidateCourses(result.courses.filter((code) => code !== courseCode)),
+      );
+      await onConfirm(result);
     } catch {
       setBusy(false);
       setError(`Couldn’t remove the ${kind}. Close and review it again.`);

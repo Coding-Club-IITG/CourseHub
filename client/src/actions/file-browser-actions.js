@@ -25,9 +25,9 @@ export const ChangeFolder = (currentFolder) => ({
   payload: { currentFolder },
 });
 
-export const UpdateFolder = (currentFolder) => ({
+export const UpdateFolder = (currentFolder, fromRead = false) => ({
   type: "UPDATE_FOLDER",
-  payload: { currentFolder },
+  payload: { currentFolder, fromRead },
 });
 
 export const ChangeCurrentYearData = (_currYear, _folderStructure) => {

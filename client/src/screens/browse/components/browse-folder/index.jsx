@@ -57,8 +57,7 @@ const BrowseFolder = ({ name, subject, folderData, isMobileView = false }) => {
           onOpen={() => onClick(folderData)}
           onRename={
             canManage
-              ? async (value) =>
-                  (await renameFolder(folderData._id, value)).name
+              ? async (value) => renameFolder(folderData._id, value)
               : undefined
           }
         />

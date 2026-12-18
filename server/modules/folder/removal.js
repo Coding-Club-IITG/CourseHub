@@ -115,9 +115,11 @@ export async function deleteNode(req, res) {
       ]);
       await FolderModel.deleteMany({ _id: { $in: ids } });
     }
-    return res
-      .status(records.length ? 202 : 200)
-      .json({ success: true, cleanupPending: records.length });
+    return res.status(records.length ? 202 : 200).json({
+      success: true,
+      cleanupPending: records.length,
+      courses: impact.courses,
+    });
   } finally {
     for (const key of keys) deleting.delete(key);
   }
