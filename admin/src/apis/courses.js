@@ -5,9 +5,6 @@ export const fetchCourses = async () => {
   try {
     const response = await fetch(`${API_BASE_URL}api/admin/dbcourses`, {
       credentials: "include",
-      headers: {
-        Authorization: "Bearer admin-coursehub-cc23-golang",
-      },
     });
     if (!response.ok) {
       throw new Error(`Failed to load courses (${response.status})`);
@@ -43,7 +40,6 @@ export const updateCourseName = async (code, newName, newCode) => {
         method: "PATCH",
         headers: {
           "Content-Type": "application/json",
-          Authorization: "Bearer admin-coursehub-cc23-golang",
         },
         body: JSON.stringify({ name: newName, newCode }),
         credentials: "include",
@@ -64,7 +60,6 @@ const createCourse = async (code, name) => {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
-        Authorization: "Bearer admin-coursehub-cc23-golang",
       },
       body: JSON.stringify({ name }),
       credentials: "include",
@@ -165,7 +160,6 @@ export const deleteCourse = async (code) => {
         method: "DELETE",
         headers: {
           "Content-Type": "application/json",
-          Authorization: "Bearer admin-coursehub-cc23-golang",
         },
         credentials: "include",
       },
@@ -189,7 +183,6 @@ export const fetchCourseDashboardData = async (code) => {
     const response = await fetch(
       `${API_BASE_URL}api/admin/course/${safeCode}/dashboard`,
       {
-        headers: { Authorization: "Bearer admin-coursehub-cc23-golang" },
         credentials: "include",
       },
     );
@@ -209,7 +202,6 @@ export const handleContribution = async (contributionId, action) => {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
-      Authorization: "Bearer admin-coursehub-cc23-golang",
     },
     body: JSON.stringify({ contributionId, action }),
     credentials: "include",
@@ -225,7 +217,6 @@ export const deleteNode = async (type, id) => {
     method: "DELETE",
     headers: {
       "Content-Type": "application/json",
-      Authorization: "Bearer admin-coursehub-cc23-golang",
     },
     credentials: "include",
   });
@@ -238,9 +229,6 @@ export const deleteNode = async (type, id) => {
 export const getFileDownloadUrl = async (fileId) => {
   try {
     const response = await fetch(`${API_BASE_URL}api/file/download/${fileId}`, {
-      headers: {
-        Authorization: "Bearer admin-coursehub-cc23-golang",
-      },
       credentials: "include",
     });
     if (!response.ok) {
@@ -258,7 +246,6 @@ export const fetchAllPendingContributions = async () => {
     const response = await fetch(
       `${API_BASE_URL}api/admin/contribution/pending`,
       {
-        headers: { Authorization: "Bearer admin-coursehub-cc23-golang" },
         credentials: "include",
       },
     );

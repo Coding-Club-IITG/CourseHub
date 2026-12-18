@@ -18,6 +18,7 @@ import { initScheduler } from "./config/cron.js";
 import connectDatabase from "./services/connect-db.js";
 import catchAsync from "./utils/catch-async.js";
 import User from "./modules/user/user.model.js";
+import { studentSessions } from "./modules/auth/session.js";
 import authRoutes from "./modules/auth/auth.routes.js";
 import userRoutes from "./modules/user/user.routes.js";
 import onedriveRoutes from "./modules/onedrive/onedrive.routes.js";
@@ -75,7 +76,7 @@ app.use(seoRoutes);
 app.use(
   "/homepage",
   catchAsync(async (req, res) => {
-    const user = await User.findByJWT(req.cookies.token);
+    const user = await studentSessions.account(req, User);
     if (!user) return res.redirect(config.clientURL);
     return res.json(user);
   }),

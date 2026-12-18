@@ -1,3 +1,4 @@
+import { toast } from "../feedback";
 import { LogOutButton, ThemeButton } from "../../../ui/navigation";
 import Masthead from "./masthead";
 import { useRef, useState } from "react";
@@ -33,11 +34,13 @@ const Sidebar = () => {
 
   const handleLogout = async () => {
     try {
-      await adminLogout();
-    } catch (err) {
-      console.error("Logout failed", err);
+      const result = await adminLogout();
+      if (!result.success) throw new Error("Logout failed");
+    } catch {
+      toast.error("Couldn’t confirm sign out. Please try again.");
+      return;
     }
-    window.location.href = "/admin/login";
+    window.location.replace("/admin/login");
   };
 
   return (

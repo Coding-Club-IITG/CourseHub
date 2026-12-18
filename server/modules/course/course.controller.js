@@ -1,3 +1,4 @@
+import { studentSessions } from "../auth/session.js";
 import AppError from "../../utils/app-error.js";
 import User from "../user/user.model.js";
 import CourseModel from "./course.model.js";
@@ -61,13 +62,7 @@ export const getCourse = async (req, res, next) => {
     }
   }
 
-  if (!req.user) {
-    let token = req.cookies?.token || req.headers?.authorization?.split(" ")[1];
-    if (token) {
-      const user = await User.findByJWT(token);
-      if (user) req.user = user;
-    }
-  }
+  if (!req.user) req.user = await studentSessions.account(req, User);
 
   logger.metric?.("course_opened", {
     value: 1,

@@ -1,10 +1,15 @@
 import Admin from "./admin.model.js";
 import AppError from "../../utils/app-error.js";
-import { signAdminJWT } from "../auth-admin/auth-admin.services.js";
+import { adminSessions } from "../auth/session.js";
 
 export const adminLogin = async (req, res, next) => {
   const { userId, password } = req.body;
-  if (!userId || !password)
+  if (
+    typeof userId !== "string" ||
+    typeof password !== "string" ||
+    !userId ||
+    !password
+  )
     return next(new AppError(400, "userId and password required"));
 
   const admin = await Admin.findOne({ userId });
@@ -13,18 +18,12 @@ export const adminLogin = async (req, res, next) => {
   const ok = await admin.comparePassword(password);
   if (!ok) return next(new AppError(401, "Invalid credentials"));
 
-  const token = await signAdminJWT(admin._id.toString());
-  res.cookie("adminToken", token, {
-    httpOnly: true,
-    sameSite: "lax",
-    secure: false,
-    maxAge: 1000 * 60 * 60 * 24 * 7,
-  });
+  await adminSessions.issue(admin, res);
   return res.json({ success: true });
 };
 
 export const adminLogout = async (req, res) => {
-  res.clearCookie("adminToken");
+  await adminSessions.end(req, res, Admin);
   return res.json({ success: true });
 };
 

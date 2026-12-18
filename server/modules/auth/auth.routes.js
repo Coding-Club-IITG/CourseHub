@@ -32,6 +32,6 @@ router.post(
 
 router.get("/login/redirect", catchAsync(redirectHandler));
 
-router.get("/logout", logoutHandler);
+router.post("/logout", catchAsync(logoutHandler));
 
 export default router;

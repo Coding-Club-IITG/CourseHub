@@ -1,3 +1,4 @@
+import { toast } from "../../feedback";
 import { takeDestination } from "../../router-utils/destination";
 import { useState, useEffect, useRef, useId } from "react";
 import { Link } from "react-router-dom";
@@ -31,11 +32,23 @@ export default function NavBar({ onShare }) {
     };
   }, [open]);
 
-  const logout = () => {
+  const logout = async () => {
     close();
+    try {
+      const response = await fetch(server + "/api/auth/logout", {
+        method: "POST",
+        credentials: "include",
+      });
+      if (!response.ok || !(await response.json()).success) {
+        throw new Error("Logout failed");
+      }
+    } catch {
+      toast.error("Couldn’t confirm sign out. Please try again.");
+      return;
+    }
     takeDestination();
     dispatch(LogoutUser());
-    window.location.href = `${server}/api/auth/logout`;
+    window.location.replace("/");
   };
   const links = (mobile = false) => (
     <>

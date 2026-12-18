@@ -90,7 +90,6 @@ export const deleteBR = async (email) => {
       credentials: "include",
       headers: {
         "Content-Type": "application/json",
-        Authorization: "Bearer admin-coursehub-cc23-golang",
       },
       body: JSON.stringify({ email: email }),
     });

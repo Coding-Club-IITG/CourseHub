@@ -1,3 +1,4 @@
+import { addSessions } from "../auth/session.js";
 import mongoose from "mongoose";
 import bcrypt from "bcrypt";
 
@@ -19,6 +20,8 @@ AdminSchema.pre("save", async function () {
 AdminSchema.methods.comparePassword = async function (candidatePassword) {
   return bcrypt.compare(candidatePassword, this.password);
 };
+
+addSessions(AdminSchema);
 
 const Admin = mongoose.model("Admin", AdminSchema);
 export default Admin;

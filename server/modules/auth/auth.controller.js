@@ -1,3 +1,4 @@
+import { studentSessions } from "./session.js";
 import axios from "axios";
 import qs from "querystring";
 import AppError from "../../utils/app-error.js";
@@ -472,15 +473,7 @@ export const redirectHandler = async (req, res, next) => {
     await newUpdation.save();
   }
 
-  const token = existingUser.generateJWT();
-
-  res.cookie("token", token, {
-    maxAge: 2073600000,
-    sameSite: "lax",
-    secure: false,
-    expires: new Date(Date.now() + 2073600000),
-    httpOnly: true,
-  });
+  await studentSessions.issue(existingUser, res);
 
   if (newUser || (existingUser && !userUpdated)) {
     return res.redirect(`${appConfig.clientURL}/loading`);
@@ -495,13 +488,7 @@ export const redirectHandler = async (req, res, next) => {
   res.redirect(`${appConfig.clientURL}/dashboard`);
 };
 
-export const logoutHandler = (req, res, next) => {
-  res.cookie("token", "loggedout", {
-    maxAge: 0,
-    sameSite: "lax",
-    secure: false,
-    expires: new Date(Date.now()),
-    httpOnly: true,
-  });
-  res.redirect(appConfig.clientURL);
+export const logoutHandler = async (req, res) => {
+  await studentSessions.end(req, res, User);
+  return res.json({ success: true });
 };

@@ -1,3 +1,4 @@
+import { studentSessions } from "../auth/session.js";
 import AppError from "../../utils/app-error.js";
 import logger from "../../utils/logger.js";
 import User, { RemoveCourse } from "./user.model.js";
@@ -61,13 +62,7 @@ export const getUser = async (req, res, next) => {
 
   const userUpdated = await UserUpdate.findOne({ rollNumber: user.rollNumber });
   if (!userUpdated) {
-    res.cookie("token", "loggedout", {
-      maxAge: 0,
-      sameSite: "lax",
-      secure: false,
-      expires: new Date(Date.now()),
-      httpOnly: true,
-    });
+    await studentSessions.end(req, res, User);
     return res
       .status(401)
       .json({ error: "User update required, please log in again" });
@@ -85,13 +80,7 @@ export const getUser = async (req, res, next) => {
     user.isBR = true;
     await user.save();
 
-    res.cookie("token", "loggedout", {
-      maxAge: 0,
-      sameSite: "lax",
-      secure: false,
-      expires: new Date(Date.now()),
-      httpOnly: true,
-    });
+    await studentSessions.end(req, res, User);
 
     return res.status(401).json({
       error: "BR access updated. Please log in again.",

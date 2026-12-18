@@ -1,8 +1,7 @@
 import { model, Schema } from "mongoose";
 import Joi from "joi";
 import axios from "axios";
-import jwt from "jsonwebtoken";
-import config from "../../config/default.js";
+import { addSessions } from "../auth/session.js";
 import { getRandomColor } from "../../utils/generate-random-color.js";
 import { normalizeCourseCode } from "../../utils/course.js";
 
@@ -49,26 +48,7 @@ userSchema.pre("save", function () {
   }
 });
 
-userSchema.methods.generateJWT = function () {
-  var user = this;
-  var token = jwt.sign({ user: user._id, isBR: user.isBR }, config.jwtSecret, {
-    expiresIn: "24d",
-  });
-  return token;
-};
-
-userSchema.statics.findByJWT = async function (token) {
-  try {
-    var user = this;
-    var decoded = jwt.verify(token, config.jwtSecret);
-    const id = decoded.user;
-    const fetchedUser = await user.findOne({ _id: id });
-    if (!fetchedUser) return false;
-    return fetchedUser;
-  } catch {
-    return false;
-  }
-};
+addSessions(userSchema);
 
 const User = model("User", userSchema);
 export default User;
