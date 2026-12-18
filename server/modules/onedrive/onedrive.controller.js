@@ -5,13 +5,19 @@ import { uploadThumbnail, isImageKitUrl } from "../../services/imagekit.js";
 import { FileModel } from "../course/course.model.js";
 
 export async function thumbnail(req, res) {
-  const fileId = req.body.fileId;
+  const id = req.body?.id;
+  if (typeof id !== "string" || !/^[a-f0-9]{24}$/i.test(id))
+    throw new AppError(400, "Invalid file");
 
   // 1. Already a permanent ImageKit URL in DB - return immediately.
   // .lean() returns the raw stored value so legacy string thumbnails stay
   // strings (a hydrated doc wraps the nested `thumbnail` path as an object,
   // which breaks the `typeof === "string"` check below).
-  const file = await FileModel.findOne({ fileId }).select("thumbnail").lean();
+  const file = await FileModel.findOne({ _id: id, isVerified: true })
+    .select("thumbnail fileId")
+    .lean();
+  if (!file?.fileId) throw new AppError(404, "Thumbnail not found");
+  const { fileId } = file;
   const storedThumbnailUrl =
     typeof file?.thumbnail === "string" ? file.thumbnail : file?.thumbnail?.url;
 
@@ -36,7 +42,7 @@ export async function thumbnail(req, res) {
 
   // 4. Persist permanent URL to DB so this file never hits Graph API again
   await FileModel.updateOne(
-    { fileId },
+    { _id: file._id, fileId, isVerified: true },
     {
       $set: {
         thumbnail: {
@@ -49,34 +55,4 @@ export async function thumbnail(req, res) {
   );
 
   return res.status(200).json(permanentUrl);
-}
-
-export async function getFile(req, res) {
-  const resp = await getFileDownloadLink(req.params.id);
-  return res.json({ url: resp });
-}
-
-export async function getFilePreview(req, res) {
-  const { fileID } = req.params;
-  const resp = await getFileWebUrl(fileID);
-  return res.json({ url: resp });
-}
-
-export async function getFileDownload(req, res) {
-  const { fileID } = req.params;
-  const resp = await getFileDownloadLink(fileID);
-  return res.json({ url: resp });
-}
-
-async function getFileDownloadLink(id) {
-  const { data } = await driveItem(id);
-  return data["@microsoft.graph.downloadUrl"];
-}
-
-async function getFileWebUrl(id) {
-  const { data } = await driveItem(id, {
-    method: "post",
-    action: "createLink",
-  });
-  return data.link.webUrl;
 }

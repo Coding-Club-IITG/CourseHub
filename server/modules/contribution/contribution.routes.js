@@ -36,9 +36,5 @@ router.post(
   isBR,
   ContributionController.GetBrContribution,
 );
-router.get(
-  "/view/:id",
-  isAuthenticated,
-  catchAsync(ContributionController.viewFile),
-);
+router.get("/view/:id", (_req, res) => res.sendStatus(410));
 export default router;

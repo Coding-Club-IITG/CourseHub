@@ -1,12 +1,10 @@
-import { canSeeFile, reviewableFiles } from "../file/visibility.js";
+import { reviewableFiles } from "../file/visibility.js";
 import Contribution from "./contribution.model.js";
 import AppError from "../../utils/app-error.js";
 import UploadFile from "../../services/upload-file.js";
 import path from "path";
 import { FolderModel, FileModel } from "../course/course.model.js";
 import { normalizeCourseCode } from "../../utils/course.js";
-import { driveItem, transfer } from "../../services/graph.js";
-import { pipeline } from "node:stream/promises";
 
 async function GetAllContributions(req, res, next) {
   const allContributions = await Contribution.find({});
@@ -75,40 +73,10 @@ async function GetBrContribution(req, res) {
   res.json({ unverifiedContributions });
 }
 
-async function viewFile(req, res, next) {
-  try {
-    const { id } = req.params;
-    const file = await FileModel.findById(id);
-    if (!file) {
-      return res.status(404).json({ message: "File not found" });
-    }
-    if (!(await canSeeFile(req.user, file))) {
-      return res.status(403).json({ message: "File is not verified" });
-    }
-    const controller = new AbortController();
-    res.once("close", () => controller.abort());
-    const { signal } = controller;
-    const { data } = await driveItem(file.fileId, { signal });
-    const response = await transfer(data["@microsoft.graph.downloadUrl"], {
-      signal,
-      responseType: "stream",
-    });
-    for (const header of ["content-type", "content-length"]) {
-      if (response.headers[header])
-        res.setHeader(header, response.headers[header]);
-    }
-    await pipeline(response.data, res, { signal });
-  } catch (error) {
-    if (res.headersSent || res.destroyed) return;
-    next(error);
-  }
-}
-
 export default {
   GetAllContributions,
   HandleFileUpload,
   GetMyContributions,
   GetContributionsUpdatedSince,
   GetBrContribution,
-  viewFile,
 };

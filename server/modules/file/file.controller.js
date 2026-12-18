@@ -1,4 +1,4 @@
-import { canSeeFile, filterPending } from "./visibility.js";
+import { filterPending } from "./visibility.js";
 import { FileModel } from "../course/course.model.js";
 import { RenameOneDriveFile } from "../../services/upload-file.js";
 import logger from "../../utils/logger.js";
@@ -52,36 +52,6 @@ export const getAllFiles = async (req, res) => {
       },
     });
     res.status(500).json({ message: "Server error", error: err.message });
-  }
-};
-
-export const getFileLink = async (req, res) => {
-  try {
-    const fileId = req.params.id;
-    if (!fileId || !isValidObjectId(fileId)) {
-      return res.status(400).json({ message: "Invalid file ID" });
-    }
-
-    const file = await FileModel.findById(fileId).select(
-      "webUrl downloadUrl name isVerified",
-    );
-
-    if (!(await canSeeFile(req.user, file))) {
-      return res.status(404).json({ message: "File not found" });
-    }
-
-    return res.status(200).json({ file });
-  } catch (error) {
-    logger.error("File link query failed", {
-      error,
-      attributes: {
-        dependency: "mongodb",
-        operation: "query-file-link",
-        outcome: "failure",
-        retryable: false,
-      },
-    });
-    return res.status(500).json({ message: "Internal server error" });
   }
 };
 

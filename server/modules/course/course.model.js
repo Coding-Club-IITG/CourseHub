@@ -20,8 +20,8 @@ const FileSchema = Schema({
     fileId: { type: String },
     path: { type: String },
   },
-  webUrl: { type: String, required: true },
-  downloadUrl: { type: String, required: true },
+  webUrl: { type: String, required: true, select: false },
+  downloadUrl: { type: String, required: true, select: false },
   isVerified: { type: Boolean, default: false, required: true },
 });
 

@@ -99,7 +99,7 @@ const FileDisplay = ({ file, isMobileView = false }) => {
         <Thumbnail
           key={thumbnailUrl}
           url={thumbnailUrl}
-          fileId={file.fileId}
+          fileId={file._id}
           type={type}
         />
         <div className="file-tools">

@@ -1,15 +1,11 @@
-import axios from "axios";
-import serverRoot from "./server";
 import API from "./content-client";
 
 export const verifyFile = async (fileId) => {
   const { data } = await API.put(`/files/verify/${fileId}`);
   return data;
 };
-export const getThumbnail = async (fileId) => {
-  const { data } = await axios.post(`${serverRoot}/api/file/thumbnail`, {
-    fileId: fileId,
-  });
+export const getThumbnail = async (id) => {
+  const { data } = await API.post("/file/thumbnail", { id });
   return data;
 };
 
