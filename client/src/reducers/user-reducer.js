@@ -13,6 +13,16 @@ const UserReducer = (
         loggedIn: true,
         user: { ...state.user, ...action.payload.user },
       };
+    case "UPDATE_COURSE_HISTORY": {
+      const { sessionTag, previousCourses } = action.payload;
+      if (
+        !state.loggedIn ||
+        !sessionTag ||
+        sessionTag !== state.user.sessionTag
+      )
+        return state;
+      return { ...state, user: { ...state.user, previousCourses } };
+    }
     case "UPDATE_READONLY_COURSES":
       return {
         ...state,

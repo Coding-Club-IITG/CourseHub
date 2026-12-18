@@ -5,7 +5,7 @@ import { getUser } from "./api/user";
 import { fetchUserCoursesData } from "./api/course";
 import { toast } from "./feedback";
 import Loader from "./components/loader";
-import { LoginUser } from "./actions/user-actions";
+import { LoginUser, UpdateCourseHistory } from "./actions/user-actions";
 import { useDispatch } from "react-redux";
 
 const LoadingPage = () => {
@@ -32,18 +32,15 @@ const LoadingPage = () => {
         return navigate("/", { replace: true });
       }
 
-      try {
-        const { courses, previousCourses } = await fetchUserCoursesData(user);
-        user.courses = courses;
-        user.previousCourses = previousCourses;
-      } catch (err) {
-        console.error("Failed to fetch courses:", err);
-        user.courses = user.courses || [];
-        user.previousCourses = user.previousCourses || [];
-      }
-
+      const { current, history } = fetchUserCoursesData();
+      const courses = await current;
       if (!active) return;
-      dispatch(LoginUser(user));
+      dispatch(LoginUser({ ...user, courses: courses ?? user.courses ?? [] }));
+      // Navigation unmounts this page. The reducer applies a late response
+      // only to the same signed-in session, without resetting the open course.
+      history.then((previous) => {
+        if (previous) dispatch(UpdateCourseHistory(user.sessionTag, previous));
+      });
       navigate(takeDestination() || "/dashboard", { replace: true });
     }
 

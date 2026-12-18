@@ -7,27 +7,19 @@ export const getCourse = async (code) => {
   return resp;
 };
 
-export const fetchUserCoursesData = async (user) => {
-  const [coursesResult, previousCoursesResult] = await Promise.allSettled([
-    axios.post(`${root}/api/auth/fetchCourses`),
-    axios.post(`${root}/api/auth/fetchPreviousCourses`),
-  ]);
-
-  if (
-    coursesResult.status === "rejected" &&
-    previousCoursesResult.status === "rejected"
-  ) {
-    throw coursesResult.reason;
+async function refresh(path) {
+  try {
+    const { data } = await axios.post(`${root}/api/auth/${path}`);
+    return Array.isArray(data.courses) ? data.courses : null;
+  } catch {
+    // Keep the last verified list when this particular period is unavailable.
+    return null;
   }
+}
 
+export function fetchUserCoursesData() {
   return {
-    courses:
-      coursesResult.status === "fulfilled"
-        ? coursesResult.value.data.courses
-        : user.courses || [],
-    previousCourses:
-      previousCoursesResult.status === "fulfilled"
-        ? previousCoursesResult.value.data.courses
-        : user.previousCourses || [],
+    current: refresh("fetchCourses"),
+    history: refresh("fetchPreviousCourses"),
   };
-};
+}

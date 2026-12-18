@@ -43,3 +43,8 @@ export const UpdateReadOnlyCourses = (readOnly) => {
     },
   };
 };
+
+export const UpdateCourseHistory = (sessionTag, previousCourses) => ({
+  type: "UPDATE_COURSE_HISTORY",
+  payload: { sessionTag, previousCourses },
+});
