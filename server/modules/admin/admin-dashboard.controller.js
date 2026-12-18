@@ -4,7 +4,6 @@ import AppError from "../../utils/app-error.js";
 import CourseModel, { FileModel, FolderModel } from "../course/course.model.js";
 import User from "../user/user.model.js";
 import UserUpdate from "../user/user-update.model.js";
-import SearchResults from "../search/search.model.js";
 import Contribution from "../contribution/contribution.model.js";
 import {
   normalizeCourseCode,
@@ -375,15 +374,6 @@ export async function deleteCourse(req, res, next) {
     const contributionsDeleted = await Contribution.deleteMany({
       courseCode: codeRegex,
     });
-
-    // Update search results to mark course as unavailable
-    const searchResult = await SearchResults.findOne({ code: codeRegex });
-    if (searchResult) {
-      await SearchResults.updateOne(
-        { code: codeRegex },
-        { isAvailable: false },
-      );
-    }
 
     // Finally, delete the course from the database
     await CourseModel.deleteOne({ code: codeRegex });

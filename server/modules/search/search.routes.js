@@ -2,10 +2,13 @@ import isAdmin from "../../middleware/is-admin.js";
 import isAuthenticated from "../../middleware/is-authenticated.js";
 import { Router } from "express";
 import catchAsync from "../../utils/catch-async.js";
-import SearchResult from "./search.model.js";
 import CourseModel from "../course/course.model.js";
 
-import { courseLabel, escapeRegex } from "../../utils/course.js";
+import {
+  courseLabel,
+  escapeRegex,
+  getCourseCodeCaseInsensitiveRegex,
+} from "../../utils/course.js";
 
 const router = Router();
 const pageSize = 25;
@@ -62,36 +65,32 @@ router.post(
   }),
 );
 
-router.post(
-  "/feed",
-  isAdmin,
-  catchAsync(async (req, res, next) => {
-    const { name, code } = req.body;
-    const savedDocument = await SearchResult.create({
-      name: name.toLowerCase(),
-      code: code.toLowerCase(),
-    });
-    res.json(savedDocument);
-  }),
-);
+// The course collection is authoritative. A second feed can go stale after
+// a rename or deletion, so it no longer accepts independent writes.
+router.post("/feed", isAdmin, (_req, res) => res.sendStatus(410));
 
 router.get(
   "/available",
   isAuthenticated,
-  catchAsync(async (req, res, next) => {
-    const availableCourses = await SearchResult.find({ isAvailable: true });
-    return res.json(availableCourses);
+  catchAsync(async (_req, res) => {
+    const courses = await CourseModel.find().select("code name").lean();
+    res.json(
+      courses.map((row) => ({ ...courseLabel(row), isAvailable: true })),
+    );
   }),
 );
 
 router.post(
   "/isavailable",
   isAuthenticated,
-  catchAsync(async (req, res, next) => {
-    const { code } = req.body;
-    const course = await SearchResult.findOne({ code: code?.toLowerCase() });
-    if (!course) return res.json({ isAvailable: false });
-    return res.json({ isAvailable: course.isAvailable });
+  catchAsync(async (req, res) => {
+    const code = req.body?.code;
+    if (typeof code !== "string" || !code.trim() || code.length > 64)
+      return res.status(400).json({ message: "Invalid course code" });
+    const exists = await CourseModel.exists({
+      code: getCourseCodeCaseInsensitiveRegex(code),
+    });
+    return res.json({ isAvailable: Boolean(exists) });
   }),
 );
 

@@ -2,7 +2,6 @@ import { activity } from "../../utils/activity.js";
 import AppError from "../../utils/app-error.js";
 import CourseModel from "./course.model.js";
 import logger from "../../utils/logger.js";
-import SearchResults from "../search/search.model.js";
 import { bootstrapCourseFolders } from "./course.service.js";
 import {
   getCourseTitle,
@@ -50,48 +49,27 @@ export const getAllCourses = async (req, res, next) => {
 };
 
 export const isCourseUpdated = async (req, res, next) => {
-  let { clientOn } = req.body;
-  if (!clientOn) return next(new AppError(500, "Invalid data provided!"));
-  let outdatedOnClient = [];
-
-  const courses = req.user.courses
+  const clientOn = req.body?.clientOn;
+  if (
+    !["string", "number"].includes(typeof clientOn) ||
+    !Number.isFinite(new Date(clientOn).getTime())
+  )
+    throw new AppError(400, "Invalid update timestamp");
+  const subscribedCourses = req.user.courses;
+  const codes = subscribedCourses
     .map((c) => normalizeCourseCode(c.code))
     .filter(Boolean);
-  const searchResults = await SearchResults.find({
-    code: { $in: courses.map(getCourseCodeCaseInsensitiveRegex) },
-  });
-  const availableCourses = searchResults.filter((s) => s.isAvailable === true);
-  const availableCourseCodes = [
-    ...new Set(
-      availableCourses.map((c) => normalizeCourseCode(c.code)).filter(Boolean),
-    ),
-  ];
-  const allOutdatedCourses = await CourseModel.find({
-    $and: [
-      {
-        code: {
-          $in: availableCourseCodes.map(getCourseCodeCaseInsensitiveRegex),
-        },
-      },
-      {
-        $or: [
-          { createdAt: { $gt: clientOn } },
-          { updatedAt: { $gt: clientOn } },
-        ],
-      },
-    ],
-  });
-
-  allOutdatedCourses.map((course) => {
-    outdatedOnClient.push(course.code);
-  });
-
-  if (!allOutdatedCourses.length > 0) {
-    return res.json({ updated: false, subscribedCourses: req.user.courses });
-  }
+  const since = new Date(clientOn);
+  const changed = await CourseModel.find({
+    code: { $in: codes.map(getCourseCodeCaseInsensitiveRegex) },
+    $or: [{ createdAt: { $gt: since } }, { updatedAt: { $gt: since } }],
+  })
+    .select("code")
+    .lean();
+  const updatedCourses = changed.map((c) => normalizeCourseCode(c.code));
   return res.json({
-    updated: true,
-    updatedCourses: outdatedOnClient,
-    subscribedCourses: req.user.courses,
+    updated: updatedCourses.length > 0,
+    ...(updatedCourses.length && { updatedCourses }),
+    subscribedCourses,
   });
 };
