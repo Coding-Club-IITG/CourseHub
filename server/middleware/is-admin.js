@@ -4,7 +4,7 @@ import AppError from "../utils/app-error.js";
 
 async function isAdmin(req, res, next) {
   const admin = await adminSessions.account(req, Admin);
-  if (!admin) return next(new AppError(403, "Not Authorized!"));
+  if (!admin) return next(new AppError(401, "Sign in to continue"));
   req.admin = admin;
   return next();
 }

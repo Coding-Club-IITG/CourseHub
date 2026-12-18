@@ -1,3 +1,4 @@
+import { publicError } from "../../middleware/api-error.js";
 import { linkCourses } from "../course/link.js";
 import AppError from "../../utils/app-error.js";
 import CourseModel, { FileModel, FolderModel } from "../course/course.model.js";
@@ -394,7 +395,7 @@ export async function deleteCourse(req, res, next) {
       deletedContributions: contributionsDeleted.deletedCount,
     });
   } catch (error) {
-    return next(new AppError(500, "Failed to delete course: " + error.message));
+    return next(error);
   }
 }
 
@@ -463,7 +464,11 @@ export async function bulkLinkCourses(req, res, rows) {
       summary.success++;
     } catch (err) {
       summary.failed++;
-      summary.errors.push({ oldCode, newCode, error: err.message });
+      summary.errors.push({
+        oldCode,
+        newCode,
+        error: publicError(err).message,
+      });
     }
   }
 
@@ -477,8 +482,8 @@ export async function syncCoursesCacheController(req, res, next) {
       success: true,
       message: "Course cache synchronized successfully.",
     });
-  } catch (err) {
-    next(new AppError(500, `Cache sync failed: ${err.message}`));
+  } catch {
+    next(new AppError(502, "Course sync unavailable"));
   }
 }
 
@@ -497,11 +502,6 @@ export async function getAllPendingContributions(req, res, next) {
 
     res.json({ pending: contributions });
   } catch (error) {
-    next(
-      new AppError(
-        500,
-        `Failed to fetch pending contributions: ${error.message}`,
-      ),
-    );
+    next(error);
   }
 }

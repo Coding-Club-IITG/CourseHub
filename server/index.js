@@ -1,3 +1,4 @@
+import { apiError } from "./middleware/api-error.js";
 import { activity } from "./utils/activity.js";
 import "dotenv/config";
 import http from "node:http";
@@ -13,7 +14,6 @@ import config from "./config/default.js";
 import {
   flushLogging,
   lifecycleLogger,
-  logger,
   opsHttpMiddleware,
 } from "./utils/logger.js";
 import { initScheduler } from "./config/cron.js";
@@ -67,6 +67,9 @@ app.use("/api/files", fileRoutes);
 app.use("/api/folder", folderRoutes);
 app.use("/api/year", yearRoutes);
 app.use("/api/student", studentRoutes);
+app.use("/api", (_req, res) =>
+  res.status(404).json({ error: true, message: "API route not found" }),
+);
 app.use(seoRoutes);
 
 app.use(
@@ -87,19 +90,7 @@ app.get("/{*splat}", (req, res) =>
   res.sendFile(path.resolve(__dirname, "static", "index.html")),
 );
 
-app.use((error, req, res, next) => {
-  logger.error("Unhandled request error", {
-    error,
-    attributes: {
-      component: "express-error-handler",
-      operation: "request",
-      outcome: "failure",
-      retryable: false,
-    },
-  });
-  const { status = 500, message = "Something went wrong!" } = error;
-  return res.status(status).json({ error: true, message });
-});
+app.use(apiError);
 
 async function closeServer() {
   if (!server.listening) return;
