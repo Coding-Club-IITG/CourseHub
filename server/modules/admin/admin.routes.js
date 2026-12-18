@@ -34,9 +34,12 @@ router.post("/contribution/action", isAdmin, catchAsync(handleContribution));
 router.delete("/node/:type/:id", isAdmin, catchAsync(deleteNode));
 router.get("/", isAdmin, catchAsync(adminController.getAdmin));
 router.get(
-  "/onedrivecourses",
-  isAdmin,
-  catchAsync(adminController.getOnedriveCourses),
+  [
+    "/onedrivecourses",
+    "/contribution/visit/:folderName",
+    "/contribution/id/:folderName",
+  ],
+  (_req, res) => res.sendStatus(410),
 );
 router.get("/dbcourses", isAdmin, catchAsync(adminController.getDBCourses));
 router.delete(
@@ -44,36 +47,10 @@ router.delete(
   isAdmin,
   catchAsync(adminController.deleteCourseByCode),
 );
-router.post("/course", isAdmin, catchAsync(adminController.makeCourseById));
 router.get(
   "/course/:code",
   isAdmin,
   catchAsync(adminController.getCourseFolder),
-);
-router.post(
-  "/contribution/approve",
-  isAdmin,
-  catchAsync(adminController.uploadToFolder),
-);
-router.get(
-  "/contribution/visit/:folderName",
-  isAdmin,
-  catchAsync(adminController.getFolderLink),
-);
-router.get(
-  "/contribution/id/:folderName",
-  isAdmin,
-  catchAsync(adminController.getFolderId),
-);
-router.post(
-  "/contribution/markapproved",
-  isAdmin,
-  catchAsync(adminController.markApproved),
-);
-router.post(
-  "/contribution/bootstrapnewcourse",
-  isAdmin,
-  catchAsync(adminController.createNewCourseFolders),
 );
 router.get(
   "/contribution/pending",
