@@ -4,6 +4,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import mongoose from "mongoose";
 import cors from "cors";
+import { origins, requireWriteOrigin } from "./middleware/origin.js";
 import express from "express";
 import cookieParser from "cookie-parser";
 import ua from "express-useragent";
@@ -44,16 +45,8 @@ let scheduler;
 let shutdownPromise;
 
 app.use(opsHttpMiddleware);
-app.use(
-  cors({
-    origin: [
-      "http://localhost:5174",
-      "http://localhost:5173",
-      "https://coursehub.codingclub.in",
-    ],
-    credentials: true,
-  }),
-);
+app.use(cors({ origin: origins, credentials: true }));
+app.use("/api", requireWriteOrigin);
 app.use("/api/health", healthRoutes(mongoose.connection));
 app.use(express.static("static"));
 app.use(express.json());
