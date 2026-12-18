@@ -6,10 +6,16 @@ import { academicTerm } from "../../config/academic.js";
 
 import { parseISTDate, formatDates, findExamDates } from "./dates.js";
 function parseDateGroup(group, label) {
-  const midSem = parseISTDate(group?.midSem);
-  const endSem = parseISTDate(group?.endSem);
-  if (!midSem || !endSem) throw new AppError(400, `Invalid ${label} dates`);
-  if (endSem < midSem)
+  function parse(field) {
+    const value = group?.[field];
+    if (value === "") return null;
+    const date = parseISTDate(value);
+    if (!date) throw new AppError(400, "Invalid " + label + " dates");
+    return date;
+  }
+  const midSem = parse("midSem"),
+    endSem = parse("endSem");
+  if (endSem && midSem && endSem < midSem)
     throw new AppError(
       400,
       `${label} end-sem date cannot be before mid-sem date`,
@@ -24,9 +30,15 @@ async function GetExamDates(req, res) {
     findExamDates(),
     studentSchedule(req.user, period, group),
   ]);
+  const dates = formatDates(announced?.[group]);
+  const provisional = {};
+  for (const exam of ["midSem", "endSem"]) {
+    if (schedule?.starts[exam]) dates[exam] = schedule.starts[exam];
+    else if (dates[exam]) provisional[exam] = true;
+  }
   return res
     .set("Cache-Control", "private, no-store")
-    .json({ dates: announced?.[group] ?? {}, schedule });
+    .json({ dates, provisional, schedule });
 }
 
 async function GetAdminExamDates(req, res) {
@@ -64,15 +76,8 @@ async function UpsertExamDates(req, res) {
   });
 }
 
-async function CreateEvent(req, res) {
-  const content = req.body;
-  const event = await EventModel.create(content);
-  return res.status(201).json({ event });
-}
-
 export default {
   GetExamDates,
   GetAdminExamDates,
   UpsertExamDates,
-  CreateEvent,
 };

@@ -11,3 +11,16 @@ export function examDay(date = new Date()) {
   );
   return [fields.year, fields.month, fields.day].join("-");
 }
+
+export function daysUntil(day, today = examDay()) {
+  if (!day) return null;
+  const difference = Date.parse(day) - Date.parse(today);
+  return Number.isFinite(difference) ? difference / 86400000 : null;
+}
+
+// Two IST calendar midnights are exactly 24 hours apart.
+export function nextDayDelay(now = Date.now()) {
+  return (
+    Date.parse(examDay(new Date(now)) + "T00:00:00+05:30") + 86400000 - now
+  );
+}

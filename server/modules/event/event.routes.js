@@ -25,5 +25,5 @@ router.put(
   isAdmin,
   catchAsync(EventController.UpsertExamDates),
 );
-router.post("/create", isAdmin, catchAsync(EventController.CreateEvent));
+router.post("/create", isAdmin, (_req, res) => res.sendStatus(410));
 export default router;

@@ -11,8 +11,8 @@ import { PageHeading, FormFooter } from "@/components/ui/page";
 import { Alert } from "@/components/ui/alert";
 
 const groups = {
-  firstYearDates: "First year",
-  otherDates: "Second year and above",
+  firstYearDates: "B.Tech semesters 1–2",
+  otherDates: "All other students",
 };
 const fields = { midSem: "Mid-semester", endSem: "End-semester" };
 const dateLabel = new Intl.DateTimeFormat("en-GB", {
@@ -21,7 +21,7 @@ const dateLabel = new Intl.DateTimeFormat("en-GB", {
 });
 
 function validate({ midSem, endSem }) {
-  if (!midSem || !endSem) return "Choose both exam dates.";
+  if (!midSem || !endSem) return "";
   if (endSem < midSem)
     return `End-semester must be on or after ${dateLabel.format(new Date(midSem))}.`;
   return "";
@@ -83,7 +83,7 @@ export default function ExamDates() {
       <div className="max-w-[820px]">
         <PageHeading
           title="Exam dates"
-          description="Set the dates used for student countdowns. All dates use India Standard Time (IST)."
+          description="Announce start dates in India Standard Time (IST). Published timetable dates take priority. Leave a date blank to clear its announcement."
         />
         {failed ? (
           <ListError
@@ -118,7 +118,6 @@ export default function ExamDates() {
                         <label key={field} className="font-bold min-w-0">
                           {label}
                           <Input
-                            required
                             type="date"
                             name={key + "-" + field}
                             className="mt-2"
