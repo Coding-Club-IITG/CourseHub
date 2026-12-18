@@ -72,7 +72,7 @@ function cellText(cell) {
   return value.trim();
 }
 
-function* registrationRows(html) {
+export function* registrationRows(html) {
   for (const row of descendants(parse(html))) {
     if (row.tagName !== "tr") continue;
     let column = 0;

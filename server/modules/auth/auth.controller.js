@@ -1,6 +1,5 @@
 import { studentSessions } from "./session.js";
-import axios from "axios";
-import qs from "querystring";
+import { registrationsFor } from "../../services/registrations.js";
 import AppError from "../../utils/app-error.js";
 
 import appConfig from "../../config/default.js";
@@ -20,7 +19,6 @@ import courselist from "../course/legacy-course-titles.js";
 import {
   getCourseCodeCaseInsensitiveRegex,
   normalizeCourseCode,
-  parseCourseAllotmentsFromHtml,
 } from "../../utils/course.js";
 
 import UserUpdate from "../user/user-update.model.js";
@@ -81,29 +79,11 @@ export const fetchCourses = async (rollNumber) => {
     return courses;
   }
 
-  // 2. Cache Miss: Fall back to scraping the portal
-  const config = {
-    method: "post",
-    url: "https://academic.iitg.ac.in/sso/gen/student1.jsp",
-    headers: {
-      "Content-Type": "application/x-www-form-urlencoded",
-    },
-    data: qs.stringify({
-      cid: "All",
-      sess: academic.session,
-      yr: academic.currentYear,
-    }),
-  };
-
-  const response = await axios.post(config.url, config.data, {
-    headers: config.headers,
-  });
-
-  if (!response.data) {
-    throw new AppError(500, "Something went wrong");
-  }
-
-  const courseCodes = parseCourseAllotmentsFromHtml(response.data, rollNumber);
+  const courseCodes = await registrationsFor(
+    roll,
+    academic.session,
+    academic.currentYear,
+  );
 
   if (courseCodes.length === 0) {
     throw new AppError(404, "No courses found for this roll number");
@@ -189,16 +169,7 @@ export const fetchPreviousCourses = async (rollNumber) => {
           courses: semesterCourses,
         });
       } else {
-        configs.push({
-          sess: "Jan-May",
-          yr: yr,
-          req: {
-            method: "post",
-            url: "https://academic.iitg.ac.in/sso/gen/student1.jsp",
-            headers: { "Content-Type": "application/x-www-form-urlencoded" },
-            data: qs.stringify({ cid: "All", sess: "Jan-May", yr: yr }),
-          },
-        });
+        configs.push({ sess: "Jan-May", yr });
       }
     }
 
@@ -225,37 +196,21 @@ export const fetchPreviousCourses = async (rollNumber) => {
           courses: semesterCourses,
         });
       } else {
-        configs.push({
-          sess: "July-Nov",
-          yr: yr,
-          req: {
-            method: "post",
-            url: "https://academic.iitg.ac.in/sso/gen/student1.jsp",
-            headers: { "Content-Type": "application/x-www-form-urlencoded" },
-            data: qs.stringify({ cid: "All", sess: "July-Nov", yr: yr }),
-          },
-        });
+        configs.push({ sess: "July-Nov", yr });
       }
     }
   }
 
   if (configs.length > 0) {
     const responses = await Promise.all(
-      configs.map(async (c) => {
-        const res = await axios.post(c.req.url, c.req.data, {
-          headers: c.req.headers,
-        });
-        return { data: res.data, sess: c.sess, yr: c.yr };
-      }),
+      configs.map(async ({ sess, yr }) => ({
+        sess,
+        yr,
+        codes: await registrationsFor(roll, sess, yr, true),
+      })),
     );
-
-    responses.forEach((res) => {
-      if (!res.data)
-        throw new AppError(500, "Something went wrong fetching courses");
-    });
-
     for (const resObj of responses) {
-      const codes = parseCourseAllotmentsFromHtml(resObj.data, rollstring);
+      const { codes } = resObj;
       if (codes.length > 0) {
         const semesterCourses = await resolveCourseNames(codes, dbCourses);
         previousCourses.push({
