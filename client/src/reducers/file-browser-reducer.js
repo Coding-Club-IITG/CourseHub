@@ -1,3 +1,4 @@
+import { withoutCourses } from "../utils/course-cache";
 const replaceFolderInTree = (nodes, targetFolder) => {
   if (!Array.isArray(nodes) || !targetFolder?._id) return nodes;
 
@@ -96,35 +97,23 @@ const FileBrowserReducer = (
         currentCourse: action.payload.currentCourse,
         currentCourseCode: action.payload.currentCourseCode,
       };
-    case "UPDATE_COURSES":
-      let arr = Array.isArray(state.allCourseData)
-        ? [...state.allCourseData]
-        : [];
-      const incomingCourse = action.payload.currentCourse;
-      const incomingCode = incomingCourse?.code?.toLowerCase();
-      if (!incomingCode) {
-        return state;
-      }
-
-      const existingCourse = arr.find(
-        (course) => course.code?.toLowerCase() === incomingCode,
-      );
-      const existingHasTree =
-        Array.isArray(existingCourse?.children) &&
-        existingCourse.children.length > 0;
-      const incomingHasTree =
-        Array.isArray(incomingCourse?.children) &&
-        incomingCourse.children.length > 0;
-
-      const nextCourse =
-        existingHasTree && !incomingHasTree ? existingCourse : incomingCourse;
-
-      arr = arr.filter((course) => course.code?.toLowerCase() !== incomingCode);
-      arr.push(nextCourse);
+    case "INVALIDATE_COURSES": {
+      const allCourseData = withoutCourses(state.allCourseData, action.payload);
+      return allCourseData === state.allCourseData
+        ? state
+        : { ...state, allCourseData };
+    }
+    case "UPDATE_COURSES": {
+      const course = action.payload.currentCourse;
+      if (!course?.code || !Array.isArray(course.children)) return state;
       return {
         ...state,
-        allCourseData: [...arr],
+        allCourseData: [
+          ...withoutCourses(state.allCourseData, [course.code]),
+          course,
+        ],
       };
+    }
 
     case "REMOVE_YEAR": {
       const { courseCode, yearId } = action.payload;

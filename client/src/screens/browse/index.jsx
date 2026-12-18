@@ -6,7 +6,7 @@ import Dropdown from "../../components/ui/dropdown";
 import Collapsible from "./components/collapsible";
 import FolderInfo from "./components/folder-info";
 import BrowseFolder from "./components/browse-folder";
-import { useSelector, useDispatch } from "react-redux";
+import { useSelector, useDispatch, useStore } from "react-redux";
 import NavBar from "../../components/nav-bar";
 import { ActionDialog, Dialog } from "../../components/ui/dialog";
 import Share from "../share";
@@ -20,6 +20,7 @@ import {
 } from "react";
 import {
   ChangeCurrentCourse,
+  InvalidateCourses,
   RemoveYear,
   ChangeCurrentYearData,
   ChangeFolder,
@@ -65,6 +66,7 @@ function UploadUnavailable({ onClose }) {
 
 const BrowseScreen = ({ isMobile }) => {
   const navigate = useNavigate();
+  const store = useStore();
   const user = useSelector((state) => state.user);
   const storedFolder = useSelector((state) => state.fileBrowser.currentFolder);
   const storedCourse = useSelector((state) => state.fileBrowser.currentCourse);
@@ -85,7 +87,7 @@ const BrowseScreen = ({ isMobile }) => {
   };
   const location = useLocation();
   const activeLocation = useRef(location);
-  useEffect(() => {
+  useLayoutEffect(() => {
     activeLocation.current = location;
   }, [location]);
   const [attempt, setAttempt] = useState(0);
@@ -120,7 +122,6 @@ const BrowseScreen = ({ isMobile }) => {
   useLayoutEffect(() => {
     if (!code) return;
     let active = true;
-    const deletionCount = deletedRoutes.current.size;
     const cached = findCachedCourse(allCourseData, code);
     const activate = (data) => {
       const years = data.children;
@@ -143,17 +144,27 @@ const BrowseScreen = ({ isMobile }) => {
       dispatch(ChangeFolder(null));
     }
 
-    const isStale = () =>
-      !active ||
-      (cached &&
-        (deletionCount !== deletedRoutes.current.size ||
-          activeLocation.current !== location));
+    // Cache entries change by reference on a local edit. A delayed
+    // response for the old tree must not undo it or a later navigation.
+    const isStale = () => {
+      if (!active) return true;
+      const state = store.getState();
+      return (
+        state.user.user.sessionTag !== user.user.sessionTag ||
+        (cached &&
+          (activeLocation.current !== location ||
+            findCachedCourse(state.fileBrowser.allCourseData, code) !== cached))
+      );
+    };
     if (!cached || location.state?.refreshCourse) {
       fetchCourseTree(code)
         .then((data) => {
           if (isStale()) return;
           if (!data) {
-            if (!cached) setCourseLoad({ code, status: "missing" });
+            dispatch(InvalidateCourses([code]));
+            dispatch(ChangeCurrentCourse(null, null));
+            dispatch(ChangeFolder(null));
+            setCourseLoad({ code, status: "missing" });
             return;
           }
           dispatch(UpdateCourses(data));

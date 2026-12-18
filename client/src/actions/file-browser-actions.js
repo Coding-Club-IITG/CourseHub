@@ -53,3 +53,8 @@ export const RemoveFileFromFolder = (fileId) => ({
   type: "REMOVE_FILE_FROM_FOLDER",
   payload: fileId,
 });
+
+export const InvalidateCourses = (codes) => ({
+  type: "INVALIDATE_COURSES",
+  payload: codes,
+});
