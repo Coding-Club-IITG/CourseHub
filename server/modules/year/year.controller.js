@@ -10,22 +10,14 @@ import logger from "../../utils/logger.js";
 
 async function addYear(req, res) {
   const { name, course } = req.body;
-  const normalizedCourseCode = normalizeCourseCode(course);
-  const courseCode = normalizedCourseCode || course;
-
-  const newYear = await createYearFolderWithDefaultStructure(name, courseCode);
-
-  if (normalizedCourseCode) {
-    const parent = await CourseModel.findOne({
-      code: getCourseCodeCaseInsensitiveRegex(normalizedCourseCode),
-    });
-    if (!parent) {
-      return res.status(404).json({ message: "Course not found" });
-    }
-    parent.children.push(newYear._id);
-    await parent.save();
-  }
-
+  const code = normalizeCourseCode(course);
+  const parent = await CourseModel.findOne({
+    code: getCourseCodeCaseInsensitiveRegex(code),
+  });
+  if (!parent) return res.status(404).json({ message: "Course not found" });
+  const newYear = await createYearFolderWithDefaultStructure(name, code);
+  parent.children.push(newYear._id);
+  await parent.save();
   return res.json(newYear);
 }
 
