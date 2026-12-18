@@ -1,24 +1,34 @@
-import { academicTerm, currentSemester } from "../config/academic.js";
-
+import {
+  academicTerm,
+  termId,
+  activeEdition,
+  historyEdition,
+  legacyTerm,
+  currentSemester,
+} from "../config/academic.js";
 export function courseSyncPlan(user, term = academicTerm()) {
-  const recent = (stamp) => {
-    if (!stamp) return false;
-    const saved = academicTerm(stamp);
-    return (
-      saved.currentYear === term.currentYear && saved.session === term.session
-    );
-  };
-  // Keep old lists until the term changes or someone requests a refresh
+  const id = termId(term);
   const current =
-    user.refreshCoursesRequested === true ||
+    user.currentTerm ??
     (user.currentCoursesSyncedAt
-      ? !recent(user.currentCoursesSyncedAt)
-      : !user.courses?.length ||
-        user.semester !== currentSemester(user.rollNumber, term));
-  const history = !recent(user.previousCoursesSyncedAt);
+      ? termId(legacyTerm(user.currentCoursesSyncedAt))
+      : user.courses?.length &&
+          user.semester === currentSemester(user.rollNumber, term)
+        ? id
+        : null);
+  const history =
+    user.historyTerm ??
+    (user.previousCoursesSyncedAt &&
+      termId(legacyTerm(user.previousCoursesSyncedAt)));
   return {
-    current,
-    history,
-    needsCourseSync: current && !user.courses?.length,
+    current:
+      Boolean(user.refreshCoursesRequested) ||
+      current !== id ||
+      (user.currentEdition ?? "legacy") !== activeEdition(term),
+    history:
+      Boolean(user.refreshCoursesRequested) ||
+      history !== id ||
+      (user.historyEdition ?? "") !== historyEdition(term),
+    needsCourseSync: false,
   };
 }

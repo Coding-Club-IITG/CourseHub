@@ -5,7 +5,6 @@ import { registeredCourses } from "../course/entitlement.js";
 import { directoryPage } from "../student/directory.js";
 import BR from "./br.model.js";
 import User from "../user/user.model.js";
-import { fetchCoursesForBr } from "../auth/auth.controller.js";
 import logger from "../../utils/logger.js";
 import CourseModel from "../course/course.model.js";
 
@@ -24,32 +23,6 @@ const normalizedCodeExpr = (field) => ({
     replacement: "",
   },
 });
-
-// Refresh course history in the background after granting BR access
-async function refreshHistory(emails) {
-  for (let i = 0; i < emails.length; i += 4) {
-    await Promise.all(
-      emails.slice(i, i + 4).map(async (email) => {
-        try {
-          const user = await User.findOne({ email })
-            .collation(emailCollation)
-            .select("rollNumber")
-            .lean();
-          if (user) await fetchCoursesForBr(user.rollNumber);
-        } catch {
-          logger.error("BR course refresh failed", {
-            attributes: {
-              dependency: "academic-portal",
-              operation: "refresh-br-courses",
-              outcome: "failure",
-              retryable: true,
-            },
-          });
-        }
-      }),
-    );
-  }
-}
 
 function checkedEmail(value) {
   const email = normalizeEmail(value);
@@ -99,7 +72,6 @@ const updateBRs = async (req, res, csv) => {
     seen.add(email);
     results.push({ row, email });
   }
-  const added = [];
   await forEachBatch(results, async (entry) => {
     if (entry.status) return;
     try {
@@ -107,10 +79,9 @@ const updateBRs = async (req, res, csv) => {
     } catch {
       entry.status = "failed";
     }
-    if (entry.status === "added") added.push(entry.email);
     delete entry.email;
   });
-  void refreshHistory(added);
+
   const count = (status) =>
     results.filter((row) => row.status === status).length;
   const addedCount = count("added");
@@ -123,7 +94,7 @@ const createBR = async (req, res) => {
   if (!email) throw new AppError(400, "Enter a valid email address.");
   const br = await enroll(email);
   if (!br) return res.status(409).json({ error: "BR already exists" });
-  void refreshHistory([email]);
+
   res.status(201).json({ message: "BR added", br });
 };
 

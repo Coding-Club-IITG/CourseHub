@@ -27,7 +27,7 @@ const refreshStudentCourses = async (req, res) => {
     { _id: id },
     {
       $set: { refreshCoursesRequested: true },
-      $unset: { previousCoursesSyncedAt: 1 },
+      $unset: { previousCoursesSyncedAt: 1, historyTerm: 1 },
     },
   );
   if (!result.matchedCount) return res.sendStatus(404);

@@ -51,7 +51,7 @@ export const getUser = async (req, res, next) => {
     rollNumber: user.rollNumber,
     semester,
     degree: user.degree,
-    courses: user.courses,
+    courses: refresh.current ? [] : user.courses,
     department: user.department,
     favourites: user.favourites,
     deviceToken: user.deviceToken,
