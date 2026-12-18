@@ -1,3 +1,4 @@
+import { addFolder, changeFolderName } from "./edits.js";
 import { filterPending } from "../file/visibility.js";
 import { belongsToCourse, coursesForTarget } from "../course/membership.js";
 import { FolderModel } from "../course/course.model.js";
@@ -9,22 +10,7 @@ import {
 } from "../../utils/folder.js";
 
 async function createFolder(req, res) {
-  const { name, course, parentFolder, childType } = req.body;
-  const newFolder = await FolderModel.create({
-    name,
-    courses: [normalizeCourseCode(course)],
-    childType,
-    children: [],
-    totalFileCount: 0,
-  });
-
-  if (parentFolder) {
-    const parent = await FolderModel.findById(parentFolder);
-    parent.children.push(newFolder._id);
-    await parent.save();
-  }
-
-  return res.json(newFolder);
+  return res.json(await addFolder(req.body, req.targetCourses));
 }
 
 async function getFolderContent(req, res) {
@@ -55,20 +41,7 @@ async function getFolderContent(req, res) {
 }
 
 async function renameFolder(req, res) {
-  const { folderId, newName } = req.body.data;
-  try {
-    const folder = await FolderModel.findByIdAndUpdate(
-      folderId,
-      { $set: { name: newName } },
-      { new: true },
-    );
-    if (!folder) {
-      return res.status(404).json({ message: "Folder not found" });
-    }
-    return res.json(folder);
-  } catch (err) {
-    return res.status(500).json({ error: err.message });
-  }
+  return res.json(await changeFolderName(req.body.data));
 }
 
 export { createFolder, getFolderContent, renameFolder };

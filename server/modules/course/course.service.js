@@ -2,54 +2,31 @@ import { academicTerm } from "../../config/academic.js";
 import { FolderModel } from "./course.model.js";
 import CourseModel from "./course.model.js";
 
-export const createYearFolderWithDefaultStructure = async (
-  yearName,
-  courseCode,
-) => {
-  // 1. Create Exam Sub-folders
-  const examSubFolders = ["Quiz-1", "MidSem", "Quiz-2", "EndSem"];
-  const examSubFolderDocs = await Promise.all(
-    examSubFolders.map((name) =>
-      FolderModel.create({
-        name,
-        courses: [courseCode],
-        childType: "File",
-        children: [],
-      }),
-    ),
+// Assign all IDs locally. The parent receives only a fresh, complete subtree.
+export function buildYear(name, code) {
+  const nodes = [];
+  function folder(label, children) {
+    const node = new FolderModel({
+      name: label,
+      courses: [code],
+      childType: children ? "Folder" : "File",
+      children: children ?? [],
+    });
+    nodes.push(node);
+    return node._id;
+  }
+  const exams = folder(
+    "Exams",
+    ["Quiz-1", "MidSem", "Quiz-2", "EndSem"].map((label) => folder(label)),
   );
-
-  // 2. Create Exams Folder with sub-folders
-  const examsFolder = await FolderModel.create({
-    name: "Exams",
-    courses: [courseCode],
-    childType: "Folder",
-    children: examSubFolderDocs.map((doc) => doc._id),
-  });
-
-  // 3. Create other top-level folders for the year
-  const otherFolders = ["Lectures", "Assignments", "Resources"];
-  const otherFolderDocs = await Promise.all(
-    otherFolders.map((name) =>
-      FolderModel.create({
-        name,
-        courses: [courseCode],
-        childType: "File",
-        children: [],
-      }),
-    ),
-  );
-
-  // 4. Create Year Folder
-  const yearFolder = await FolderModel.create({
-    name: yearName,
-    courses: [courseCode],
-    childType: "Folder",
-    children: [examsFolder._id, ...otherFolderDocs.map((doc) => doc._id)],
-  });
-
-  return yearFolder;
-};
+  folder(name, [
+    exams,
+    folder("Lectures"),
+    folder("Assignments"),
+    folder("Resources"),
+  ]);
+  return nodes;
+}
 
 export const bootstrapCourseFolders = async (courseCode) => {
   const currentYear = Number(academicTerm().currentYear);
@@ -74,10 +51,9 @@ export const bootstrapCourseFolders = async (courseCode) => {
   const newYearFolderIds = [];
 
   for (const year of missingYears) {
-    const yearFolder = await createYearFolderWithDefaultStructure(
-      year,
-      actualCourseCode,
-    );
+    const nodes = buildYear(year, actualCourseCode);
+    await FolderModel.insertMany(nodes);
+    const yearFolder = nodes.at(-1);
     newYearFolderIds.push(yearFolder._id);
   }
 

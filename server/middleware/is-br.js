@@ -41,6 +41,7 @@ export function manageTarget(
       (withinCourse && !courses.has(normalizeCourseCode(req.body.course)))
     )
       return denied(res);
+    req.targetCourses = courses;
     next();
   };
 }
