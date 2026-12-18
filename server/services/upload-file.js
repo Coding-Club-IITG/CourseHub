@@ -137,7 +137,44 @@ async function UploadFile(contributionId, filePath, fileName) {
 }
 
 async function DeleteFile(fileId) {
-  const access_token = await getAccessToken();
+  if (
+    typeof fileId !== "string" ||
+    !fileId.trim() ||
+    fileId === "." ||
+    fileId === ".." ||
+    fileId === parent_item_id
+  ) {
+    throw new Error("Invalid storage file ID");
+  }
+
+  const accessToken = await getAccessToken();
+  const url = `https://graph.microsoft.com/v1.0/me/drive/items/${encodeURIComponent(fileId)}`;
+  const headers = { Authorization: `Bearer ${accessToken}` };
+  try {
+    const { data } = await axios.get(url, {
+      headers,
+      params: { $select: "id,eTag,file,folder,remoteItem,package,root" },
+    });
+    if (
+      data?.id !== fileId ||
+      !data.file ||
+      !data.eTag ||
+      data.folder ||
+      data.remoteItem ||
+      data.package ||
+      data.root
+    ) {
+      throw new Error("Storage item is not a local file");
+    }
+
+    // A concurrent replacement must not turn a checked file into another target.
+    await axios.delete(url, {
+      headers: { ...headers, "If-Match": data.eTag },
+    });
+  } catch (err) {
+    logGraphError(logger, err);
+    throw new Error("Unable to remove storage file");
+  }
 
   // Delete ImageKit thumbnail in the background - don't block the response
   FileModel.findOne({ fileId })
@@ -159,57 +196,6 @@ async function DeleteFile(fileId) {
       }
     })
     .catch(() => {});
-
-  try {
-    //obtain parent folder onedrive id
-    const { data } = await axios.get(
-      `https://graph.microsoft.com/v1.0/me/drive/items/${fileId}`,
-      {
-        headers: {
-          Authorization: `Bearer ${access_token}`,
-        },
-      },
-    );
-    const folderId = data?.parentReference?.id;
-
-    //delete entire folder if it is the only file or delete only the file
-    const empty = await isFolderEmpty(folderId, access_token);
-    if (empty) {
-      await axios.delete(
-        `https://graph.microsoft.com/v1.0/me/drive/items/${folderId}`,
-        {
-          headers: {
-            Authorization: `Bearer ${access_token}`,
-          },
-        },
-      );
-    } else {
-      await axios.delete(
-        `https://graph.microsoft.com/v1.0/me/drive/items/${fileId}`,
-        {
-          headers: {
-            Authorization: `Bearer ${access_token}`,
-          },
-        },
-      );
-    }
-  } catch (err) {
-    logGraphError(logger, err);
-  }
-}
-
-async function isFolderEmpty(folderId, access_token) {
-  const { data } = await axios.get(
-    `https://graph.microsoft.com/v1.0/me/drive/items/${folderId}/children`,
-    {
-      headers: {
-        Authorization: `Bearer ${access_token}`,
-      },
-    },
-  );
-
-  if (data.value.length === 1) return true;
-  else return false;
 }
 
 async function RenameOneDriveFile(fileId, newName) {
