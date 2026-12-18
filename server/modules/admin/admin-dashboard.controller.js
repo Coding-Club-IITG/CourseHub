@@ -71,7 +71,7 @@ async function renameStudentCourses(codeRegex, course) {
   const students = User.find({
     $or: courseReferences.map((path) => ({ [path + ".code"]: codeRegex })),
   })
-    .select("rollNumber")
+    .select("_id")
     .sort({ _id: 1 })
     .lean()
     .cursor();
@@ -102,9 +102,8 @@ async function renameStudentCourses(codeRegex, course) {
         { arrayFilters },
       );
     }
-    await UserUpdate.deleteMany({
-      rollNumber: { $in: batch.map((user) => user.rollNumber) },
-    });
+    // These references are already current. Clearing the student's
+    // sign-in marker here would terminate the next profile request.
     batch.length = 0;
   }
 
