@@ -1,5 +1,5 @@
 import "dotenv/config";
-import { databaseTarget } from "./database-target.js";
+import { databaseTarget } from "../config/database-target.js";
 import mongoose from "mongoose";
 import { FolderModel } from "../modules/course/course.model.js";
 import { calculateFolderSubtreeCount } from "../utils/folder.js";

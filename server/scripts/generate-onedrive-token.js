@@ -1,4 +1,4 @@
-import { databaseTarget } from "./database-target.js";
+import { databaseTarget } from "../config/database-target.js";
 import { randomBytes } from "node:crypto";
 import http from "node:http";
 import path from "node:path";

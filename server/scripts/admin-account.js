@@ -1,4 +1,4 @@
-import { databaseTarget } from "./database-target.js";
+import { databaseTarget } from "../config/database-target.js";
 import mongoose from "mongoose";
 import Admin from "../modules/admin/admin.model.js";
 

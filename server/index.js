@@ -1,3 +1,4 @@
+import { invalidSettings } from "./config/runtime.js";
 import { apiError } from "./middleware/api-error.js";
 import { activity } from "./utils/activity.js";
 import "dotenv/config";
@@ -148,6 +149,12 @@ process.once(
 );
 
 export async function start() {
+  const invalid = invalidSettings();
+  if (invalid.length) {
+    // Field names only. Never include supplied values in startup diagnostics.
+    lifecycleLogger.error("Invalid configuration for " + invalid.join(", "));
+    throw new Error("Invalid server configuration");
+  }
   await connectDatabase();
   scheduler = initScheduler();
   activityTimer = setInterval(() => activity.rotate(), 60_000);

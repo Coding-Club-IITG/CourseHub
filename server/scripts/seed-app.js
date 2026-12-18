@@ -2,7 +2,7 @@ import dotenv from "dotenv";
 import mongoose from "mongoose";
 import path from "path";
 import { fileURLToPath } from "url";
-import { databaseTarget } from "./database-target.js";
+import { databaseTarget } from "../config/database-target.js";
 import EventModel, { EXAM_DATES_ID } from "../modules/event/event.model.js";
 import BR from "../modules/br/br.model.js";
 import { emailCollation, normalizeEmail } from "../modules/br/registry.js";

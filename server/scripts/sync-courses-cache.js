@@ -6,7 +6,7 @@ import mongoose from "mongoose";
 import axios from "axios";
 import qs from "qs";
 import dotenv from "dotenv";
-import { databaseTarget } from "./database-target.js";
+import { databaseTarget } from "../config/database-target.js";
 import { academicTerm } from "../config/academic.js";
 import CourseAllotment from "../modules/course/course-allotment.model.js";
 import {
