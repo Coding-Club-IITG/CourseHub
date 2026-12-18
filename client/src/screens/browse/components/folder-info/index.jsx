@@ -232,11 +232,17 @@ const FolderInfo = ({
             {currentFolder && (
               <span
                 className="folder-header-count-badge"
-                title={`${totalSubtreeFiles} total files in subtree`}
+                title={
+                  totalSubtreeFiles === null
+                    ? "Some subfolders have not loaded yet"
+                    : `${totalSubtreeFiles} total files in subtree`
+                }
               >
-                {totalSubtreeFiles === 0
-                  ? "EMPTY"
-                  : `${totalSubtreeFiles} ${totalSubtreeFiles === 1 ? "FILE" : "FILES"}`}
+                {totalSubtreeFiles === null
+                  ? "…"
+                  : totalSubtreeFiles === 0
+                    ? "EMPTY"
+                    : `${totalSubtreeFiles} ${totalSubtreeFiles === 1 ? "FILE" : "FILES"}`}
               </span>
             )}
           </div>

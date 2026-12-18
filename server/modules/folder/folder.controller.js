@@ -1,25 +1,11 @@
 import { FolderModel } from "../course/course.model.js";
 import { deleteFile } from "../file/file.controller.js";
 import { normalizeCourseCode } from "../../utils/course.js";
-import { computePopulatedFolderSubtreeCount } from "../../utils/folder.js";
-
-const COURSE_CHILDREN_POPULATE_DEPTH = 5;
-
-const buildChildrenPopulate = (depth = COURSE_CHILDREN_POPULATE_DEPTH) => {
-  if (depth <= 0) return undefined;
-
-  const populate = {
-    strictPopulate: false,
-    path: "children",
-    select: "-__v",
-  };
-
-  const nestedPopulate = buildChildrenPopulate(depth - 1);
-  if (nestedPopulate) {
-    populate.populate = nestedPopulate;
-  }
-  return populate;
-};
+import {
+  browseChildren,
+  folderFields,
+  computePopulatedFolderSubtreeCount,
+} from "../../utils/folder.js";
 
 async function createFolder(req, res) {
   const { name, course, parentFolder, childType } = req.body;
@@ -113,36 +99,13 @@ async function getFolderContent(req, res) {
   const { folderId } = req.params;
   const { courseCode } = req.query;
   try {
-    const folderDoc = await FolderModel.findById(folderId);
-    if (!folderDoc) {
+    const folderObj = await FolderModel.findById(folderId)
+      .select(folderFields)
+      .populate(browseChildren())
+      .lean();
+    if (!folderObj) {
       return res.status(404).json({ message: "Folder not found" });
     }
-
-    let populatedDoc;
-    if (folderDoc.childType === "File") {
-      populatedDoc = await folderDoc.populate({
-        path: "children",
-        model: "File",
-        select: "-__v",
-      });
-    } else {
-      populatedDoc = await folderDoc.populate(buildChildrenPopulate());
-    }
-
-    // Convert to plain object to avoid Mongoose internal setters during filtering
-    const folderObj = populatedDoc.toObject();
-
-    // Filter out shared folders that have been "unlinked" by this specific course
-    if (courseCode) {
-      const normalizedCode = normalizeCourseCode(courseCode);
-      folderObj.children = folderObj.children.filter((child) => {
-        if (child.childType === "Folder") {
-          return child.courses && child.courses.includes(normalizedCode);
-        }
-        return true;
-      });
-    }
-
     computePopulatedFolderSubtreeCount(folderObj, courseCode);
 
     return res.json(folderObj);

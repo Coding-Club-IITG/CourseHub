@@ -74,9 +74,11 @@ const BrowseFolder = ({
           }
         />
         <span className="file-count" id={countId}>
-          {fileCount === 0
-            ? "Empty"
-            : `${fileCount} ${fileCount === 1 ? "file" : "files"}`}
+          {fileCount === null
+            ? "…"
+            : fileCount === 0
+              ? "Empty"
+              : `${fileCount} ${fileCount === 1 ? "file" : "files"}`}
         </span>
         {canManage && (
           <DeleteItem name={name} onClick={() => setShowConfirm(true)} />

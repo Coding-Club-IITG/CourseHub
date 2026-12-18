@@ -11,10 +11,7 @@ import { CreateNewContribution } from "../../api/contribution";
 import { useDispatch, useSelector, useStore } from "react-redux";
 import { toast } from "../../feedback";
 import server from "../../api/server";
-import {
-  UpdateFolder,
-  RefreshCurrentFolder,
-} from "../../actions/file-browser-actions";
+import { UpdateFolder } from "../../actions/file-browser-actions";
 import { fetchFolder } from "../../api/folder";
 
 import { DuplicateFile } from "./duplicate-file";
@@ -128,7 +125,6 @@ const Contributions = ({ onClose }) => {
       )
         return;
       dispatch(UpdateFolder(folder));
-      dispatch(RefreshCurrentFolder());
     } catch {
       toast.warning(
         "Files uploaded. Refresh the folder to see the latest changes.",

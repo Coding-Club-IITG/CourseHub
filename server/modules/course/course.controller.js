@@ -9,26 +9,16 @@ import {
   normalizeCourseCode,
   getCourseCodeCaseInsensitiveRegex,
 } from "../../utils/course.js";
-import { computePopulatedFolderSubtreeCount } from "../../utils/folder.js";
+import {
+  browseChildren,
+  computePopulatedFolderSubtreeCount,
+} from "../../utils/folder.js";
 
-const COURSE_CHILDREN_POPULATE_DEPTH = 5;
-
-const buildChildrenPopulate = (depth) => {
-  if (depth <= 0) return undefined;
-
-  const populate = {
-    strictPopulate: false,
-    path: "children",
-    select: "-__v",
-  };
-
-  const nestedPopulate = buildChildrenPopulate(depth - 1);
-  if (nestedPopulate) {
-    populate.populate = nestedPopulate;
-  }
-
-  return populate;
-};
+const readCourse = (code) =>
+  CourseModel.findOne({ code: getCourseCodeCaseInsensitiveRegex(code) })
+    .select("name code children")
+    .populate(browseChildren())
+    .lean();
 
 const createCourse = async (code) => {
   const normalizedCode = normalizeCourseCode(code);
@@ -43,13 +33,7 @@ const createCourse = async (code) => {
   // Bootstrap folders
   await bootstrapCourseFolders(normalizedCode);
 
-  const createdCourse = await CourseModel.findOne({
-    code: getCourseCodeCaseInsensitiveRegex(normalizedCode),
-  })
-    .populate(buildChildrenPopulate(COURSE_CHILDREN_POPULATE_DEPTH))
-    .select("-__v");
-
-  return createdCourse;
+  return readCourse(normalizedCode);
 };
 
 export const getCourse = async (req, res, next) => {
@@ -58,19 +42,9 @@ export const getCourse = async (req, res, next) => {
 
   const normalizedCode = normalizeCourseCode(code);
   if (!normalizedCode) throw new AppError(400, "Missing Course Id");
-  const courseCodeRegex = getCourseCodeCaseInsensitiveRegex(normalizedCode);
-
-  let courseDoc = await CourseModel.findOne({ code: courseCodeRegex })
-    .populate(buildChildrenPopulate(COURSE_CHILDREN_POPULATE_DEPTH))
-    .select("-__v");
-
-  if (!courseDoc) {
-    courseDoc = await createCourse(normalizedCode);
-  }
-  if (!courseDoc) throw new AppError(500, "Failed to create course");
-
-  // Convert to plain object to avoid issues with Mongoose internal state
-  const courseObj = courseDoc.toObject();
+  const courseObj =
+    (await readCourse(normalizedCode)) || (await createCourse(normalizedCode));
+  if (!courseObj) throw new AppError(500, "Failed to create course");
 
   const sortYear = (a, b) => {
     if (a?.name > b?.name) return 1;

@@ -10,7 +10,14 @@ import { useSelector, useDispatch } from "react-redux";
 import NavBar from "../../components/nav-bar";
 import { ActionDialog, Dialog } from "../../components/ui/dialog";
 import Share from "../share";
-import { lazy, Suspense, useEffect, useState, useRef } from "react";
+import {
+  lazy,
+  Suspense,
+  useEffect,
+  useLayoutEffect,
+  useState,
+  useRef,
+} from "react";
 import {
   ChangeCurrentCourse,
   RemoveYear,
@@ -62,7 +69,6 @@ const BrowseScreen = ({ isMobile }) => {
   const navigate = useNavigate();
   const user = useSelector((state) => state.user);
   const storedFolder = useSelector((state) => state.fileBrowser.currentFolder);
-  const refreshKey = useSelector((state) => state.fileBrowser.refreshKey);
   const storedCourse = useSelector((state) => state.fileBrowser.currentCourse);
   const currCourseCode = useSelector(
     (state) => state.fileBrowser.currentCourseCode,
@@ -85,6 +91,7 @@ const BrowseScreen = ({ isMobile }) => {
     activeLocation.current = location;
   }, [location]);
   const [attempt, setAttempt] = useState(0);
+  const [pendingFolder, setPendingFolder] = useState(null);
   const [courseLoad, setCourseLoad] = useState(null);
   const ready =
     code &&
@@ -118,7 +125,8 @@ const BrowseScreen = ({ isMobile }) => {
     }
   }, []);
 
-  useEffect(() => {
+  // Activate a cached course before the browser can paint the loading state.
+  useLayoutEffect(() => {
     if (!code) return;
     let active = true;
     const deletionCount = deletedRoutes.current.size;
@@ -197,10 +205,10 @@ const BrowseScreen = ({ isMobile }) => {
     }
 
     if (folderId) {
-      if (folderData?._id === folderId) return;
+      if (folderData?._id === folderId && !folderData.hasMore) return;
 
       const matched = findFolderById(currCourse, folderId);
-      if (matched) {
+      if (matched && !matched.hasMore) {
         const matchedYearIndex = findYearIndexForFolder(
           currCourse,
           matched._id,
@@ -216,9 +224,11 @@ const BrowseScreen = ({ isMobile }) => {
         dispatch(ChangeFolder(matched));
       } else {
         let active = true;
+        setPendingFolder(folderId);
         fetchFolder(folderId, code)
           .then((freshFolder) => {
             if (!active) return;
+            setPendingFolder(null);
             if (freshFolder && freshFolder._id) {
               const matchedYearIndex = findYearIndexForFolder(
                 currCourse,
@@ -240,6 +250,7 @@ const BrowseScreen = ({ isMobile }) => {
           })
           .catch(() => {
             if (!active) return;
+            setPendingFolder(null);
             toast.error("Folder not found!");
             navigate(`/browse/${code}`, { replace: true });
           });
@@ -260,25 +271,6 @@ const BrowseScreen = ({ isMobile }) => {
     }
   }, [folderId, code, currCourse, currYear, folderData]);
 
-  const lastRefresh = useRef(refreshKey);
-  useEffect(() => {
-    if (lastRefresh.current === refreshKey) return;
-    lastRefresh.current = refreshKey;
-    if (!folderData?._id || !currCourseCode) return;
-    let active = true;
-    fetchCourseTree(currCourseCode)
-      .then((data) => {
-        if (!active) return;
-        const updated = data && findFolderById(data.children, folderData._id);
-        if (updated) dispatch(UpdateFolder(updated));
-      })
-      .catch(() => {
-        if (active) toast.error("Could not refresh folder view.");
-      });
-    return () => {
-      active = false;
-    };
-  }, [refreshKey, code, folderId, folderData?._id]);
   const HeaderText =
     folderData?.childType === "File"
       ? "Select a file..."
@@ -329,9 +321,13 @@ const BrowseScreen = ({ isMobile }) => {
     navigate(browsePath(currCourseCode, year._id));
   };
 
+  const loadingFolder =
+    folderData?.hasMore ||
+    (folderId && pendingFolder === folderId && folderData?._id !== folderId);
+
   const panel = (
     <>
-      {ready && (
+      {ready && !loadingFolder && (
         <FolderInfo
           onShare={openShare}
           isMobileView={isMobile}
@@ -348,7 +344,9 @@ const BrowseScreen = ({ isMobile }) => {
         />
       )}
       <div className="files">
-        {!folderData ? (
+        {loadingFolder ? (
+          <SmallLoader text="Loading folder..." />
+        ) : !folderData ? (
           noFolder
         ) : folderData?.childType === "File" ? (
           <FileController files={folderData.children} isMobileView={isMobile} />

@@ -9,7 +9,6 @@ import {
   ChangeCurrentCourse,
   ChangeFolder,
   UpdateCourses,
-  RefreshCurrentFolder,
 } from "../../../../actions/file-browser-actions";
 
 import { AddYearDialog } from "./add-year-dialog";
@@ -58,7 +57,6 @@ const YearInfo = ({
     dispatch(ChangeCurrentCourse(latestYears, latestCourse.code));
     dispatch(ChangeCurrentYearData(nextYearIndex, nextYearChildren));
     dispatch(ChangeFolder(nextYearFolder));
-    dispatch(RefreshCurrentFolder());
 
     if (courseCode && nextYearFolder?._id) {
       navigate(`/browse/${courseCode}/${nextYearFolder._id}`);

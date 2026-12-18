@@ -1,3 +1,4 @@
+import { Types } from "mongoose";
 import { FolderModel } from "../modules/course/course.model.js";
 import { normalizeCourseCode } from "./course.js";
 import logger from "./logger.js";
@@ -45,6 +46,22 @@ export async function calculateFolderSubtreeCount(folderId) {
   }
 }
 
+// Fetch the visible window in batched levels. Keep both file and folder
+// fields because children use a polymorphic reference.
+export const folderFields = "name courses childType children";
+const childFields =
+  folderFields + " size thumbnail.url fileId webUrl isVerified";
+
+export function browseChildren(depth = 5) {
+  const level = {
+    path: "children",
+    select: childFields,
+    strictPopulate: false,
+  };
+  if (depth > 1) level.populate = browseChildren(depth - 1);
+  return level;
+}
+
 /**
  * Attaches/computes totalFileCount on populated folder objects for API responses,
  * optionally filtering child folders by courseCode.
@@ -54,6 +71,13 @@ export function computePopulatedFolderSubtreeCount(
   courseCodeFilter = null,
 ) {
   if (!folderObj) return 0;
+
+  // At the depth limit the next level contains references, not display rows.
+  if (folderObj.children?.some((child) => child instanceof Types.ObjectId)) {
+    folderObj.children = [];
+    folderObj.hasMore = true;
+    return 0;
+  }
 
   const normalizedCode = courseCodeFilter
     ? normalizeCourseCode(courseCodeFilter)
