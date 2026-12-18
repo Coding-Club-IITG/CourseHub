@@ -11,8 +11,9 @@ export default function CourseImport({ onSync, onClose }) {
   const [busy, setBusy] = useState(false);
   const [file, setFile] = useState(null);
   const [error, setError] = useState("");
+  const [approved, setApproved] = useState([]);
   const total = plan
-    ? plan.missingCourses.length + plan.nameConflicts.length
+    ? plan.missingCourses.length + plan.fills.length + approved.length
     : 0;
   async function preview(source) {
     setFile(source);
@@ -30,7 +31,7 @@ export default function CourseImport({ onSync, onClose }) {
     if (busy || !total) return;
     setBusy(true);
     try {
-      const report = await importCourses(file, plan.revision);
+      const report = await importCourses(file, plan.revision, approved);
       setResults(report);
     } catch (err) {
       setError(err.message || "Reload the course list before retrying.");
@@ -100,7 +101,9 @@ export default function CourseImport({ onSync, onClose }) {
           >
             <AlertTitle>
               {results.created.length} created · {results.updated.length}{" "}
-              updated · {plan.skipped} unchanged
+              updated ·{" "}
+              {plan.skipped + plan.nameConflicts.length - approved.length}{" "}
+              unchanged
             </AlertTitle>
             {!!failures && (
               <AlertDescription>
@@ -119,8 +122,10 @@ export default function CourseImport({ onSync, onClose }) {
         ) : (
           <div className="space-y-3">
             <p>
-              {plan.missingCourses.length} new · {plan.nameConflicts.length} to
-              rename · {plan.skipped} unchanged
+              {plan.missingCourses.length} new · {plan.fills.length} missing
+              names · {approved.length} selected to rename ·{" "}
+              {plan.skipped + plan.nameConflicts.length - approved.length}{" "}
+              unchanged
             </p>
             {plan.missingCourses.length > 0 && (
               <h3 className="font-bold text-foreground">New courses</h3>
@@ -138,7 +143,22 @@ export default function CourseImport({ onSync, onClose }) {
                 <ul>
                   {plan.nameConflicts.map((c) => (
                     <li key={c.code}>
-                      <strong>{c.code}</strong> · {c.oldName} → {c.csvName}
+                      <label>
+                        <input
+                          type="checkbox"
+                          disabled={busy}
+                          checked={approved.includes(c.code)}
+                          onChange={(e) =>
+                            setApproved(
+                              e.target.checked
+                                ? [...approved, c.code]
+                                : approved.filter((k) => k !== c.code),
+                            )
+                          }
+                        />{" "}
+                        <strong>{c.code}</strong> · {c.displayName} →{" "}
+                        {c.csvName}
+                      </label>
                     </li>
                   ))}
                 </ul>

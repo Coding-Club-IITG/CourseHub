@@ -51,12 +51,15 @@ export const updateCourseName = async (code, newName, newCode) => {
   }
 };
 
-export async function importCourses(file, revision) {
+export async function importCourses(file, revision, approved = []) {
   const options = { method: "POST", credentials: "include" };
   if (file) {
     options.body = new FormData();
     options.body.set("file", file);
-    if (revision) options.body.set("revision", revision);
+    if (revision) {
+      options.body.set("revision", revision);
+      options.body.set("approved", JSON.stringify(approved));
+    }
   } else {
     options.body = JSON.stringify({ revision });
     options.headers = { "Content-Type": "application/json" };

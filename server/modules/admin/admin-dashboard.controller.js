@@ -19,6 +19,7 @@ export async function uploadCourses(req, res, rows) {
     rows,
     req.body?.revision,
     renameStudentCourses,
+    req.body?.approved,
   );
   return res.json(report);
 }
