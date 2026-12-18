@@ -12,6 +12,7 @@ FolderSchema.index({ children: 1 });
 export const FolderModel = model("Folder", FolderSchema);
 
 const FileSchema = Schema({
+  contributor: { type: String },
   name: { type: String, required: true },
   fileId: { type: String, required: true },
   size: { type: String, required: true },

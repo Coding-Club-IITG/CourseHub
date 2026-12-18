@@ -36,7 +36,7 @@ function CourseTree({
       {nodes.map((node) => {
         const folder = Array.isArray(node.children);
         const size = node.children?.length;
-        const label = folder ? node.name : visibleFilename(node.name);
+        const label = folder ? node.name : visibleFilename(node);
         const key = branch + node._id;
         const fullPath = path + " / " + label;
         const open = expanded.has(key);

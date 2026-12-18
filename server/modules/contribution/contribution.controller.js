@@ -2,7 +2,7 @@ import { reviewableFiles } from "../file/visibility.js";
 import Contribution from "./contribution.model.js";
 import AppError from "../../utils/app-error.js";
 import UploadFile from "../../services/upload-file.js";
-import path from "path";
+import { uploadName } from "../../utils/file-name.js";
 import { FolderModel, FileModel } from "../course/course.model.js";
 import { normalizeCourseCode } from "../../utils/course.js";
 
@@ -15,10 +15,14 @@ async function HandleFileUpload(req, res) {
   const { draft, verified } = req.submission;
   const file = req.file;
 
-  const { name, ext } = path.parse(file.originalname);
-  const author = req.user.name.replace(/[\\/:*?"<>|~\x00-\x1f]/g, "_");
-  const displayName = name + "~" + author + ext;
-  const fileId = await UploadFile(file.path, displayName, verified);
+  const { name, extension } = uploadName(file.originalname);
+  const contributor = req.user.name?.trim() || "Anonymous";
+  const fileId = await UploadFile(file.path, {
+    name,
+    extension,
+    contributor,
+    verified,
+  });
   if (!fileId) throw new AppError(502, "File upload failed");
   const added = await Contribution.updateOne(
     { _id: draft._id, uploadedBy: String(req.user._id) },

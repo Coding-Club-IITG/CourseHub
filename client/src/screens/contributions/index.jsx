@@ -30,7 +30,7 @@ const uploadName = (item) => item.getMetadata("uploadName") || item.filename;
 
 function checkNames(items, children) {
   const folder = new Set(
-    children.map((file) => filenameKey(visibleFilename(file.name))),
+    children.map((file) => filenameKey(visibleFilename(file))),
   );
   const occupied = new Set(folder);
   // New items may precede files already uploaded in this batch.

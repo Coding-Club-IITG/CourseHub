@@ -1,6 +1,7 @@
 import { filterPending } from "./visibility.js";
 import { FileModel } from "../course/course.model.js";
-import { RenameOneDriveFile } from "../../services/upload-file.js";
+import { renamedFile } from "../../utils/file-name.js";
+import AppError from "../../utils/app-error.js";
 import logger from "../../utils/logger.js";
 import { isValidObjectId } from "mongoose";
 
@@ -55,75 +56,24 @@ export const getAllFiles = async (req, res) => {
   }
 };
 
-export const renameFile = async (req, res) => {
+export const renameFile = async (req, res, next) => {
   try {
-    const { id } = req.params;
-    const { newName } = req.body;
-
-    if (!id || !isValidObjectId(id)) {
-      return res.status(400).json({ message: "Invalid file ID" });
-    }
-
-    const trimmedNewName = newName?.trim();
-    if (!trimmedNewName) {
-      return res
-        .status(400)
-        .json({ message: "New name is required and cannot be empty" });
-    }
-
-    if (trimmedNewName.length > 200) {
-      return res
-        .status(400)
-        .json({ message: "New name is too long (maximum 200 characters)" });
-    }
-
-    // Validate illegal OneDrive characters: \ / : * ? " < > |
-    const illegalChars = /[\\/:*?"<>|]/;
-    if (illegalChars.test(trimmedNewName)) {
-      return res.status(400).json({
-        message:
-          'New name contains forbidden characters (\\, /, :, *, ?, ", <, >, |)',
-      });
-    }
-
-    const file = await FileModel.findById(id);
-    if (!file) {
-      return res.status(404).json({ message: "File not found" });
-    }
-
-    const originalName = file.name;
-    const lastTildeIndex = originalName.lastIndexOf("~");
-    const dotIndex = originalName.lastIndexOf(".");
-    const ext = dotIndex !== -1 ? originalName.slice(dotIndex) : "";
-
-    let contributor = "";
-    if (lastTildeIndex !== -1) {
-      contributor = originalName.slice(
-        lastTildeIndex,
-        dotIndex !== -1 ? dotIndex : undefined,
-      );
-    }
-
-    const finalNewName = `${trimmedNewName}${contributor}${ext}`;
-
-    // Rename on OneDrive using the file's fileId
-    await RenameOneDriveFile(file.fileId, finalNewName);
-
-    // Update name in MongoDB
-    file.name = finalNewName;
-    await file.save();
-
-    res.status(200).json({ message: "File renamed successfully", file });
-  } catch (err) {
-    logger.error("File rename failed", {
-      error: err,
-      attributes: {
-        dependency: "microsoft-graph",
-        operation: "rename-file",
-        outcome: "failure",
-        retryable: true,
-      },
+    const file = await FileModel.findById(req.params.id)
+      .select("name contributor")
+      .lean();
+    if (!file) throw new AppError(404, "File not found");
+    const name = renamedFile(file, req.body?.newName);
+    const result = await FileModel.updateOne(
+      { _id: file._id, name: file.name },
+      { $set: { name } },
+    );
+    if (!result.matchedCount)
+      throw new AppError(409, "File changed. Refresh and retry.");
+    res.json({
+      message: "File renamed successfully",
+      file: { _id: file._id, name },
     });
-    res.status(500).json({ message: "Server error", error: err.message });
+  } catch (error) {
+    next(error);
   }
 };

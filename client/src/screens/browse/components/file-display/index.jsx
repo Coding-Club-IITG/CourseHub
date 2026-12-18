@@ -43,7 +43,7 @@ function Thumbnail({ url, fileId, type }) {
 const FileDisplay = ({ file, isMobileView = false }) => {
   const user = useSelector((state) => state.user.user);
   const [review, setReview] = useState(null);
-  const { stem, extension, contributor } = fileDetails(file.name);
+  const { stem, extension, contributor } = fileDetails(file);
   const type = extension.slice(1).toUpperCase();
   const isLoggedIn = useSelector((state) => state.user?.loggedIn);
   const currCourseCode = useSelector(

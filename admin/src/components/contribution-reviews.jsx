@@ -49,7 +49,7 @@ function Submission({ contribution, onReview }) {
         )}
       </header>
       {files.map((file) => {
-        const { stem, extension, contributor } = fileDetails(file.name);
+        const { stem, extension, contributor } = fileDetails(file);
         const name = stem + extension;
         return (
           <div
@@ -162,7 +162,7 @@ export default function ContributionReviews({ contributions, onReviewed }) {
           </p>
           <ul className="mt-3 list-disc pl-4">
             {pending.map((f) => (
-              <li key={f._id}>{visibleFilename(f.name)}</li>
+              <li key={f._id}>{visibleFilename(f)}</li>
             ))}
           </ul>
         </ConfirmDialog>

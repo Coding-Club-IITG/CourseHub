@@ -35,6 +35,8 @@ async function sweep() {
 
 export function stagedFile(maxBytes) {
   const upload = multer({
+    defParamCharset: "utf8",
+    preservePath: true,
     storage: multer.diskStorage({
       destination: (req, file, done) => done(null, req.stagingDirectory),
     }),

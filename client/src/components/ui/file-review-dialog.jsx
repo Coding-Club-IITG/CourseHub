@@ -43,7 +43,7 @@ export function FileReviewDialog({
   return (
     <ActionDialog
       context={courseCode}
-      title={`${verb} “${visibleFilename(file.name)}”?`}
+      title={`${verb} “${visibleFilename(file)}”?`}
       description={
         deleting
           ? deletion.description

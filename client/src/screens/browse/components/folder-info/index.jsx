@@ -1,3 +1,4 @@
+import { visibleFilename } from "../../../../utils/format-file";
 import { isReadOnly } from "../../../../utils/user-courses";
 import "./styles.scss";
 import { toast } from "../../../../feedback";
@@ -25,7 +26,11 @@ async function buildArchive(folderId, courseCode) {
     if (!Array.isArray(folder?.children)) throw new Error("Invalid folder");
     for (const child of folder.children) {
       try {
-        const entry = path + child.name;
+        const name =
+          folder.childType === "Folder" ? child.name : visibleFilename(child);
+        if (!name || /^[. ]+$|[\\/:*?"<>|\x00-\x1f]/.test(name))
+          throw new Error("Invalid path");
+        const entry = path + name;
         if (folder.childType === "Folder") {
           await addFolder(child._id, entry + "/");
         } else {

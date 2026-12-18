@@ -8,7 +8,7 @@ import { useState } from "react";
 
 export default function ContributionCard(props) {
   const [review, setReview] = useState(null);
-  const { stem, extension, contributor } = fileDetails(props.file.name);
+  const { stem, extension, contributor } = fileDetails(props.file);
   const now = new Date(props.uploadDate);
   const pattern = date.compile(`DD MMM YYYY   hh:mm A`);
   const finalDate = date.format(now, pattern);

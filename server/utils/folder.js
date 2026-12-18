@@ -50,7 +50,7 @@ export async function calculateFolderSubtreeCount(folderId) {
 // Fetch the visible window in batched levels. Keep both file and folder
 // fields because children use a polymorphic reference.
 export const folderFields = "name courses childType children";
-const childFields = folderFields + " size thumbnail.url isVerified";
+const childFields = folderFields + " contributor size thumbnail.url isVerified";
 
 export function browseChildren(depth = 5) {
   const level = {

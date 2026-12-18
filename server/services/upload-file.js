@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import fs from "fs";
 import { driveItem, transfer } from "./graph.js";
 import { FileModel } from "../modules/course/course.model.js";
@@ -13,7 +14,7 @@ async function createUploadSession(folderId, fileName) {
       method: "post",
       action: "createUploadSession",
       uploadName: fileName,
-      data: {},
+      data: { item: { "@microsoft.graph.conflictBehavior": "fail" } },
     });
     return { url: data?.uploadUrl };
   } catch (error) {
@@ -22,9 +23,12 @@ async function createUploadSession(folderId, fileName) {
   }
 }
 
-async function UploadFile(filePath, fileName, verified) {
+async function UploadFile(
+  filePath,
+  { name, extension, contributor, verified },
+) {
   const folderId = parent_item_id;
-  const session = await createUploadSession(folderId, fileName);
+  const session = await createUploadSession(folderId, randomUUID() + extension);
   if (!session?.url) {
     logger.error("File upload failed", {
       attributes: {
@@ -55,7 +59,8 @@ async function UploadFile(filePath, fileName, verified) {
       fileId: data.id,
       size: data.size,
       thumbnail: tempThumbnailUrl ? { url: tempThumbnailUrl } : undefined,
-      name: fileName,
+      name,
+      contributor,
     });
     await fileData.save();
     logger.info("File saved");
@@ -166,18 +171,5 @@ async function DeleteFile(fileId) {
     .catch(() => {});
 }
 
-async function RenameOneDriveFile(fileId, newName) {
-  try {
-    const { data } = await driveItem(fileId, {
-      method: "patch",
-      data: { name: newName },
-    });
-    return data;
-  } catch (err) {
-    logGraphError(logger, err);
-    throw err;
-  }
-}
-
-export { DeleteFile, RenameOneDriveFile };
+export { DeleteFile };
 export default UploadFile;
