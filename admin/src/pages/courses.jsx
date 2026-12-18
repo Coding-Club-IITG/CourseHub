@@ -485,7 +485,6 @@ function Courses() {
       )}
       {showUploadModal && (
         <CourseImport
-          courses={courses}
           onClose={() => setShowUploadModal(false)}
           onSync={() => setListStatus("loading")}
         />

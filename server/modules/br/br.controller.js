@@ -1,3 +1,4 @@
+import { forEachBatch } from "../../utils/for-each-batch.js";
 import { validEmail } from "../../utils/email.js";
 import AppError from "../../utils/app-error.js";
 import { registeredCourses } from "../course/entitlement.js";
@@ -101,23 +102,16 @@ const updateBRs = async (req, res, csv) => {
     results.push({ row, email });
   }
   const added = [];
-  let offset = 0;
-  async function processRows() {
-    while (offset < results.length) {
-      const entry = results[offset++];
-      if (entry.status) continue;
-      try {
-        entry.status = (await enroll(entry.email)) ? "added" : "existing";
-      } catch {
-        entry.status = "failed";
-      }
-      if (entry.status === "added") added.push(entry.email);
-      delete entry.email;
+  await forEachBatch(results, async (entry) => {
+    if (entry.status) return;
+    try {
+      entry.status = (await enroll(entry.email)) ? "added" : "existing";
+    } catch {
+      entry.status = "failed";
     }
-  }
-  await Promise.all(
-    Array.from({ length: Math.min(4, results.length) }, processRows),
-  );
+    if (entry.status === "added") added.push(entry.email);
+    delete entry.email;
+  });
   void refreshHistory(added);
   const count = (status) =>
     results.filter((row) => row.status === status).length;

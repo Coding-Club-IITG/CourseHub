@@ -1,0 +1,102 @@
+import { createHash } from "node:crypto";
+import {
+  courseCatalogue,
+  normalizeCourseCode,
+  getCourseCodeCaseInsensitiveRegex,
+} from "../../utils/course.js";
+import { forEachBatch } from "../../utils/for-each-batch.js";
+import AppError from "../../utils/app-error.js";
+import Course from "./course.model.js";
+import { courseInput, provisionCourse } from "./course.service.js";
+
+function csvRows([header, ...rows]) {
+  const fields = header.map((cell) => cell.trim().toLowerCase());
+  const code = fields.indexOf("code"),
+    name = fields.indexOf("name");
+  if (code === -1 || name === -1 || new Set(fields).size !== fields.length)
+    throw new AppError(400, "Use unique headings including code and name.");
+  return rows.map((row, i) => {
+    if (row.length !== fields.length)
+      throw new AppError(400, "Wrong column count in row " + (i + 2));
+    return [row[code], row[name]];
+  });
+}
+
+export async function importCourses(rows, expected, refreshReferences) {
+  const source = rows ? csvRows(rows) : Object.entries(courseCatalogue);
+  if (!source.length) throw new AppError(400, "Include at least one course.");
+  const seen = new Set();
+  const input = source.map(([rawCode, rawName], i) => {
+    const row = i + (rows ? 2 : 1);
+    let course;
+    try {
+      course = courseInput(rawCode, rawName);
+    } catch {
+      throw new AppError(400, "Invalid course in row " + row);
+    }
+    if (seen.has(course.code))
+      throw new AppError(400, "Duplicate course code in row " + row);
+    seen.add(course.code);
+    return { ...course, row };
+  });
+
+  const existing = new Map();
+  for (const item of await Course.find().select("code name").lean()) {
+    const code = normalizeCourseCode(item.code);
+    if (!seen.has(code)) continue;
+    if (existing.has(code))
+      throw new AppError(
+        409,
+        "Resolve ambiguous catalogue entries before importing.",
+      );
+    existing.set(code, item);
+  }
+
+  const missingCourses = [],
+    nameConflicts = [];
+  let skipped = 0;
+  for (const { row, code, name } of input) {
+    const current = existing.get(code);
+    if (!current) missingCourses.push({ row, code, name });
+    else if (rows && current.name !== name)
+      nameConflicts.push({
+        row,
+        code,
+        oldName: current.name,
+        csvName: name,
+        id: current._id,
+      });
+    else skipped++;
+  }
+  const plan = { missingCourses, nameConflicts, skipped };
+  const revision = createHash("sha256")
+    .update(JSON.stringify(plan))
+    .digest("hex");
+  if (expected === undefined) return { ...plan, revision };
+  if (expected !== revision)
+    throw new AppError(409, "Courses changed. Preview the import again.");
+
+  const result = { created: [], updated: [], errors: [] };
+  await forEachBatch([...missingCourses, ...nameConflicts], async (course) => {
+    try {
+      const { code, csvName, oldName, id } = course;
+      if (!id) {
+        const { created } = await provisionCourse(code, course.name);
+        if (!created) throw new AppError(409, "Course was added after preview");
+        result.created.push(course);
+        return;
+      }
+      const changed = await Course.findOneAndUpdate(
+        { _id: id, name: oldName, code: existing.get(code).code },
+        { $set: { name: csvName } },
+        { new: true, runValidators: true },
+      );
+      if (!changed) throw new AppError(409, "Course changed after preview");
+      await refreshReferences(getCourseCodeCaseInsensitiveRegex(code), changed);
+      result.updated.push(course);
+    } catch {
+      result.errors.push({ course });
+    }
+  });
+  return result;
+}

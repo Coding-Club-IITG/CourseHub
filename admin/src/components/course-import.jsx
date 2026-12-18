@@ -3,26 +3,23 @@ import { Modal, ModalHeader, ModalBody, ModalFooter } from "./ui/modal";
 import { Alert, AlertTitle, AlertDescription } from "./ui/alert";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
-import { analyzeCourses } from "@/lib/course-csv";
-import { bulkSyncCourses } from "@/apis/courses";
+import { importCourses } from "@/apis/courses";
 
-export default function CourseImport({ courses, onSync, onClose }) {
+export default function CourseImport({ onSync, onClose }) {
   const [plan, setPlan] = useState(null);
   const [results, setResults] = useState(null);
   const [busy, setBusy] = useState(false);
-  const [progress, setProgress] = useState(0);
+  const [file, setFile] = useState(null);
   const [error, setError] = useState("");
   const total = plan
     ? plan.missingCourses.length + plan.nameConflicts.length
     : 0;
-  async function preview(e) {
-    const file = e.target.files[0];
-    if (!file) return;
-    e.target.value = "";
+  async function preview(source) {
+    setFile(source);
     setError("");
     setBusy(true);
     try {
-      setPlan(analyzeCourses(await file.text(), courses));
+      setPlan(await importCourses(source));
     } catch (err) {
       setError(err.message);
     } finally {
@@ -32,12 +29,11 @@ export default function CourseImport({ courses, onSync, onClose }) {
   async function sync() {
     if (busy || !total) return;
     setBusy(true);
-    setProgress(0);
     try {
-      const report = await bulkSyncCourses(plan, setProgress);
+      const report = await importCourses(file, plan.revision);
       setResults(report);
-    } catch {
-      setError("Sync interrupted. Reload the course list before retrying.");
+    } catch (err) {
+      setError(err.message || "Reload the course list before retrying.");
     } finally {
       setBusy(false);
       onSync();
@@ -70,9 +66,27 @@ export default function CourseImport({ courses, onSync, onClose }) {
               type="file"
               accept=".csv"
               disabled={busy}
-              onChange={preview}
+              onChange={(e) => {
+                const selected = e.target.files[0];
+                e.target.value = "";
+                if (selected) preview(selected);
+              }}
               className="mt-3"
             />
+            <div className="mt-5 space-y-2">
+              <p>
+                Add missing courses from the institute catalogue. Existing names
+                and materials stay unchanged.
+              </p>
+              <Button
+                type="button"
+                variant="outline"
+                disabled={busy}
+                onClick={() => preview(null)}
+              >
+                Preview missing courses
+              </Button>
+            </div>
           </>
         ) : results ? (
           <Alert
@@ -91,9 +105,14 @@ export default function CourseImport({ courses, onSync, onClose }) {
             {!!failures && (
               <AlertDescription>
                 Failed ({failures}):{" "}
-                {results.errors.map((item) => item.course.code).join(", ")}.
-                Check these rows and select the CSV again. Matching courses will
-                be skipped.
+                {results.errors
+                  .map(
+                    ({ course }) =>
+                      "row " + course.row + " (" + course.code + ")",
+                  )
+                  .join(", ")}
+                . Check these rows and select the CSV again. Matching courses
+                will be skipped.
               </AlertDescription>
             )}
           </Alert>
@@ -135,7 +154,7 @@ export default function CourseImport({ courses, onSync, onClose }) {
         {total > 0 && !results && !error && (
           <Button disabled={busy} onClick={sync} aria-live="polite">
             {busy
-              ? progress + "/" + total + " processed"
+              ? "Saving…"
               : `Apply ${total} ${total === 1 ? "change" : "changes"}`}
           </Button>
         )}

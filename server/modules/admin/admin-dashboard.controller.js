@@ -1,3 +1,4 @@
+import { importCourses } from "../course/course-import.js";
 import { publicError } from "../../middleware/api-error.js";
 import { linkCourses } from "../course/link.js";
 import AppError from "../../utils/app-error.js";
@@ -15,17 +16,12 @@ import { DeleteFile } from "../../services/upload-file.js";
 import logger from "../../utils/logger.js";
 
 export async function uploadCourses(req, res, rows) {
-  for (const [code, name] of rows) {
-    if (!code || !name) continue;
-    const codeUpper = normalizeCourseCode(code);
-    if (codeUpper === "CODE" && name.trim().toUpperCase() === "NAME") continue;
-    await CourseModel.findOneAndUpdate(
-      { code: getCourseCodeCaseInsensitiveRegex(codeUpper) },
-      { $set: { code: codeUpper, name } },
-      { upsert: true, runValidators: true },
-    );
-  }
-  res.json(await CourseModel.find({}));
+  const report = await importCourses(
+    rows,
+    req.body?.revision,
+    renameStudentCourses,
+  );
+  return res.json(report);
 }
 
 const buildChildren = (depth = 8) => {
@@ -242,8 +238,7 @@ export async function renameCourse(req, res, next) {
  * 1. Removing the course from all users who have it in their courses, previousCourses, or readOnly arrays
  * 2. Deleting all associated folders and files from the database
  * 3. Deleting all contributions related to this course
- * 4. Marking the course as unavailable in search results
- * 5. Finally deleting the course itself from the database
+ * 4. Finally deleting the course itself from the database
  * @param {Object} req - Express request object with course code in params
  * @param {Object} res - Express response object
  * @param {Function} next - Express next middleware function

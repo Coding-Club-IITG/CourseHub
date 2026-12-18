@@ -53,102 +53,26 @@ export const updateCourseName = async (code, newName, newCode) => {
   }
 };
 
-// Create a new course
-const createCourse = async (code, name) => {
-  try {
-    const response = await fetch(`${API_BASE_URL}api/course/create/${code}`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({ name }),
-      credentials: "include",
-    });
-    if (!response.ok) throw new Error("Unable to create course");
-    return await response.json();
-  } catch (error) {
-    console.error("Error creating course:", error);
-    throw error;
+export async function importCourses(file, revision) {
+  const options = { method: "POST", credentials: "include" };
+  if (file) {
+    options.body = new FormData();
+    options.body.set("file", file);
+    if (revision) options.body.set("revision", revision);
+  } else {
+    options.body = JSON.stringify({ revision });
+    options.headers = { "Content-Type": "application/json" };
   }
-};
-
-// Bulk sync courses from CSV data
-export const bulkSyncCourses = async (analysis, onProgress = null) => {
-  const results = {
-    created: [],
-    updated: [],
-    skipped: [],
-    errors: [],
-  };
-
-  // Only process courses that need changes
-  const coursesToProcess = [];
-
-  // Add missing courses (need to be created)
-  if (analysis.missingCourses && analysis.missingCourses.length > 0) {
-    coursesToProcess.push(...analysis.missingCourses);
-  }
-
-  // Add courses with name mismatches (need to be updated)
-  if (analysis.nameConflicts && analysis.nameConflicts.length > 0) {
-    coursesToProcess.push(
-      ...analysis.nameConflicts.map((conflict) => ({
-        code: conflict.code,
-        name: conflict.csvName,
-      })),
-    );
-  }
-
-  const total = coursesToProcess.length;
-  let processed = 0;
-
-  if (total === 0) {
-    // No courses need processing
-    if (onProgress) {
-      onProgress(0, 0);
-    }
-    return results;
-  }
-
-  for (const course of coursesToProcess) {
-    try {
-      // Check if this is a missing course (needs creation) or existing course (needs update)
-      const isMissingCourse =
-        analysis.missingCourses &&
-        analysis.missingCourses.some((c) => c.code === course.code);
-
-      if (isMissingCourse) {
-        // Create new course
-        const createResponse = await createCourse(course.code, course.name);
-        if (createResponse.message === "Course created successfully") {
-          results.created.push(course);
-        } else {
-          results.errors.push({ course, error: "Failed to create course" });
-        }
-      } else {
-        // Update existing course name
-        const updateResponse = await updateCourseName(course.code, course.name);
-        if (updateResponse && updateResponse.code) {
-          results.updated.push(course);
-        } else {
-          results.errors.push({
-            course,
-            error: "Failed to update course name",
-          });
-        }
-      }
-    } catch (error) {
-      results.errors.push({ course, error: error.message });
-    }
-
-    processed++;
-    if (onProgress) {
-      onProgress(processed, total);
-    }
-  }
-
-  return results;
-};
+  const endpoint = file ? "upload" : "catalogue";
+  const response = await fetch(
+    `${API_BASE_URL}api/admin/courses/${endpoint}`,
+    options,
+  );
+  const data = await response.json();
+  if (!response.ok)
+    throw new Error(data.message || "Course import unavailable.");
+  return data;
+}
 
 // Delete a course
 export const deleteCourse = async (code) => {

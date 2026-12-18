@@ -13,10 +13,10 @@ const require = createRequire(import.meta.url);
 // Use full normalized keys. A longer code must never inherit the last
 // three digits of an unrelated legacy course.
 const titles = new Map();
-for (const source of [
-  courselist,
+export const courseCatalogue = Object.freeze(
   require("../modules/course/course-titles.json"),
-]) {
+);
+for (const source of [courselist, courseCatalogue]) {
   for (const [raw, name] of Object.entries(source)) {
     const code = normalizeCourseCode(raw);
     if (code && typeof name === "string" && name.trim())

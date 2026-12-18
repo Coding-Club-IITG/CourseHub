@@ -67,6 +67,11 @@ router.post(
   limited(csvUpload(uploadCourses), imports),
 );
 router.post(
+  "/courses/catalogue",
+  isAdmin,
+  limited((req, res) => uploadCourses(req, res, null), imports),
+);
+router.post(
   "/courses/bulk-link",
   isAdmin,
   limited(csvUpload(bulkLinkCourses), imports),
