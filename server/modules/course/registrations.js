@@ -66,21 +66,13 @@ export async function recordsFor(rolls, period = {}) {
   return [...rows.values()];
 }
 
-async function download(session, year) {
-  const table = await registrationTable(session, year);
-  const students = {};
-  for (const [roll, courses] of table)
-    students[slot(roll)] = [...courses.keys()].sort();
-  return students;
-}
-
 export async function publishRegistrations({ session, currentYear }) {
   const year = Number(currentYear),
     _id = key(session, year);
   const [previous, legacy, students] = await Promise.all([
     Edition.findById(_id).lean(),
     CourseAllotment.find({ session, year }).select("rollNumber courses").lean(),
-    download(session, year),
+    registrationTable(session, year),
   ]);
   const prior = {
     ...Object.fromEntries(
@@ -96,7 +88,7 @@ export async function publishRegistrations({ session, currentYear }) {
   }
   // Check reductions against a second, independent complete response.
   if (drops) {
-    const repeat = await download(session, year);
+    const repeat = await registrationTable(session, year);
     if (
       Object.keys(students).length !== Object.keys(repeat).length ||
       Object.keys(students).some(

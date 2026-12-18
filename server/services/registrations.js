@@ -1,6 +1,7 @@
-import { coursePattern } from "../utils/content-fields.js";
+import { Worker } from "node:worker_threads";
+import { parseRegistrations } from "./registration-data.js";
 import axios from "axios";
-import { normalizeCourseCode, registrationRows } from "../utils/course.js";
+
 import AppError from "../utils/app-error.js";
 
 const pending = new Map();
@@ -44,30 +45,44 @@ async function loadPeriod(session, year) {
   } catch {
     throw new AppError(503, "Academic portal unavailable");
   }
-  if (
-    typeof data !== "string" ||
-    !/<\/table\s*>\s*(?:<\/body\s*>\s*)?(?:<\/html\s*>\s*)?$/i.test(data) ||
-    (data.match(/<tr\b/gi)?.length ?? 0) !==
-      (data.match(/<\/tr\s*>/gi)?.length ?? 0)
-  )
-    throw new AppError(503, "Missing academic data");
-
-  const students = new Map();
   try {
-    for (const [roll, original] of registrationRows(data, true)) {
-      if (!/^[1-9]\d{8}$/.test(roll)) throw new Error();
-      const normalized = normalizeCourseCode(original);
-      if (!coursePattern.test(normalized)) throw new Error();
-      if (!students.has(roll)) students.set(roll, new Map());
-      const courses = students.get(roll);
-      if (!courses.has(normalized))
-        courses.set(normalized, { original, normalized });
-    }
+    if (typeof data !== "string" || data.length < 128 * 1024)
+      return parseRegistrations(data);
+    return await largePage(data);
   } catch {
-    throw new AppError(503, "Invalid registration data");
+    throw new AppError(503, "Invalid or incomplete registration data");
   }
-  if (!students.size) throw new AppError(503, "Missing academic data");
-  return students;
+}
+
+// Keep one large parser active to bound peak memory across cold history requests.
+let parsing = Promise.resolve();
+function largePage(registrationPage) {
+  const parse = () =>
+    new Promise((resolve, reject) => {
+      const worker = new Worker(
+        new URL("./registration-data.js", import.meta.url),
+        { workerData: { registrationPage } },
+      );
+      const timeout = setTimeout(() => worker.terminate(), 60000);
+      worker.once("message", (value) => {
+        try {
+          resolve(JSON.parse(value));
+        } catch (error) {
+          reject(error);
+        }
+      });
+      worker.once("error", reject);
+      worker.once("exit", () => {
+        clearTimeout(timeout);
+        reject(new Error("No registration result"));
+      });
+    });
+  const result = parsing.then(parse);
+  parsing = result.then(
+    () => {},
+    () => {},
+  );
+  return result;
 }
 
 // One download per active term shared by login, admin and scheduler.
@@ -84,8 +99,6 @@ export function registrationTable(session, year, history = false) {
   return request;
 }
 export async function registrationsFor(roll, session, year, history = false) {
-  const courses = (await registrationTable(session, year, history)).get(
-    String(roll),
-  );
-  return courses ? [...courses.values()] : [];
+  const table = await registrationTable(session, year, history);
+  return (table["r" + roll] ?? []).map((normalized) => ({ normalized }));
 }
