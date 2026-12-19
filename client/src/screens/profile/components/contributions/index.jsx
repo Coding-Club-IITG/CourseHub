@@ -1,4 +1,5 @@
-import { ReviewPages, useReviewPages } from "../../../../../../ui/review-pages";
+import { ReviewPages } from "../../../../../../ui/review-pages";
+import { useReviewPages } from "../../../../../../ui/use-review-pages";
 import { RejectionCard, useRejections } from "./rejections";
 import Container from "../../../../components/container";
 import ContributionCard from "./contribution-card";
@@ -22,9 +23,9 @@ export default function Contributions() {
 
 function ContributionList({ isBR }) {
   const feedback = useRejections();
-  const page = useReviewPages(),
-    cursor = isBR ? page.cursor : null;
   const [loaded, setResult] = useState(null);
+  const { headingRef, page } = useReviewPages(loaded);
+  const cursor = isBR ? page.cursor : null;
   const result =
     loaded?.cursor === cursor && loaded.isBR === isBR ? loaded : null;
   const [attempt, setAttempt] = useState(0);
@@ -110,7 +111,7 @@ function ContributionList({ isBR }) {
             {feedback.rows.map(rejection)}
           </>
         )}
-        <div className="sub_head" ref={page.heading} tabIndex={-1}>
+        <div className="sub_head" ref={headingRef} tabIndex={-1}>
           <SubHeading
             text={heading}
             type={"bold"}

@@ -242,7 +242,7 @@ function Editor({ data, kind, reload }) {
         <div className="grid gap-3 sm:grid-cols-2">
           {control("source", "Source or notice reference", "text", {
             maxLength: 160,
-            placeholder: "e.g. Academic Affairs circular",
+            placeholder: "Eg. Academic Affairs circular",
           })}
           {control("asOf", "Source date", "date", { max: dayInIndia() })}
         </div>

@@ -1,4 +1,5 @@
-import { ReviewPages, useReviewPages } from "../../../ui/review-pages";
+import { ReviewPages } from "../../../ui/review-pages";
+import { useReviewPages } from "../../../ui/use-review-pages";
 import { useState, useEffect } from "react";
 import { fetchPendingContributions } from "@/apis/courses";
 import { Link } from "react-router-dom";
@@ -8,9 +9,9 @@ import { ListError } from "@/components/ui/list-error";
 import ContributionReviews from "@/components/contribution-reviews";
 
 export default function PendingApprovals() {
-  const page = useReviewPages(),
-    { cursor } = page;
   const [loaded, setResult] = useState(null);
+  const { headingRef, page } = useReviewPages(loaded);
+  const { cursor } = page;
   const [revision, setRevision] = useState(0);
   const retry = () => {
     setResult(null);
@@ -39,7 +40,7 @@ export default function PendingApprovals() {
   return (
     <div className="admin-page">
       <div
-        ref={page.heading}
+        ref={headingRef}
         tabIndex={-1}
         className="scroll-mt-20 md:scroll-mt-24"
       >
