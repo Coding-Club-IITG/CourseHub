@@ -1,53 +1,32 @@
-# Course Linking & Shared Folders Logic
+# Linking courses and sharing folders
 
-This document outlines the architecture, logic, and behavior of the Course Linking feature, which allows merging legacy course content (e.g., `CS101`) into new course codes (e.g., `CS1101PH`) without duplicating data.
+Use **Admin → Course linking** when two course codes should show the same material. For example, if a department introduces a new code, students can still use the old papers under either course. The two registration lists stay separate.
 
-## 1. Core Architecture: The "Shared Folders" Model (Tagging)
+## What the preview means
 
-To ensure data integrity and prevent duplication, the system uses a **"Many-to-Many" Tagging Model** for folders.
+Choose the old course as the source and the new code as the target. The source must exist. CourseHub can create the target if the code is available. A retired code or an alias can still be reserved.
 
-- **Schema Update:** The `FolderModel` no longer has a single `course` string. It now has a `courses: [String]` array.
-- **Behavior:** A single folder document (and its OneDrive equivalent) can belong to multiple courses simultaneously.
-- **Result:** When a legacy course is linked to a new course, the legacy course's folders simply add the new course code to their `courses` array. No folders or files are physically moved or duplicated.
+The [link operation](../server/modules/course/link.js) compares year folders by ID first. It skips a root already attached to the target. For each new root it checks the source membership of the whole branch. A missing membership stops the operation so an admin can inspect the inconsistent records.
 
-## 2. Linking Logic: The "Smart Merge"
+| What the target already has                                     | What happens on confirmation                                                                                                  |
+| --------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| No year with that name                                          | CourseHub adds the source root.                                                                                               |
+| An unused year with that name                                   | CourseHub removes the empty target branch and attaches the source root. The preview counts all folders that would be removed. |
+| A populated, shared or otherwise referenced year with that name | The preview flags a conflict. Both year folders remain available under the target, even if the labels match.                  |
+| A different year                                                | It stays attached to the target.                                                                                              |
 
-When linking a source course (Legacy) to a target course (New), the system must handle the fact that new courses are automatically "bootstrapped" with 5 empty years (each containing empty `Lectures`, `Assignments`, `Exams`, etc.).
+Year names are compared after trimming whitespace and ignoring case. An empty branch can be removed only if every folder belongs exclusively to the target, the branch contains no files and there are no other root, parent or contribution references.
 
-### Step-by-Step Merge Process:
+## What changes for users
 
-1.  **Iterate Years:** The system iterates through each top-level "Year" folder in the Legacy course (e.g., "2024", "2023").
-2.  **Check for Existence:** For each Legacy year, it checks if the New course already has a folder with that exact name.
-3.  **Handle Missing Years:** If the New course is missing that year entirely (e.g., "2021"), the system simply links the entire Legacy year folder structure to the New course.
-4.  **Handle Collisions (The "Deep Empty Check"):** If both courses have a "2024" folder (due to bootstrapping), the system performs a recursive check on the New course's year folder.
-    - **What is "Empty"?** A year is considered empty ONLY if there are absolutely **zero files** anywhere inside it or its sub-folders. Bootstrapped structures (nested folders with 0 files) are classified as "empty".
-5.  **The Decision:**
-    - **If the New course's year IS empty:** The system recursively deletes/unlinks the empty bootstrapped folders from the New course. It then replaces them by linking the Legacy course's year folder (adding the New course code to its `courses` array).
-    - **If the New course's year HAS files:** The system assumes the New course is actively using this year. To prevent data loss, it **skips** linking this specific year entirely. The New course's unique content is preserved, and the Legacy content for that year remains unlinked.
+The two courses point to the same year ID. Each folder in that branch gains the target code in `courses`. The files keep their IDs and OneDrive objects. A rename or an upload in that branch appears under both courses. Only the roots selected at link time are shared. Later years created separately stay separate.
 
-## 3. Deletion Logic: Safe Unlinking (Option B)
+A student can contribute through a verified current or previous registration. A BR can manage material in a shared folder through any applicable verified course. Adding a shortcut grants no management rights. Linking material leaves role assignments and registrations unchanged.
 
-Because folders are shared, deletion must be handled carefully to prevent one course from accidentally destroying another course's data.
+**Deleting a shared file or folder removes it everywhere.** Check every affected code in the preview. A BR who manages one linked course can remove the shared item even without access through the others.
 
-### Folder Deletion (Safe Unlinking)
+[Retiring a course](../server/modules/course/retirement.js) has a different effect. It removes that course from lists and reserves its code against automatic recreation. Shared material survives under the remaining courses. Check the counts of exclusive files to delete and shared files to keep before confirming.
 
-When a Branch Representative (BR) deletes a folder (e.g., a specific "Assignments" folder) from within a course:
+## Check a link
 
-1.  **Check References:** The system checks the folder's `courses` array.
-2.  **Shared Folders:** If the folder is shared (e.g., used by `CS101` and `CS1101PH`), the system **DOES NOT** delete the folder from the database. Instead, it recursively removes the requesting course's code from the `courses` array of that folder and all its descendants.
-    - _Result:_ The folder disappears from the requesting course's view (filtered out by the API) but remains perfectly intact for the other courses.
-3.  **Unique Folders:** If the folder is only used by the requesting course (e.g., `courses` array only contains `["CS1101PH"]`), the system permanently deletes the folder and all its contents from the database and OneDrive.
-
-### File Deletion (True Deletion)
-
-Files inside shared folders act as a collaborative space.
-
-- If a BR deletes an individual file (e.g., `lecture1.pdf`) from inside a shared folder, that file is **permanently deleted** from the database and OneDrive for everyone.
-- _Why?_ Because the file physically resides in a single, shared folder. If you share a folder, you share its contents.
-
-## 4. Client-Side Rendering
-
-To support shared folders, the client UI (specifically `BrowseFolder`, `FolderInfo`, and the file upload `Contributions` modal) dynamically determines its context.
-
-- Instead of relying strictly on `folder.course` (which is now an array), the UI prioritizes the **Active Course Context** (`currCourseCode` in Redux).
-- This ensures that if a BR from `CS1101PH` is viewing a shared folder, they still have the correct upload and management permissions for their course context.
+Open both courses and compare the year and folder IDs. Check one approved file in each view. Reopen the preview to confirm that an already attached root is skipped. Inspect matching year labels by ID before cleaning anything up. The [browser cache](frontend-caching.md) can hold a separate snapshot for each course.

@@ -27,9 +27,10 @@ An administration portal supports student, BR, course, and content management ac
 
 - **Course-based library** organised as `Course → Year → Folder → File`
 - **Microsoft sign-in** using IIT Guwahati institutional accounts
-- **Automatic course discovery** from a student's academic registration
-- **Search and custom courses** for material outside the current course list
-- **File previews, downloads, folder ZIPs, and shareable links**
+- **Current and previous courses** from verified registrations
+- **Exam schedules** with shared countdowns and course-specific times
+- **Course search and add courses** for material outside the current list
+- **File previews, downloads, folder ZIPs and shareable links**
 - **Student contributions** with a review queue and approval workflow
 - **BR tools** for creating years and folders and managing course material
 - **Administration portal** for students, BRs, courses, bulk imports, and course linking
@@ -116,23 +117,25 @@ An administration portal supports student, BR, course, and content management ac
 
 ```mermaid
 graph LR
-    Student["Student Web App<br/>React 18 · Vite · Redux"]
-    Admin["Admin Portal<br/>React 19 · Vite · Tailwind CSS"]
-    API["CourseHub API<br/>Node.js · Express"]
-    Auth["Identity<br/>Microsoft OAuth · JWT"]
-    DB["MongoDB<br/>Users · Courses · Folders · Files"]
-    Storage["Microsoft Graph · OneDrive<br/>Original Files"]
-    Media["ImageKit<br/>Permanent Thumbnails"]
-    Jobs["node-cron<br/>Course Cache Sync"]
+    Student["Student app"]
+    Admin["Admin portal"]
+    API["CourseHub API"]
+    DB["MongoDB"]
+    Auth["Microsoft sign-in"]
+    Storage["OneDrive via Microsoft Graph"]
+    Media["ImageKit"]
+    Sources["IITG notices, workbooks and authorised exports"]
+    CSV["Reviewed CSV files"]
 
+    Sources -->|Manual preparation| CSV
+    CSV --> Admin
     Student --> API
     Admin --> API
     API --> Auth
     API --> DB
     API --> Storage
     API --> Media
-    Jobs --> DB
-    Jobs --> Storage
+    Student -->|Signed thumbnail| Media
 ```
 
 <p align="center">
@@ -155,25 +158,26 @@ Course trees are cached in the browser to make repeated navigation faster and re
 ### Administration Portal
 
 The separate administration portal uses React, Vite, and Tailwind CSS.
-It supports student and BR management, course dashboards, bulk course imports, course linking, contribution moderation, and course-cache synchronization.
+Admins manage students, BRs, course links and pending contributions.
+The [Semester page](./docs/semester.md) handles calendar dates, registration changes, course names and exams.
 
 ### Backend
 
 The Node.js and Express API owns authentication, authorization, course and file metadata, contribution review, and administration workflows.
 MongoDB stores the application data, while Microsoft Graph and OneDrive provide file storage and delivery.
-ImageKit stores permanent thumbnails instead of relying on expiring OneDrive preview URLs.
+CourseHub signs approved thumbnail URLs for 5 minutes.
+Pending material requires a permission check. Background workers handle unfinished uploads, file removal and thumbnail repairs.
 
-Course allotments are cached in MongoDB after they are resolved from IITG's academic data.
-A scheduled job synchronizes the shared course cache each month.
+The server reads registrations from MongoDB.
+Maintainers [prepare CSVs](./docs/academic-data.md) outside the app and publish them from the admin portal after registration and drop deadlines.
 
 ### Roles and Content Workflow
 
-- **Students** browse approved material, add courses, and submit files.
-- **Branch Representatives** organise assigned courses and review pending contributions.
-- **Administrators** manage users, BR assignments, courses, imports, linking, and moderation.
+- **Students** can browse approved material and save shortcuts. Verified registration in a current or previous course lets them contribute to its folders.
+- **BRs** can organise materials and review submissions in courses they have taken. Deleting a shared item affects every linked course.
+- **Admins** manage roles, publish academic data and review contributions across courses.
 
-Uploaded student material remains pending until a BR approves it.
-This keeps the library useful without requiring the core team to organise every file manually.
+Student uploads stay pending until a reviewer approves them. BR uploads to courses they manage publish directly.
 
 ## Repository Structure
 
@@ -183,7 +187,8 @@ coursehub/
 ├── admin/    # Administration portal
 ├── ui/       # Shared components, styles, and assets
 ├── server/   # Express API, jobs, integrations, and data models
-├── docs/     # Architecture and implementation notes
+├── tools/    # Manual academic data conversion
+├── docs/     # Semester workflow and implementation notes
 └── ecosystem.config.js  # PM2 process definition for API
 ```
 
@@ -246,7 +251,7 @@ Use `npm run format:check` to check the repository or `npm run format` to rewrit
 
 - Keep shared fonts and assets in `ui/assets/`.
 - Put reusable student client icons in `client/src/assets/icons/`. Reference them with `@/assets/icons/`.
-- Keep screen-specific artwork, alongside its component.
+- Keep screen-specific artwork alongside its component.
 
 ### Verification
 
@@ -269,6 +274,8 @@ npm --prefix admin run build
 ## Further Reading
 
 - [Usage Guide](https://codingclub.in/blog/meet-coursehub-find-share-and-organise-course-material)
+- [Semester checklist and admin imports](./docs/semester.md)
+- [Academic sources and CSV tools](./docs/academic-data.md)
 - [Course linking and shared-folder model](./docs/course-link-logic.md)
 - [Frontend caching](./docs/frontend-caching.md)
 
