@@ -180,7 +180,9 @@ export async function start() {
   activityTimer.unref();
   await new Promise((resolve, reject) => {
     server.once("error", reject);
-    server.listen(config.port, resolve);
+    // Only nginx needs to reach the production API
+    const host = process.env.NODE_ENV === "production" ? "127.0.0.1" : undefined;
+    server.listen(config.port, host, resolve);
   });
   lifecycleLogger.info("Server ready", {
     attributes: {
