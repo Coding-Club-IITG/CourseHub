@@ -6,8 +6,8 @@ const ExamCard = ({ days, name }) => {
         <p className="days">{days ? days : 0}</p>
       </div>
       <div className="exam-name">
-        <p className="name">Days for</p>
-        <p className="name">{name ? name : "Mid-Sem Exam"}</p>
+        <p className="name">{days === 1 ? "Day until" : "Days until"}</p>
+        <p className="name">{name}</p>
       </div>
     </div>
   );

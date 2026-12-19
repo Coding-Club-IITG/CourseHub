@@ -12,14 +12,14 @@ export function LogOutButton({ onClick }) {
 }
 
 function keepDraftFocus(event) {
-  // A pointer click must not dismiss search or cancel a blur-to-close editor.
+  // Keep focus in the search box or editor when switching themes
   if (document.activeElement.matches("input, textarea")) {
     event.preventDefault();
   }
 }
 
 export function ThemeButton({ placement = "header" }) {
-  // A host policy that blocks the head script should not break navigation.
+  // Keep navigation working if the browser blocks the theme script
   return appearance ? <ThemeAction placement={placement} /> : null;
 }
 
@@ -32,7 +32,7 @@ function ThemeAction({ placement }) {
   const label = dark ? "Switch to light theme" : "Switch to dark theme";
   const style = placement === "corner" ? "corner" : "nav-link";
 
-  // A new layout can change the light canvas (e.g. Dashboard to Browse).
+  // Match the browser color to the new page background
   useLayoutEffect(appearance.syncColor, []);
 
   return (

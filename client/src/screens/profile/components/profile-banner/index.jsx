@@ -36,7 +36,7 @@ const FrontBanner = () => {
       setIsNameEdit(false);
       toast.success("Name updated.");
     } catch {
-      toast.error("Couldn’t save your name. Try again.", {
+      toast.error("Couldn't save your name. Try again.", {
         toastId: "profile-name",
       });
     } finally {

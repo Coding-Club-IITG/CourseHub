@@ -6,17 +6,25 @@ import Dropdown from "../../components/ui/dropdown";
 import Collapsible from "./components/collapsible";
 import FolderInfo from "./components/folder-info";
 import BrowseFolder from "./components/browse-folder";
-import { useSelector, useDispatch } from "react-redux";
+import { useSelector, useDispatch, useStore } from "react-redux";
 import NavBar from "../../components/nav-bar";
 import { ActionDialog, Dialog } from "../../components/ui/dialog";
 import Share from "../share";
-import { lazy, Suspense, useEffect, useState, useRef } from "react";
+import {
+  lazy,
+  Suspense,
+  useEffect,
+  useLayoutEffect,
+  useState,
+  useRef,
+} from "react";
 import {
   ChangeCurrentCourse,
+  InvalidateCourses,
   RemoveYear,
   ChangeCurrentYearData,
   ChangeFolder,
-  LoadCourses,
+  UpdateFolder,
   UpdateCourses,
 } from "../../actions/file-browser-actions";
 import { getColors } from "../../utils/colors";
@@ -36,7 +44,6 @@ import FileController from "./components/collapsible/components/file-controller"
 import YearInfo from "./components/year-info";
 
 import { findCachedCourse } from "../../utils/course-cache";
-import { readAllCoursesCache } from "../../utils/frontend-cache";
 import { fetchCourseTree } from "../../utils/refresh-course";
 import LoadError from "../../components/ui/load-error";
 import SmallLoader from "../../components/small-loader";
@@ -48,7 +55,7 @@ const Contributions = lazy(() =>
 function UploadUnavailable({ onClose }) {
   return (
     <ActionDialog
-      title="Couldn’t load the uploader"
+      title="Couldn't load the uploader"
       description="Check your connection and reload the page to try again."
       confirm="Reload"
       onConfirm={() => window.location.reload()}
@@ -59,9 +66,9 @@ function UploadUnavailable({ onClose }) {
 
 const BrowseScreen = ({ isMobile }) => {
   const navigate = useNavigate();
+  const store = useStore();
   const user = useSelector((state) => state.user);
   const storedFolder = useSelector((state) => state.fileBrowser.currentFolder);
-  const refreshKey = useSelector((state) => state.fileBrowser.refreshKey);
   const storedCourse = useSelector((state) => state.fileBrowser.currentCourse);
   const currCourseCode = useSelector(
     (state) => state.fileBrowser.currentCourseCode,
@@ -80,10 +87,11 @@ const BrowseScreen = ({ isMobile }) => {
   };
   const location = useLocation();
   const activeLocation = useRef(location);
-  useEffect(() => {
+  useLayoutEffect(() => {
     activeLocation.current = location;
   }, [location]);
   const [attempt, setAttempt] = useState(0);
+  const [pendingFolder, setPendingFolder] = useState(null);
   const [courseLoad, setCourseLoad] = useState(null);
   const ready =
     code &&
@@ -110,20 +118,11 @@ const BrowseScreen = ({ isMobile }) => {
     };
   }, [code]);
 
-  useEffect(() => {
-    const cleaned = readAllCoursesCache();
-    if (cleaned.length > 0) {
-      dispatch(LoadCourses(cleaned));
-    }
-  }, []);
-
-  useEffect(() => {
+  // Show the cached course before the loading screen can flash
+  useLayoutEffect(() => {
     if (!code) return;
     let active = true;
-    const deletionCount = deletedRoutes.current.size;
-    const cached =
-      findCachedCourse(allCourseData, code) ||
-      findCachedCourse(readAllCoursesCache(), code);
+    const cached = findCachedCourse(allCourseData, code);
     const activate = (data) => {
       const years = data.children;
       const match = folderId ? findYearIndexForFolder(years, folderId) : -1;
@@ -145,33 +144,51 @@ const BrowseScreen = ({ isMobile }) => {
       dispatch(ChangeFolder(null));
     }
 
-    const isStale = () =>
-      !active ||
-      (cached &&
-        (deletionCount !== deletedRoutes.current.size ||
-          activeLocation.current !== location));
+    // Ignore late responses after navigation or a local edit
+    const isStale = () => {
+      if (!active) return true;
+      const state = store.getState();
+      return (
+        state.user.user.sessionTag !== user.user.sessionTag ||
+        (cached &&
+          (activeLocation.current !== location ||
+            findCachedCourse(state.fileBrowser.allCourseData, code) !== cached))
+      );
+    };
     if (!cached || location.state?.refreshCourse) {
       fetchCourseTree(code)
         .then((data) => {
           if (isStale()) return;
           if (!data) {
-            if (!cached) setCourseLoad({ code, status: "missing" });
+            dispatch(InvalidateCourses([code]));
+            dispatch(ChangeCurrentCourse(null, null));
+            dispatch(ChangeFolder(null));
+            setCourseLoad({ code, status: "missing" });
             return;
           }
           dispatch(UpdateCourses(data));
+          if (normalizeCode(data.code) !== normalizeCode(code)) {
+            navigate(
+              "/browse/" +
+                encodeURIComponent(data.code) +
+                (folderId ? "/" + folderId : ""),
+              { replace: true },
+            );
+            return;
+          }
           activate(data);
         })
         .catch(() => {
           if (isStale()) return;
           if (cached)
-            toast.error("Couldn’t refresh the course. Showing saved data.");
+            toast.error("Couldn't refresh the course. Showing saved data.");
           else setCourseLoad({ code, status: "error" });
         });
     }
     return () => {
       active = false;
     };
-    // Folder navigation uses the already loaded course. Cache writes must not restart the request.
+    // Folder changes and cache updates shouldn't refetch the course
   }, [code, attempt]);
 
   useEffect(() => {
@@ -196,10 +213,10 @@ const BrowseScreen = ({ isMobile }) => {
     }
 
     if (folderId) {
-      if (folderData?._id === folderId) return;
+      if (folderData?._id === folderId && !folderData.hasMore) return;
 
       const matched = findFolderById(currCourse, folderId);
-      if (matched) {
+      if (matched && !matched.hasMore) {
         const matchedYearIndex = findYearIndexForFolder(
           currCourse,
           matched._id,
@@ -215,9 +232,11 @@ const BrowseScreen = ({ isMobile }) => {
         dispatch(ChangeFolder(matched));
       } else {
         let active = true;
+        setPendingFolder(folderId);
         fetchFolder(folderId, code)
           .then((freshFolder) => {
             if (!active) return;
+            setPendingFolder(null);
             if (freshFolder && freshFolder._id) {
               const matchedYearIndex = findYearIndexForFolder(
                 currCourse,
@@ -231,7 +250,7 @@ const BrowseScreen = ({ isMobile }) => {
                   ),
                 );
               }
-              dispatch(ChangeFolder(freshFolder));
+              dispatch(UpdateFolder(freshFolder, true));
             } else {
               toast.error("Folder not found!");
               navigate(`/browse/${code}`, { replace: true });
@@ -239,6 +258,7 @@ const BrowseScreen = ({ isMobile }) => {
           })
           .catch(() => {
             if (!active) return;
+            setPendingFolder(null);
             toast.error("Folder not found!");
             navigate(`/browse/${code}`, { replace: true });
           });
@@ -259,25 +279,6 @@ const BrowseScreen = ({ isMobile }) => {
     }
   }, [folderId, code, currCourse, currYear, folderData]);
 
-  const lastRefresh = useRef(refreshKey);
-  useEffect(() => {
-    if (lastRefresh.current === refreshKey) return;
-    lastRefresh.current = refreshKey;
-    if (!folderData?._id || !currCourseCode) return;
-    let active = true;
-    fetchCourseTree(currCourseCode)
-      .then((data) => {
-        if (!active) return;
-        const updated = data && findFolderById(data.children, folderData._id);
-        if (updated) dispatch(ChangeFolder(updated));
-      })
-      .catch(() => {
-        if (active) toast.error("Could not refresh folder view.");
-      });
-    return () => {
-      active = false;
-    };
-  }, [refreshKey, code, folderId, folderData?._id]);
   const HeaderText =
     folderData?.childType === "File"
       ? "Select a file..."
@@ -310,7 +311,7 @@ const BrowseScreen = ({ isMobile }) => {
           message={
             courseLoad.status === "missing"
               ? "Course not found."
-              : "Couldn’t load this course."
+              : "Couldn't load this course."
           }
           onRetry={() => setAttempt((v) => v + 1)}
         />
@@ -328,9 +329,13 @@ const BrowseScreen = ({ isMobile }) => {
     navigate(browsePath(currCourseCode, year._id));
   };
 
+  const loadingFolder =
+    folderData?.hasMore ||
+    (folderId && pendingFolder === folderId && folderData?._id !== folderId);
+
   const panel = (
     <>
-      {ready && (
+      {ready && !loadingFolder && (
         <FolderInfo
           onShare={openShare}
           isMobileView={isMobile}
@@ -347,7 +352,9 @@ const BrowseScreen = ({ isMobile }) => {
         />
       )}
       <div className="files">
-        {!folderData ? (
+        {loadingFolder ? (
+          <SmallLoader text="Loading folder..." />
+        ) : !folderData ? (
           noFolder
         ) : folderData?.childType === "File" ? (
           <FileController files={folderData.children} isMobileView={isMobile} />

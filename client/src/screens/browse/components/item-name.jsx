@@ -1,6 +1,7 @@
+import { InvalidateCourses } from "../../../actions/file-browser-actions";
 import { useRef, useState } from "react";
 import { useStore } from "react-redux";
-import { ChangeFolder } from "../../../actions/file-browser-actions";
+import { UpdateFolder } from "../../../actions/file-browser-actions";
 import { toast } from "../../../feedback";
 import removeIcon from "@/assets/icons/remove.svg";
 import "./item-name.scss";
@@ -104,12 +105,20 @@ export function ItemName({
     setBusy(true);
     const folderId = store.getState().fileBrowser.currentFolder?._id;
     try {
-      const next = await onRename(value);
-      // The user may navigate or change another item while this request is in flight.
-      const { currentFolder } = store.getState().fileBrowser;
+      const { name: next, courses = [] } = await onRename(value);
+      // The user may have switched folders during the rename
+      const { currentFolder, currentCourseCode } = store.getState().fileBrowser;
+      store.dispatch(
+        InvalidateCourses(
+          courses.filter(
+            (code) =>
+              currentFolder?._id !== folderId || code !== currentCourseCode,
+          ),
+        ),
+      );
       if (currentFolder && currentFolder._id === folderId)
         store.dispatch(
-          ChangeFolder({
+          UpdateFolder({
             ...currentFolder,
             children: currentFolder.children.map((child) =>
               child._id === id ? { ...child, name: next } : child,
@@ -119,7 +128,7 @@ export function ItemName({
       finish(field.current === document.activeElement);
       toast.success(kind === "folder" ? "Folder renamed." : "File renamed.");
     } catch (err) {
-      setError(err.response?.data?.message || "Couldn’t save. Try again.");
+      setError(err.response?.data?.message || "Couldn't save. Try again.");
       field.current?.focus();
     } finally {
       setBusy(false);

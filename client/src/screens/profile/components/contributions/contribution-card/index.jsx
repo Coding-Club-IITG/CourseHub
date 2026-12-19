@@ -1,3 +1,4 @@
+import { fileUrl } from "../../../../../api/file";
 import { FileStatus } from "../../../../../components/ui/file-status";
 import { fileDetails } from "../../../../../utils/format-file";
 import "./styles.scss";
@@ -5,22 +6,29 @@ import { FileReviewDialog } from "../../../../../components/ui/file-review-dialo
 import * as date from "date-and-time";
 import { useState } from "react";
 
+const datePattern = date.compile("DD MMM YYYY   hh:mm A");
+
+export function ContributionRow({ at, courseCode, children, className = "" }) {
+  return (
+    <div className={`main_card ${className}`}>
+      <div className="path">
+        <p>{date.format(new Date(at), datePattern)}</p>
+        {courseCode && <p>{courseCode}</p>}
+      </div>
+      {children}
+    </div>
+  );
+}
+
 export default function ContributionCard(props) {
   const [review, setReview] = useState(null);
-  const { stem, extension, contributor } = fileDetails(props.file.name);
-  const now = new Date(props.uploadDate);
-  const pattern = date.compile(`DD MMM YYYY   hh:mm A`);
-  const finalDate = date.format(now, pattern);
+  const { stem, extension, contributor } = fileDetails(props.file);
   return (
-    <div className="main_card">
-      <div className="path">
-        <p>{finalDate}</p>
-        <p>{props.courseCode}</p>
-      </div>
+    <ContributionRow at={props.uploadDate} courseCode={props.courseCode}>
       <div className="content">
         <a
           className="file-link"
-          href={props.file.webUrl}
+          href={fileUrl(props.file._id, "preview")}
           target="_blank"
           rel="noreferrer"
         >
@@ -53,12 +61,11 @@ export default function ContributionCard(props) {
         <FileReviewDialog
           action={review}
           file={props.file}
-          folderId={props.parentFolder}
           courseCode={props.courseCode}
           onReviewed={props.onReviewed}
           onCancel={() => setReview(null)}
         />
       )}
-    </div>
+    </ContributionRow>
   );
 }

@@ -1,3 +1,4 @@
+import { daysUntil, examDay, nextDayDelay } from "../../utils/exam-schedule";
 import "./styles.scss";
 import Container from "../../components/container";
 import ExamCard from "./components/exam-card";
@@ -21,7 +22,6 @@ import formatName from "../../utils/format-name";
 import formatBranch from "../../utils/format-branch";
 import { useEffect, useState } from "react";
 import { getColors } from "../../utils/colors";
-import { LoadCourses } from "../../actions/file-browser-actions";
 import {
   ClearLocalCourses,
   UpdateReadOnlyCourses,
@@ -30,18 +30,26 @@ import AddCourseModal from "./components/add-course-modal";
 import { normalizeCode } from "../../utils/user-courses";
 import { AddNewCourseAPI, GetExamDates, getUser } from "../../api/user";
 import { toast } from "../../feedback";
-import {
-  clearLegacySessionLocalCoursesCache,
-  readAllCoursesCache,
-} from "../../utils/frontend-cache";
 
 const Dashboard = () => {
   const dispatch = useDispatch();
   const navigate = useNavigate();
   const user = useSelector((state) => state.user);
 
-  const [midSem, setMidSem] = useState(0);
-  const [endSem, setEndSem] = useState(0);
+  const [examInfo, setExamInfo] = useState(null);
+  const [today, setToday] = useState(examDay);
+  const { dates, schedule } = examInfo ?? {};
+  const midSem = daysUntil(dates?.midSem, today),
+    endSem = daysUntil(dates?.endSem, today);
+  useEffect(() => {
+    const refresh = () => setToday(examDay());
+    const timer = setTimeout(refresh, nextDayDelay() + 5);
+    document.addEventListener("visibilitychange", refresh);
+    return () => {
+      clearTimeout(timer);
+      document.removeEventListener("visibilitychange", refresh);
+    };
+  }, [today]);
   const [openSemesters, setOpenSemesters] = useState({});
 
   const toggleSemester = (semIndex) => {
@@ -83,34 +91,25 @@ const Dashboard = () => {
   };
 
   useEffect(() => {
-    clearLegacySessionLocalCoursesCache();
     dispatch(ClearLocalCourses());
-    const cleaned = readAllCoursesCache();
-    if (cleaned.length > 0) {
-      dispatch(LoadCourses(cleaned));
-    }
-  }, []);
+  }, [dispatch]);
 
   useEffect(() => {
+    let active = true;
     async function run() {
       try {
         const { data } = await GetExamDates();
-        const { dates } = data;
-        const midSemDate = new Date(dates.midSem);
-        const endSemDate = new Date(dates.endSem);
-        const now = Date.now();
-        const daysTillMidsem = parseInt(
-          (midSemDate.getTime() - now) / (1000 * 3600 * 24),
-        );
-        setMidSem(daysTillMidsem);
-        const daysEndSem = parseInt(
-          (endSemDate.getTime() - now) / (1000 * 3600 * 24),
-        );
-        setEndSem(daysEndSem);
-      } catch {}
+        if (!active) return;
+        setExamInfo(data);
+      } catch {
+        if (active) setExamInfo(null);
+      }
     }
     run();
-  }, []);
+    return () => {
+      active = false;
+    };
+  }, [user.user?.courses, today]);
 
   const handleClick = (code) => {
     let Code = code.replaceAll(" ", "");
@@ -145,8 +144,8 @@ const Dashboard = () => {
             </div>
 
             <div className="exam-card-container">
-              {midSem > 0 && <ExamCard days={midSem} name={"Mid-Sem Exam"} />}
-              {endSem > 0 && <ExamCard days={endSem} name={"End-Sem Exam"} />}
+              {midSem > 0 && <ExamCard days={midSem} name="Mid-Sem Exam" />}
+              {endSem > 0 && <ExamCard days={endSem} name="End-Sem Exam" />}
             </div>
           </div>
           <Space amount={50} />
@@ -251,7 +250,13 @@ const Dashboard = () => {
           onCancel={() => setCatalogQuery(null)}
         />
       )}
-      <ExamSchedulePanel midSemDays={midSem} />
+      {schedule && (
+        <ExamSchedulePanel
+          key={schedule.version}
+          schedule={schedule}
+          midSemDays={midSem}
+        />
+      )}
     </div>
   );
 };

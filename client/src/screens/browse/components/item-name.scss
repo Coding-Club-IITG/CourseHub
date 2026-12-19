@@ -31,7 +31,7 @@
   }
   button.item-label {
     cursor: pointer;
-    // Only folders open from the entire card.
+    // Make the whole folder card clickable
     &::before {
       content: "";
       position: absolute;

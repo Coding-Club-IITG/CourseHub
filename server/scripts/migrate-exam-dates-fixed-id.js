@@ -1,3 +1,7 @@
+// node --env-file=server/.env server/scripts/migrate-exam-dates-fixed-id.js [--dry-run]
+// Use --dry-run to preview which schedule survives
+// Omit it to copy that schedule to the fixed ID and delete the old records
+
 import mongoose from "mongoose";
 import config from "../config/default.js";
 import EventModel, { EXAM_DATES_ID } from "../modules/event/event.model.js";
@@ -26,7 +30,7 @@ async function migrate() {
       process.exit(0);
     }
 
-    // Keep the record the old findOne() read returned, so students keep seeing the same dates.
+    // Copy the schedule students saw before the migration
     const current = await EventModel.findOne().lean();
     console.log(`Current record: ${current._id}`);
     console.log(`  firstYearDates: ${JSON.stringify(current.firstYearDates)}`);

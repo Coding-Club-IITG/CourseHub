@@ -1,49 +1,45 @@
-import axios from "axios";
-import serverRoot from "./server";
+import root from "./server";
 import API from "./content-client";
 
-export const verifyFile = async (fileId) => {
-  const { data } = await API.put(`/files/verify/${fileId}`);
-  return data;
-};
-export const unverifyFile = async (fileId, oneDriveId, folderId) => {
-  await API.delete(`/files/unverify/${fileId}`, {
-    data: {
-      oneDriveId,
-      folderId,
-    },
-  });
-};
-
-export const getThumbnail = async (fileId) => {
-  const { data } = await axios.post(`${serverRoot}/api/file/thumbnail`, {
-    fileId: fileId,
+export const verifyFile = async (file) => {
+  const { data } = await API.put(`/files/verify/${file._id}`, {
+    name: file.name,
   });
   return data;
 };
 
-export const getFileDownloadLink = async (fileId) => {
-  const response = await fetch(serverRoot + "/api/files/download", {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({ url: fileId }),
+export function thumbnailSource(url) {
+  return url?.startsWith("/api/file/thumbnail/") ? root + url : url;
+}
+const batches = new Map();
+export function getThumbnail(id, repair = false) {
+  let batch = batches.get(repair);
+  if (!batch) {
+    const current = (batch = new Map());
+    batches.set(repair, current);
+    setTimeout(async () => {
+      if (batches.get(repair) === current) batches.delete(repair);
+      let results;
+      try {
+        ({ data: results } = await API.post("/file/thumbnails", {
+          ids: [...current.keys()],
+          repair,
+        }));
+      } catch {
+        results = {};
+      }
+      for (const [key, resolve] of current)
+        for (const done of resolve) done(results?.[key]);
+    }, 20);
+  }
+  return new Promise((resolve) => {
+    if (!batch.has(id)) batch.set(id, []);
+    batch.get(id).push(resolve);
+    if (batch.size === 100) batches.delete(repair);
   });
+}
 
-  if (!response.ok) {
-    throw new Error(`Error fetching download link: ${response.statusText}`);
-  }
-
-  const data = await response.json();
-  if (
-    typeof data?.downloadLink !== "string" ||
-    !/^https?:\/\//i.test(data.downloadLink)
-  ) {
-    throw new Error("Missing download link");
-  }
-  return data.downloadLink;
-};
+export { fileUrl } from "../../../ui/file-url";
 
 export const renameFile = async (fileId, newName) => {
   const { data } = await API.put(`/files/rename/${fileId}`, { newName });

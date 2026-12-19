@@ -1,109 +1,35 @@
+// EMAIL_ID=br@example.edu npm --prefix server run seed:app
+// Set the initial BR email here or in server/.env
+// Set real exam dates in Semester after sign-in
+
 import dotenv from "dotenv";
 import mongoose from "mongoose";
 import path from "path";
 import { fileURLToPath } from "url";
-import config from "../config/default.js";
-import EventModel, { EXAM_DATES_ID } from "../modules/event/event.model.js";
-import BR from "../modules/br/br.model.js";
-import Admin from "../modules/admin/admin.model.js";
+import { databaseTarget } from "../config/database-target.js";
+
+import { enroll, normalizeEmail } from "../modules/br/registry.js";
+import { validEmail } from "../utils/email.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 dotenv.config({ path: path.resolve(__dirname, "../.env") });
 
-const addDaysAtUtcMidnight = (baseDate, daysToAdd) => {
-  const date = new Date(
-    Date.UTC(
-      baseDate.getUTCFullYear(),
-      baseDate.getUTCMonth(),
-      baseDate.getUTCDate(),
-    ),
-  );
-  date.setUTCDate(date.getUTCDate() + daysToAdd);
-  return date;
-};
-
-const buildExamDateSeed = (today = new Date()) => {
-  return {
-    _id: EXAM_DATES_ID,
-    firstYearDates: {
-      midSem: addDaysAtUtcMidnight(today, 45),
-      endSem: addDaysAtUtcMidnight(today, 110),
-    },
-    otherDates: {
-      midSem: addDaysAtUtcMidnight(today, 42),
-      endSem: addDaysAtUtcMidnight(today, 105),
-    },
-  };
-};
-
-const seedBrFromEnv = async () => {
-  const emailId = (process.env.EMAIL_ID || "").trim().toLowerCase();
-
-  if (!emailId) {
-    throw new Error("EMAIL_ID is missing in environment");
-  }
-
-  await BR.updateOne(
-    { email: emailId },
-    { $set: { email: emailId } },
-    { upsert: true },
-  );
-
-  console.log(`Added BR email to list: ${emailId}`);
-};
-
-const seedDefaultAdmin = async () => {
-  const userId = "admin";
-  const password = "admin";
-
-  let admin = await Admin.findOne({ userId });
-
-  if (!admin) {
-    await Admin.create({ userId, password });
-    console.log("Added default admin: admin");
-    return;
-  }
-
-  admin.password = password;
-  await admin.save();
-  console.log("Updated default admin credentials for: admin");
-};
-
-const seedExamDates = async () => {
+async function seed() {
   try {
-    const mongoUri = config.mongoURI || process.env.MONGODB_URI;
+    const uri = databaseTarget();
+    const email = normalizeEmail(process.env.EMAIL_ID);
+    if (validEmail.validate(email).error) throw new Error("Invalid BR email");
 
-    if (!mongoUri) {
-      throw new Error("MONGO_URI (or MONGODB_URI) is missing in environment");
-    }
-
-    console.log("Connecting to MongoDB...");
-    await mongoose.connect(mongoUri);
-    console.log("Connected.");
-
-    console.log("Clearing existing exam date documents...");
-    await EventModel.deleteMany({});
-
-    const examDateSeed = buildExamDateSeed();
-
-    console.log("Seeding exam dates...");
-    const created = await EventModel.create(examDateSeed);
-
-    console.log("Seeding BR from EMAIL_ID...");
-    await seedBrFromEnv();
-
-    console.log("Seeding default admin account...");
-    await seedDefaultAdmin();
-
-    console.log("Seed completed successfully.");
-    console.log(created);
-  } catch (error) {
-    console.error("Failed to seed exam dates:", error);
+    await mongoose.connect(uri, { serverSelectionTimeoutMS: 5000 });
+    await enroll(email);
+    console.log("Seed complete. Existing records have been preserved.");
+  } catch {
+    console.error("Seed failed. Check MONGO_URI and EMAIL_ID.");
     process.exitCode = 1;
   } finally {
-    await mongoose.connection.close();
+    await mongoose.disconnect();
   }
-};
+}
 
-await seedExamDates();
+await seed();

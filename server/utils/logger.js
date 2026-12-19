@@ -44,8 +44,22 @@ const expressLogging = createExpressOpsLogger({
 
 export const opsHttpMiddleware = expressLogging.middleware;
 export const getCorrelationId = expressLogging.getCorrelationId;
-export const logger = createOpsLogger({ ...baseConfig, getCorrelationId });
-export const lifecycleLogger = createOpsLogger({
+// Omit raw errors because they can include credentials and submitted data
+function applicationLogger(options) {
+  const sink = createOpsLogger(options);
+  const safe = {
+    flush: () => sink.flush(),
+    metric: (...args) => sink.metric(...args),
+  };
+  for (const level of ALL_LEVELS) {
+    safe[level] = (message, { attributes, correlationId } = {}) =>
+      sink[level](message, { attributes, correlationId });
+  }
+  return safe;
+}
+
+export const logger = applicationLogger({ ...baseConfig, getCorrelationId });
+export const lifecycleLogger = applicationLogger({
   ...baseConfig,
   exportLevels: ALL_LEVELS,
 });

@@ -3,9 +3,10 @@ import serverRoot from "./server";
 
 axios.defaults.withCredentials = true;
 
-export const getUser = async () => {
+export const getUser = async (course) => {
   const resp = await axios.get(`${serverRoot}/api/user`, {
     withCredentials: true,
+    params: course ? { course } : undefined,
   });
   return resp;
 };

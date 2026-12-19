@@ -1,10 +1,4 @@
-import { writeAllCoursesCache } from "../utils/frontend-cache";
-
-const persistAllCourses = (courses) => {
-  writeAllCoursesCache(courses);
-  return courses;
-};
-
+import { withoutCourses } from "../utils/course-cache";
 const replaceFolderInTree = (nodes, targetFolder) => {
   if (!Array.isArray(nodes) || !targetFolder?._id) return nodes;
 
@@ -31,7 +25,7 @@ const replaceFolderInTree = (nodes, targetFolder) => {
   return changed ? nextNodes : nodes;
 };
 
-const syncFolderIntoCourseCache = (state, folder) => {
+const syncFolderIntoCourseCache = (state, folder, fromRead = false) => {
   if (!folder?._id || !state.currentCourseCode) {
     return {
       allCourseData: state.allCourseData,
@@ -40,8 +34,15 @@ const syncFolderIntoCourseCache = (state, folder) => {
     };
   }
 
-  const nextAllCourseData = Array.isArray(state.allCourseData)
-    ? state.allCourseData.map((course) => {
+  // Other courses may show different children of this shared folder
+  const others = fromRead
+    ? []
+    : (folder.courses ?? []).filter(
+        (code) => code.toUpperCase() !== state.currentCourseCode.toUpperCase(),
+      );
+  const retained = withoutCourses(state.allCourseData, others);
+  const nextAllCourseData = Array.isArray(retained)
+    ? retained.map((course) => {
         if (
           !course?.code ||
           course.code.toLowerCase() !== state.currentCourseCode.toLowerCase()
@@ -97,44 +98,29 @@ const FileBrowserReducer = (
   action,
 ) => {
   switch (action.type) {
-    case "LOAD_COURSES":
-      return { ...state, allCourseData: action.payload.allCourseData };
     case "CHANGE_CURRENT_COURSE":
       return {
         ...state,
         currentCourse: action.payload.currentCourse,
         currentCourseCode: action.payload.currentCourseCode,
       };
-    case "UPDATE_COURSES":
-      let arr = Array.isArray(state.allCourseData)
-        ? [...state.allCourseData]
-        : [];
-      const incomingCourse = action.payload.currentCourse;
-      const incomingCode = incomingCourse?.code?.toLowerCase();
-      if (!incomingCode) {
-        return state;
-      }
-
-      const existingCourse = arr.find(
-        (course) => course.code?.toLowerCase() === incomingCode,
-      );
-      const existingHasTree =
-        Array.isArray(existingCourse?.children) &&
-        existingCourse.children.length > 0;
-      const incomingHasTree =
-        Array.isArray(incomingCourse?.children) &&
-        incomingCourse.children.length > 0;
-
-      const nextCourse =
-        existingHasTree && !incomingHasTree ? existingCourse : incomingCourse;
-
-      arr = arr.filter((course) => course.code?.toLowerCase() !== incomingCode);
-      arr.push(nextCourse);
-      persistAllCourses(arr);
+    case "INVALIDATE_COURSES": {
+      const allCourseData = withoutCourses(state.allCourseData, action.payload);
+      return allCourseData === state.allCourseData
+        ? state
+        : { ...state, allCourseData };
+    }
+    case "UPDATE_COURSES": {
+      const course = action.payload.currentCourse;
+      if (!course?.code || !Array.isArray(course.children)) return state;
       return {
         ...state,
-        allCourseData: [...arr],
+        allCourseData: [
+          ...withoutCourses(state.allCourseData, [course.code]),
+          course,
+        ],
       };
+    }
 
     case "REMOVE_YEAR": {
       const { courseCode, yearId } = action.payload;
@@ -147,7 +133,6 @@ const FileBrowserReducer = (
           ? { ...course, children: withoutYear(course.children) }
           : course,
       );
-      persistAllCourses(allCourseData);
       if (!matches(state.currentCourseCode) || !state.currentCourse)
         return { ...state, allCourseData };
       const currentCourse = withoutYear(state.currentCourse);
@@ -169,17 +154,27 @@ const FileBrowserReducer = (
       };
     }
     case "CHANGE_CURRENT_FOLDER":
+      return { ...state, currentFolder: action.payload.currentFolder };
+    case "UPDATE_FOLDER":
       if (!action.payload.currentFolder) {
         return { ...state, currentFolder: null };
       }
 
+      const { currentFolder, fromRead } = action.payload;
+      if (!fromRead && currentFolder._id !== state.currentFolder?._id) {
+        return {
+          ...state,
+          allCourseData: withoutCourses(
+            state.allCourseData,
+            currentFolder.courses ?? [],
+          ),
+        };
+      }
       const syncedState = syncFolderIntoCourseCache(
         state,
-        action.payload.currentFolder,
+        currentFolder,
+        fromRead,
       );
-      if (syncedState.allCourseData !== state.allCourseData) {
-        persistAllCourses(syncedState.allCourseData);
-      }
 
       return {
         ...state,
@@ -205,6 +200,12 @@ const FileBrowserReducer = (
         currentYear: null,
       };
     case "UPDATE_FILE_VERIFICATION_STATUS":
+      if (
+        !state.currentFolder?.children?.some(
+          (file) => file._id === action.payload.fileId,
+        )
+      )
+        return state;
       const verifiedFolder = {
         ...state.currentFolder,
         children: state.currentFolder.children.map((file) =>
@@ -217,9 +218,6 @@ const FileBrowserReducer = (
         state,
         verifiedFolder,
       );
-      if (verifiedSyncedState.allCourseData !== state.allCourseData) {
-        persistAllCourses(verifiedSyncedState.allCourseData);
-      }
 
       return {
         ...state,
@@ -230,6 +228,12 @@ const FileBrowserReducer = (
           verifiedSyncedState.currentYearFolderStructure,
       };
     case "REMOVE_FILE_FROM_FOLDER":
+      if (
+        !state.currentFolder?.children?.some(
+          (file) => file._id === action.payload,
+        )
+      )
+        return state;
       const folderAfterFileRemoval = {
         ...state.currentFolder,
         children: state.currentFolder.children.filter(
@@ -240,9 +244,6 @@ const FileBrowserReducer = (
         state,
         folderAfterFileRemoval,
       );
-      if (fileRemovedSyncedState.allCourseData !== state.allCourseData) {
-        persistAllCourses(fileRemovedSyncedState.allCourseData);
-      }
 
       return {
         ...state,
@@ -251,12 +252,6 @@ const FileBrowserReducer = (
         currentCourse: fileRemovedSyncedState.currentCourse,
         currentYearFolderStructure:
           fileRemovedSyncedState.currentYearFolderStructure,
-      };
-
-    case "REFRESH_CURRENT_FOLDER":
-      return {
-        ...state,
-        refreshKey: action.payload,
       };
 
     default:

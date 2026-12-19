@@ -89,7 +89,7 @@ export default function Share({ courseCode, folder, years, onClose }) {
         </button>
         {status === "manual" && (
           <p className="ch-dialog-error" role="alert">
-            Couldn’t copy automatically. Copy the selected link manually.
+            Couldn't copy automatically. Copy the selected link manually.
           </p>
         )}
         <img className="share-art" src={banner} alt="" />

@@ -1,3 +1,5 @@
+import { csvUpload } from "../../middleware/csv.js";
+import { imports, limited } from "../../middleware/request-limits.js";
 import express from "express";
 import {
   updateBRs,
@@ -10,7 +12,16 @@ import {
 import isAdmin from "../../middleware/is-admin.js";
 const router = express.Router();
 
-router.post("/updateList", isAdmin, updateBRs);
+const importCSV = csvUpload(updateBRs);
+router.post(
+  "/updateList",
+  isAdmin,
+  limited(
+    (req, res) =>
+      req.is("application/json") ? updateBRs(req, res) : importCSV(req, res),
+    imports,
+  ),
+);
 router.post("/create", isAdmin, createBR);
 router.get("/all", isAdmin, getAll);
 router.get("/allBRs", isAdmin, getBRs);

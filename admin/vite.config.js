@@ -8,7 +8,6 @@ import { fileURLToPath } from "url";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
-// https://vite.dev/config/
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, cwd(), "");
   const apiBaseUrl = env.VITE_API_BASE_URL || "http://localhost:8080";

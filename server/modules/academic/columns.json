@@ -1,0 +1,10 @@
+{
+  "calendar": "term,scope,milestone,startDate,endDate",
+  "titles": "code,name",
+  "offerings": "term,offeringId,code,programme,semester,department,specialization,section,duration,examSlot",
+  "events": "offeringId,window,status,slot,date,start,end",
+  "registrations": "term,roll,course,offeringId",
+  "corrections": "term,roll,course,action,evidenceRef",
+  "slots": "slot,type,date,start,end",
+  "courses": "course,slot"
+}

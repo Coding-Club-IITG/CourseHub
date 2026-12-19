@@ -58,7 +58,7 @@ const Folder = ({ folder, state }) => {
               onClick={() => onClick(folder)}
             >
               {folder.name}
-              <span className="tree-file-count">({fileCount})</span>
+              <span className="tree-file-count">({fileCount ?? "…"})</span>
             </button>
             {open && folder.childType === "Folder" && (
               <button

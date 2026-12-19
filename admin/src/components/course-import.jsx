@@ -3,26 +3,24 @@ import { Modal, ModalHeader, ModalBody, ModalFooter } from "./ui/modal";
 import { Alert, AlertTitle, AlertDescription } from "./ui/alert";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
-import { analyzeCourses } from "@/lib/course-csv";
-import { bulkSyncCourses } from "@/apis/courses";
+import { importCourses } from "@/apis/courses";
 
-export default function CourseImport({ courses, onSync, onClose }) {
+export default function CourseImport({ onSync, onClose }) {
   const [plan, setPlan] = useState(null);
   const [results, setResults] = useState(null);
   const [busy, setBusy] = useState(false);
-  const [progress, setProgress] = useState(0);
+  const [file, setFile] = useState(null);
   const [error, setError] = useState("");
+  const [approved, setApproved] = useState([]);
   const total = plan
-    ? plan.missingCourses.length + plan.nameConflicts.length
+    ? plan.missingCourses.length + plan.fills.length + approved.length
     : 0;
-  async function preview(e) {
-    const file = e.target.files[0];
-    if (!file) return;
-    e.target.value = "";
+  async function preview(source) {
+    setFile(source);
     setError("");
     setBusy(true);
     try {
-      setPlan(analyzeCourses(await file.text(), courses));
+      setPlan(await importCourses(source));
     } catch (err) {
       setError(err.message);
     } finally {
@@ -32,12 +30,11 @@ export default function CourseImport({ courses, onSync, onClose }) {
   async function sync() {
     if (busy || !total) return;
     setBusy(true);
-    setProgress(0);
     try {
-      const report = await bulkSyncCourses(plan, setProgress);
+      const report = await importCourses(file, plan.revision, approved);
       setResults(report);
-    } catch {
-      setError("Sync interrupted. Reload the course list before retrying.");
+    } catch (err) {
+      setError(err.message || "Reload the course list before retrying.");
     } finally {
       setBusy(false);
       onSync();
@@ -70,7 +67,11 @@ export default function CourseImport({ courses, onSync, onClose }) {
               type="file"
               accept=".csv"
               disabled={busy}
-              onChange={preview}
+              onChange={(e) => {
+                const selected = e.target.files[0];
+                e.target.value = "";
+                if (selected) preview(selected);
+              }}
               className="mt-3"
             />
           </>
@@ -86,22 +87,31 @@ export default function CourseImport({ courses, onSync, onClose }) {
           >
             <AlertTitle>
               {results.created.length} created · {results.updated.length}{" "}
-              updated · {plan.skipped} unchanged
+              updated ·{" "}
+              {plan.skipped + plan.nameConflicts.length - approved.length}{" "}
+              unchanged
             </AlertTitle>
             {!!failures && (
               <AlertDescription>
                 Failed ({failures}):{" "}
-                {results.errors.map((item) => item.course.code).join(", ")}.
-                Check these rows and select the CSV again. Matching courses will
-                be skipped.
+                {results.errors
+                  .map(
+                    ({ course }) =>
+                      "row " + course.row + " (" + course.code + ")",
+                  )
+                  .join(", ")}
+                . Check these rows and select the CSV again. Matching courses
+                will be skipped.
               </AlertDescription>
             )}
           </Alert>
         ) : (
           <div className="space-y-3">
             <p>
-              {plan.missingCourses.length} new · {plan.nameConflicts.length} to
-              rename · {plan.skipped} unchanged
+              {plan.missingCourses.length} new · {plan.fills.length} missing
+              names · {approved.length} selected to rename ·{" "}
+              {plan.skipped + plan.nameConflicts.length - approved.length}{" "}
+              unchanged
             </p>
             {plan.missingCourses.length > 0 && (
               <h3 className="font-bold text-foreground">New courses</h3>
@@ -119,7 +129,22 @@ export default function CourseImport({ courses, onSync, onClose }) {
                 <ul>
                   {plan.nameConflicts.map((c) => (
                     <li key={c.code}>
-                      <strong>{c.code}</strong> · {c.oldName} → {c.csvName}
+                      <label>
+                        <input
+                          type="checkbox"
+                          disabled={busy}
+                          checked={approved.includes(c.code)}
+                          onChange={(e) =>
+                            setApproved(
+                              e.target.checked
+                                ? [...approved, c.code]
+                                : approved.filter((k) => k !== c.code),
+                            )
+                          }
+                        />{" "}
+                        <strong>{c.code}</strong> · {c.displayName} →{" "}
+                        {c.csvName}
+                      </label>
                     </li>
                   ))}
                 </ul>
@@ -135,7 +160,7 @@ export default function CourseImport({ courses, onSync, onClose }) {
         {total > 0 && !results && !error && (
           <Button disabled={busy} onClick={sync} aria-live="polite">
             {busy
-              ? progress + "/" + total + " processed"
+              ? "Saving…"
               : `Apply ${total} ${total === 1 ? "change" : "changes"}`}
           </Button>
         )}

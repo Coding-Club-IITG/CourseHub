@@ -1,62 +1,70 @@
+import { availableCode } from "./alias.js";
+import { courseInput } from "../../utils/content-fields.js";
+import { getCourseCodeCaseInsensitiveRegex } from "../../utils/course.js";
+import { academicTerm, yearChoices } from "../../config/academic.js";
 import { FolderModel } from "./course.model.js";
 import CourseModel from "./course.model.js";
 
-export const createYearFolderWithDefaultStructure = async (
-  yearName,
-  courseCode,
-) => {
-  // 1. Create Exam Sub-folders
-  const examSubFolders = ["Quiz-1", "MidSem", "Quiz-2", "EndSem"];
-  const examSubFolderDocs = await Promise.all(
-    examSubFolders.map((name) =>
-      FolderModel.create({
-        name,
-        courses: [courseCode],
-        childType: "File",
-        children: [],
-      }),
-    ),
+// Build from the leaves up so the last folder is the year root
+export function buildYear(name, code) {
+  const nodes = [];
+  function folder(label, children) {
+    const node = new FolderModel({
+      name: label,
+      courses: [code],
+      childType: children ? "Folder" : "File",
+      children: children ?? [],
+    });
+    nodes.push(node);
+    return node._id;
+  }
+  const exams = folder(
+    "Exams",
+    ["Quiz-1", "MidSem", "Quiz-2", "EndSem"].map((label) => folder(label)),
   );
+  folder(name, [
+    exams,
+    folder("Lectures"),
+    folder("Assignments"),
+    folder("Resources"),
+  ]);
+  return nodes;
+}
 
-  // 2. Create Exams Folder with sub-folders
-  const examsFolder = await FolderModel.create({
-    name: "Exams",
-    courses: [courseCode],
-    childType: "Folder",
-    children: examSubFolderDocs.map((doc) => doc._id),
-  });
+// Only new courses get a year folder here
+export async function provisionCourse(
+  rawCode,
+  rawName,
+  year = academicTerm().currentYear,
+) {
+  const { code, name } = courseInput(rawCode, rawName);
+  const existing = await CourseModel.findOne({
+    code: getCourseCodeCaseInsensitiveRegex(code),
+  }).lean();
+  if (existing) return { created: false, course: existing };
+  await availableCode(code);
+  const nodes = buildYear(String(year), code);
+  const root = nodes.at(-1)._id;
+  await FolderModel.insertMany(nodes);
+  try {
+    const course = await CourseModel.create({ code, name, children: [root] });
+    return { created: true, course };
+  } catch (error) {
+    // Remove our folders only if another request created the course first
+    if (error.code !== 11000) throw error;
+    const winner = await CourseModel.findOne({ code }).lean();
+    if (!winner || winner.children.some((id) => id.equals(root))) throw error;
+    await FolderModel.deleteMany({
+      _id: { $in: nodes.map((node) => node._id) },
+    });
+    return { created: false, course: winner };
+  }
+}
 
-  // 3. Create other top-level folders for the year
-  const otherFolders = ["Lectures", "Assignments", "Resources"];
-  const otherFolderDocs = await Promise.all(
-    otherFolders.map((name) =>
-      FolderModel.create({
-        name,
-        courses: [courseCode],
-        childType: "File",
-        children: [],
-      }),
-    ),
-  );
-
-  // 4. Create Year Folder
-  const yearFolder = await FolderModel.create({
-    name: yearName,
-    courses: [courseCode],
-    childType: "Folder",
-    children: [examsFolder._id, ...otherFolderDocs.map((doc) => doc._id)],
-  });
-
-  return yearFolder;
-};
-
+// Backfill missing years only from the maintenance script
 export const bootstrapCourseFolders = async (courseCode) => {
-  const currentYear = new Date().getFullYear();
-  const targetYears = Array.from({ length: 5 }, (_, i) =>
-    (currentYear - i).toString(),
-  );
-
-  // Fetch existing course with children names to avoid duplicates (case-insensitive)
+  const currentYear = Number(academicTerm().currentYear);
+  const targetYears = yearChoices(currentYear);
   const course = await CourseModel.findOne({
     code: new RegExp("^" + courseCode + "$", "i"),
   }).populate("children", "name");
@@ -73,14 +81,12 @@ export const bootstrapCourseFolders = async (courseCode) => {
   const newYearFolderIds = [];
 
   for (const year of missingYears) {
-    const yearFolder = await createYearFolderWithDefaultStructure(
-      year,
-      actualCourseCode,
-    );
+    const nodes = buildYear(year, actualCourseCode);
+    await FolderModel.insertMany(nodes);
+    const yearFolder = nodes.at(-1);
     newYearFolderIds.push(yearFolder._id);
   }
 
-  // Update Course with ONLY the newly created year folders
   await CourseModel.findOneAndUpdate(
     { _id: course._id },
     { $push: { children: { $each: newYearFolderIds } } },

@@ -7,16 +7,13 @@ import { normalizeCourseCode } from "@/lib/course-code";
 import { API_BASE_URL } from "@/apis/server";
 
 const CourseLinking = () => {
-  // UI State for active tab
-  const [activeTab, setActiveTab] = useState("manual"); // 'manual' or 'bulk'
+  const [activeTab, setActiveTab] = useState("manual");
 
-  // Bulk Linking States
   const [file, setFile] = useState(null);
   const [uploading, setUploading] = useState(false);
   const [results, setResults] = useState(null);
   const [error, setError] = useState(null);
 
-  // Manual Linking States
   const [manualOldCode, setManualOldCode] = useState("");
   const [manualNewCode, setManualNewCode] = useState("");
   const [manualLoading, setManualLoading] = useState(false);
@@ -38,15 +35,13 @@ const CourseLinking = () => {
 
     const formData = new FormData();
     formData.append("file", file);
+    if (results?.preview) formData.append("apply", "true");
 
     try {
       const response = await fetch(
         `${API_BASE_URL}api/admin/courses/bulk-link`,
         {
           method: "POST",
-          headers: {
-            Authorization: "Bearer admin-coursehub-cc23-golang",
-          },
           body: formData,
           credentials: "include",
         },
@@ -61,10 +56,12 @@ const CourseLinking = () => {
       )
         throw Error();
       setResults(summary);
-      document.getElementById("csv-upload").value = "";
-      setFile(null);
+      if (!summary.preview) {
+        document.getElementById("csv-upload").value = "";
+        setFile(null);
+      }
     } catch {
-      setError("Couldn’t link these courses. Check your CSV and try again.");
+      setError("Couldn't link these courses. Check your CSV and try again.");
     } finally {
       setUploading(false);
     }
@@ -91,7 +88,6 @@ const CourseLinking = () => {
           method: "POST",
           headers: {
             "Content-Type": "application/json",
-            Authorization: "Bearer admin-coursehub-cc23-golang",
           },
           body: JSON.stringify({
             legacyCode: oldCode,
@@ -101,12 +97,22 @@ const CourseLinking = () => {
       );
 
       if (!response.ok) throw Error();
-      setManualSuccess(oldCode + " linked to " + newCode + ".");
+      const { impact } = await response.json();
+      const conflicts = impact?.conflicts?.join(", ");
+      setManualSuccess(
+        oldCode +
+          " linked to " +
+          newCode +
+          "." +
+          (conflicts
+            ? " Kept both sets of folders for " + conflicts + "."
+            : ""),
+      );
       setManualOldCode("");
       setManualNewCode("");
     } catch {
       setManualError(
-        "Couldn’t link these courses. Check both codes and try again.",
+        "Couldn't link these courses. Check both codes and try again.",
       );
     } finally {
       setManualLoading(false);
@@ -121,7 +127,7 @@ const CourseLinking = () => {
       <div className="max-w-[820px]">
         <PageHeading
           title="Course linking"
-          description="Show a legacy course’s folders under a new code. Both courses keep their existing years and files."
+          description="Show a legacy course's folders under a new code. Both courses keep their existing years and files."
         />
         <form
           className="rounded-xl border wrap-anywhere"
@@ -237,11 +243,33 @@ const CourseLinking = () => {
                 }
               >
                 <AlertTitle>
-                  {results.success} linked · {results.failed} failed
+                  {results.success} {results.preview ? "ready" : "linked"} ·{" "}
+                  {results.failed} failed
                 </AlertTitle>
                 <AlertDescription>
+                  {results.preview &&
+                    "Review the pairs before linking. Nothing has changed yet."}
+                  <ul>
+                    {results.links.map(
+                      (
+                        { oldCode, newCode, years, conflicts, emptyFolders },
+                        i,
+                      ) => (
+                        <li key={i}>
+                          {oldCode} → {newCode} ·{" "}
+                          {years.join(", ") || "No new years"}
+                          {conflicts.length
+                            ? " · Keep both for " + conflicts.join(", ")
+                            : ""}
+                          {emptyFolders > 0
+                            ? " · Replace " + emptyFolders + " empty folders"
+                            : ""}
+                        </li>
+                      ),
+                    )}
+                  </ul>
                   {results.failed > 0
-                    ? "Check the following pairs and upload only the failed rows."
+                    ? "Check the following pairs. Invalid rows will be skipped."
                     : !results.success
                       ? "No course pairs were found. Check the column order."
                       : null}
@@ -257,12 +285,20 @@ const CourseLinking = () => {
             )}
           </div>
           <FormFooter note="Shared folders remain accessible from both courses.">
-            <Button disabled={busy || (!manual && !file)} type="submit">
+            <Button
+              disabled={
+                busy ||
+                (!manual && (!file || (results?.preview && !results.success)))
+              }
+              type="submit"
+            >
               {busy
                 ? "Processing…"
                 : manual
                   ? "Link courses"
-                  : "Upload and link"}
+                  : results?.preview
+                    ? "Link reviewed pairs"
+                    : "Preview links"}
             </Button>
           </FormFooter>
         </form>

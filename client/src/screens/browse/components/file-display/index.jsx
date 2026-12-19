@@ -2,15 +2,15 @@ import { canViewFile } from "../../../../utils/folder-utils";
 import { isReadOnly } from "../../../../utils/user-courses";
 import { FileStatus } from "../../../../components/ui/file-status";
 import "./styles.scss";
-import { useState, useId, useRef } from "react";
+import { useState, useId, useRef, useEffect } from "react";
 import { fileDetails, formatFileSize } from "../../../../utils/format-file";
 import { toast } from "../../../../feedback";
 import { useDispatch, useSelector } from "react-redux";
 import downloadIcon from "@/assets/icons/download-file.svg";
-import API_BASE_URL from "../../../../api/server";
 import {
+  thumbnailSource,
   getThumbnail,
-  getFileDownloadLink,
+  fileUrl,
   renameFile,
 } from "../../../../api/file";
 import {
@@ -20,25 +20,59 @@ import {
 import { FileReviewDialog } from "../../../../components/ui/file-review-dialog";
 import { ItemName, ItemButton, DeleteItem } from "../item-name";
 
-function Thumbnail({ url, fileId, type }) {
-  const [replacement, setReplacement] = useState();
-  const src = replacement === undefined ? url : replacement;
+function Thumbnail({ url, fileId, type, approved }) {
+  const [src, setSrc] = useState(url);
+  const box = useRef(null);
+  const renewed = useRef(false);
+  const requested = useRef(false);
+  useEffect(() => {
+    if (src || !approved || !fileId || requested.current) return;
+    let closed = false,
+      timer;
+    const observer = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting || closed) return;
+      observer.disconnect();
+      requested.current = true;
+      getThumbnail(fileId, true).then((next) => {
+        if (closed) return;
+        if (next && next !== url && !renewed.current) {
+          setSrc(next);
+          return;
+        }
+        // Give the thumbnail worker time to finish before one last try
+        timer = setTimeout(async () => {
+          const ready = await getThumbnail(fileId);
+          if (!closed && ready && ready !== url) setSrc(ready);
+        }, 3000);
+      });
+    });
+    observer.observe(box.current);
+    return () => {
+      closed = true;
+      observer.disconnect();
+      clearTimeout(timer);
+    };
+  }, [src, approved, fileId, url]);
   const recover = async () => {
-    if (replacement !== undefined || !fileId) {
-      setReplacement(null);
+    if (!approved || !fileId || renewed.current || requested.current) {
+      setSrc(null);
       return;
     }
-    try {
-      const next = await getThumbnail(fileId);
-      setReplacement(typeof next === "string" && next !== url ? next : null);
-    } catch {
-      setReplacement(null);
-    }
+    renewed.current = true;
+    const next = await getThumbnail(fileId);
+    setSrc(next && next !== src ? next : null);
   };
   return (
-    <div className="img-preview">
+    <div ref={box} className="img-preview">
       {src ? (
-        <img loading="lazy" alt="" src={src} onError={recover} />
+        <img
+          loading="lazy"
+          alt=""
+          src={thumbnailSource(src)}
+          referrerPolicy="no-referrer"
+          crossOrigin={src.startsWith("/api/") ? "use-credentials" : undefined}
+          onError={recover}
+        />
       ) : (
         type || "File"
       )}
@@ -48,14 +82,11 @@ function Thumbnail({ url, fileId, type }) {
 const FileDisplay = ({ file, isMobileView = false }) => {
   const user = useSelector((state) => state.user.user);
   const [review, setReview] = useState(null);
-  const { stem, extension, contributor } = fileDetails(file.name);
+  const { stem, extension, contributor } = fileDetails(file);
   const type = extension.slice(1).toUpperCase();
   const isLoggedIn = useSelector((state) => state.user?.loggedIn);
   const currCourseCode = useSelector(
     (state) => state.fileBrowser?.currentCourseCode,
-  );
-  const currFolderId = useSelector(
-    (state) => state.fileBrowser?.currentFolder?._id,
   );
   const isReadOnlyCourse = isReadOnly(user, currCourseCode);
 
@@ -68,55 +99,27 @@ const FileDisplay = ({ file, isMobileView = false }) => {
   if (!canViewFile(file, user?.isBR)) {
     return null;
   }
-  const preview_url = file.webUrl;
   const thumbnailUrl =
     typeof file.thumbnail === "string" ? file.thumbnail : file.thumbnail?.url;
 
-  const handleRename = async (name) =>
-    (await renameFile(file._id, name)).file.name;
-  const handleDownload = async () => {
+  const handleRename = async (name) => (await renameFile(file._id, name)).file;
+  const openFile = (action) => {
     if (!isLoggedIn) {
-      toast.error("Please login to download.");
+      toast.error("Please log in to " + action + " this file.");
       return;
     }
-
-    try {
-      const link = await getFileDownloadLink(file.webUrl);
-      const a = document.createElement("a");
-      a.href = link;
-      a.download = file.name;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-    } catch {
-      toast.error("Couldn’t start the download. Try again.");
-    }
-  };
-
-  const handlePreview = async () => {
-    if (!isLoggedIn) {
-      toast.error("Please login to preview file.");
-      return;
-    }
-
-    const isPdf = file.name.toLowerCase().endsWith(".pdf");
-    if (isPdf) {
-      window.open(
-        `${API_BASE_URL}/api/contribution/view/${file._id}`,
-        "_blank",
-      );
-    } else {
-      window.open(preview_url, "_blank");
-    }
+    // Open downloads separately so a failed request leaves the course open
+    window.open(fileUrl(file._id, action), "_blank", "noopener,noreferrer");
   };
 
   return (
     <div className="file-display">
       <div className="file-preview">
         <Thumbnail
-          key={thumbnailUrl}
+          key={file._id + ":" + thumbnailUrl}
+          approved={file.isVerified === true}
           url={thumbnailUrl}
-          fileId={file.fileId}
+          fileId={file._id}
           type={type}
         />
         <div className="file-tools">
@@ -128,7 +131,7 @@ const FileDisplay = ({ file, isMobileView = false }) => {
             className="download"
             label={`Download ${stem}`}
             title="Download"
-            onClick={handleDownload}
+            onClick={() => openFile("download")}
           >
             <img src={downloadIcon} alt="" width="18" height="18" />
           </ItemButton>
@@ -147,7 +150,7 @@ const FileDisplay = ({ file, isMobileView = false }) => {
         <button
           type="button"
           className="view"
-          onClick={handlePreview}
+          onClick={() => openFile("preview")}
           aria-label={`View ${stem}`}
           aria-describedby={detailsId}
         >
@@ -169,9 +172,9 @@ const FileDisplay = ({ file, isMobileView = false }) => {
       </div>
       {review && canManage && (
         <FileReviewDialog
+          inBrowse
           action={review}
           file={file}
-          folderId={currFolderId}
           courseCode={currCourseCode}
           onReviewed={() => {
             dispatch(
@@ -180,7 +183,7 @@ const FileDisplay = ({ file, isMobileView = false }) => {
                 : UpdateFileVerificationStatus(file._id, true),
             );
             setReview(null);
-            // The Verify button no longer exists when the dialog closes.
+            // Move focus to Download once Verify disappears
             if (review === "verify")
               requestAnimationFrame(() =>
                 download.current?.focus({ preventScroll: true }),

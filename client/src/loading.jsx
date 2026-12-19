@@ -5,7 +5,7 @@ import { getUser } from "./api/user";
 import { fetchUserCoursesData } from "./api/course";
 import { toast } from "./feedback";
 import Loader from "./components/loader";
-import { LoginUser } from "./actions/user-actions";
+import { LoginUser, UpdateCourseHistory } from "./actions/user-actions";
 import { useDispatch } from "react-redux";
 
 const LoadingPage = () => {
@@ -13,12 +13,15 @@ const LoadingPage = () => {
   const dispatch = useDispatch();
 
   useEffect(() => {
+    let active = true;
     async function loadData() {
       let user;
       try {
         const { data } = await getUser();
+        if (!active) return;
         user = data;
       } catch (err) {
+        if (!active) return;
         console.error("Failed to fetch user:", err);
         toast.error("Session expired. Please log in again.");
         return navigate("/", { replace: true });
@@ -29,21 +32,21 @@ const LoadingPage = () => {
         return navigate("/", { replace: true });
       }
 
-      try {
-        const { courses, previousCourses } = await fetchUserCoursesData(user);
-        user.courses = courses;
-        user.previousCourses = previousCourses;
-      } catch (err) {
-        console.error("Failed to fetch courses:", err);
-        user.courses = user.courses || [];
-        user.previousCourses = user.previousCourses || [];
-      }
-
-      dispatch(LoginUser(user));
+      const { current, history } = fetchUserCoursesData(user.refresh);
+      const courses = await current;
+      if (!active) return;
+      dispatch(LoginUser({ ...user, courses: courses ?? user.courses ?? [] }));
+      // The reducer checks the session if history arrives after navigation
+      history.then((previous) => {
+        if (previous) dispatch(UpdateCourseHistory(user.sessionTag, previous));
+      });
       navigate(takeDestination() || "/dashboard", { replace: true });
     }
 
     loadData();
+    return () => {
+      active = false;
+    };
   }, [dispatch, navigate]);
 
   return (

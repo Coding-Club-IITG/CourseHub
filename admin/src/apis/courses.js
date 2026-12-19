@@ -1,13 +1,9 @@
 import { API_BASE_URL } from "./server.js";
 
-// Fetch all courses
 export const fetchCourses = async () => {
   try {
     const response = await fetch(`${API_BASE_URL}api/admin/dbcourses`, {
       credentials: "include",
-      headers: {
-        Authorization: "Bearer admin-coursehub-cc23-golang",
-      },
     });
     if (!response.ok) {
       throw new Error(`Failed to load courses (${response.status})`);
@@ -33,7 +29,6 @@ export const fetchCourses = async () => {
   }
 };
 
-// Update course name
 export const updateCourseName = async (code, newName, newCode) => {
   try {
     const safeCode = code.toLowerCase().trim();
@@ -43,7 +38,6 @@ export const updateCourseName = async (code, newName, newCode) => {
         method: "PATCH",
         headers: {
           "Content-Type": "application/json",
-          Authorization: "Bearer admin-coursehub-cc23-golang",
         },
         body: JSON.stringify({ name: newName, newCode }),
         credentials: "include",
@@ -57,115 +51,46 @@ export const updateCourseName = async (code, newName, newCode) => {
   }
 };
 
-// Create a new course
-const createCourse = async (code, name) => {
-  try {
-    const response = await fetch(`${API_BASE_URL}api/course/create/${code}`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: "Bearer admin-coursehub-cc23-golang",
-      },
-      body: JSON.stringify({ name }),
-      credentials: "include",
-    });
-    if (!response.ok) throw new Error("Unable to create course");
-    return await response.json();
-  } catch (error) {
-    console.error("Error creating course:", error);
-    throw error;
+export async function importCourses(file, revision, approved = []) {
+  const body = new FormData();
+  body.set("file", file);
+  if (revision) {
+    body.set("revision", revision);
+    body.set("approved", JSON.stringify(approved));
   }
-};
+  const response = await fetch(`${API_BASE_URL}api/admin/courses/upload`, {
+    method: "POST",
+    credentials: "include",
+    body,
+  });
+  const data = await response.json();
+  if (!response.ok)
+    throw new Error(data.message || "Course import unavailable.");
+  return data;
+}
 
-// Bulk sync courses from CSV data
-export const bulkSyncCourses = async (analysis, onProgress = null) => {
-  const results = {
-    created: [],
-    updated: [],
-    skipped: [],
-    errors: [],
-  };
-
-  // Only process courses that need changes
-  const coursesToProcess = [];
-
-  // Add missing courses (need to be created)
-  if (analysis.missingCourses && analysis.missingCourses.length > 0) {
-    coursesToProcess.push(...analysis.missingCourses);
-  }
-
-  // Add courses with name mismatches (need to be updated)
-  if (analysis.nameConflicts && analysis.nameConflicts.length > 0) {
-    coursesToProcess.push(
-      ...analysis.nameConflicts.map((conflict) => ({
-        code: conflict.code,
-        name: conflict.csvName,
-      })),
-    );
-  }
-
-  const total = coursesToProcess.length;
-  let processed = 0;
-
-  if (total === 0) {
-    // No courses need processing
-    if (onProgress) {
-      onProgress(0, 0);
-    }
-    return results;
-  }
-
-  for (const course of coursesToProcess) {
-    try {
-      // Check if this is a missing course (needs creation) or existing course (needs update)
-      const isMissingCourse =
-        analysis.missingCourses &&
-        analysis.missingCourses.some((c) => c.code === course.code);
-
-      if (isMissingCourse) {
-        // Create new course
-        const createResponse = await createCourse(course.code, course.name);
-        if (createResponse.message === "Course created successfully") {
-          results.created.push(course);
-        } else {
-          results.errors.push({ course, error: "Failed to create course" });
-        }
-      } else {
-        // Update existing course name
-        const updateResponse = await updateCourseName(course.code, course.name);
-        if (updateResponse && updateResponse.code) {
-          results.updated.push(course);
-        } else {
-          results.errors.push({
-            course,
-            error: "Failed to update course name",
-          });
-        }
-      }
-    } catch (error) {
-      results.errors.push({ course, error: error.message });
-    }
-
-    processed++;
-    if (onProgress) {
-      onProgress(processed, total);
-    }
-  }
-
-  return results;
-};
-
-// Delete a course
-export const deleteCourse = async (code) => {
+// Preview which files would be deleted or kept
+export async function retirementImpact(code) {
+  const result = await fetch(
+    API_BASE_URL +
+      "api/admin/course/" +
+      encodeURIComponent(code) +
+      "/retirement",
+    { credentials: "include" },
+  );
+  if (!result.ok) throw new Error("Could not review course");
+  return result.json();
+}
+export const deleteCourse = async (code, revision) => {
   try {
     const safeCode = code.toLowerCase().trim();
     const response = await fetch(
       `${API_BASE_URL}api/admin/course/${safeCode}/delete`,
       {
         method: "DELETE",
+        body: JSON.stringify({ revision }),
         headers: {
           "Content-Type": "application/json",
-          Authorization: "Bearer admin-coursehub-cc23-golang",
         },
         credentials: "include",
       },
@@ -189,7 +114,6 @@ export const fetchCourseDashboardData = async (code) => {
     const response = await fetch(
       `${API_BASE_URL}api/admin/course/${safeCode}/dashboard`,
       {
-        headers: { Authorization: "Bearer admin-coursehub-cc23-golang" },
         credentials: "include",
       },
     );
@@ -204,14 +128,23 @@ export const fetchCourseDashboardData = async (code) => {
   }
 };
 
-export const handleContribution = async (contributionId, action) => {
+export const handleContribution = async (
+  submission,
+  action,
+  pending,
+  reason,
+) => {
   const response = await fetch(`${API_BASE_URL}api/admin/contribution/action`, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
-      Authorization: "Bearer admin-coursehub-cc23-golang",
     },
-    body: JSON.stringify({ contributionId, action }),
+    body: JSON.stringify({
+      submission,
+      reason,
+      action,
+      files: pending.map(({ _id, name }) => ({ id: _id, name })),
+    }),
     credentials: "include",
   });
   if (!response.ok) {
@@ -220,45 +153,12 @@ export const handleContribution = async (contributionId, action) => {
   return await response.json();
 };
 
-export const deleteNode = async (type, id) => {
-  const response = await fetch(`${API_BASE_URL}api/admin/node/${type}/${id}`, {
-    method: "DELETE",
-    headers: {
-      "Content-Type": "application/json",
-      Authorization: "Bearer admin-coursehub-cc23-golang",
-    },
-    credentials: "include",
-  });
-  if (!response.ok) {
-    const errorData = await response.json().catch(() => ({}));
-    throw new Error(errorData.message || "Failed to delete Item");
-  }
-};
-
-export const getFileDownloadUrl = async (fileId) => {
-  try {
-    const response = await fetch(`${API_BASE_URL}api/file/download/${fileId}`, {
-      headers: {
-        Authorization: "Bearer admin-coursehub-cc23-golang",
-      },
-      credentials: "include",
-    });
-    if (!response.ok) {
-      throw new Error("Failed to get download link");
-    }
-    return await response.json(); // { url: "..." }
-  } catch (error) {
-    console.error("Error getting download link:", error);
-    throw error;
-  }
-};
-
-export const fetchAllPendingContributions = async () => {
+export const fetchPendingContributions = async (before) => {
   try {
     const response = await fetch(
-      `${API_BASE_URL}api/admin/contribution/pending`,
+      `${API_BASE_URL}api/admin/contribution/pending` +
+        (before ? "?before=" + encodeURIComponent(before) : ""),
       {
-        headers: { Authorization: "Bearer admin-coursehub-cc23-golang" },
         credentials: "include",
       },
     );

@@ -4,7 +4,9 @@ import { ListError } from "@/components/ui/list-error";
 import ContributionReviews from "@/components/contribution-reviews";
 import { Link, useParams } from "react-router-dom";
 import { useEffect, useState } from "react";
-import { fetchCourseDashboardData, deleteNode } from "@/apis/courses";
+import { useDeletion, removalMessage } from "../../../ui/deletion";
+import { API_BASE_URL } from "@/apis/server";
+import { fetchCourseDashboardData } from "@/apis/courses";
 import {
   FiFolder,
   FiFile,
@@ -34,7 +36,7 @@ function CourseTree({
       {nodes.map((node) => {
         const folder = Array.isArray(node.children);
         const size = node.children?.length;
-        const label = folder ? node.name : visibleFilename(node.name);
+        const label = folder ? node.name : visibleFilename(node);
         const key = branch + node._id;
         const fullPath = path + " / " + label;
         const open = expanded.has(key);
@@ -136,6 +138,11 @@ function CourseContent({ code }) {
   }, [code, revision]);
   const loading = result?.code !== code || result.revision !== revision;
   const [target, setTarget] = useState(null);
+  const deletion = useDeletion(
+    API_BASE_URL + "api/admin",
+    target?.type,
+    target?.id,
+  );
   if (loading)
     return (
       <div className="admin-page" role="status">
@@ -146,7 +153,7 @@ function CourseContent({ code }) {
     return (
       <div className="admin-page">
         <ListError
-          title="Couldn’t load the course dashboard"
+          title="Couldn't load the course dashboard"
           onRetry={loadData}
         />
       </div>
@@ -242,18 +249,17 @@ function CourseContent({ code }) {
           title={"Delete " + target.type + "?"}
           confirm={"Delete " + target.type}
           onCancel={() => setTarget(null)}
-          onConfirm={() => deleteNode(target.type, target.id)}
-          onSuccess={() => {
+          onConfirm={deletion.remove}
+          disabled={!deletion.ready}
+          onSuccess={(result) => {
             setTarget(null);
             loadData();
-            toast.success("Item deleted.");
+            toast.success(removalMessage(result, "Item"));
           }}
-          failure="Couldn’t delete this item. Try again."
+          failure="Couldn't delete this item. Close and review it again."
         >
           <p className="font-bold text-foreground mb-2">{target.path}</p>
-          This permanently deletes the {target.type}
-          {target.type === "folder" ? " and its contents" : ""} everywhere it is
-          referenced, including linked courses. This cannot be undone.
+          {deletion.description}
         </ConfirmDialog>
       )}
     </div>

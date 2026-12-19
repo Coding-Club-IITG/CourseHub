@@ -1,3 +1,6 @@
+// node --env-file=server/.env server/scripts/reverse-migrate-folders-to-single-course.js
+// Rollback keeps only the first course and drops all other folder links
+
 import mongoose from "mongoose";
 import config from "../config/default.js";
 import { FolderModel } from "../modules/course/course.model.js";
@@ -10,7 +13,6 @@ async function reverseMigrate() {
 
     console.log("Starting reversal of migration...");
 
-    // This converts the 'courses' field (array) back to 'course' field (first element of array)
     const result = await FolderModel.updateMany(
       { courses: { $exists: true, $ne: [] } },
       [

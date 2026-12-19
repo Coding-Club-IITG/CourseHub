@@ -30,6 +30,7 @@ const adminPages = [
     "/admin/courses-without-br",
     () => <Navigate replace to="/admin/courses?br=missing" />,
   ],
+  ["/admin/semester", ExamDates],
   ["/admin/exam-dates", ExamDates],
   ["/admin/pending-approvals", PendingApprovals],
 ];

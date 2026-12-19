@@ -1,6 +1,6 @@
 import mongoose from "mongoose";
 
-// Fixed _id of the single exam dates record, so concurrent upserts cannot create duplicates.
+// Use one ID so simultaneous saves can't create two schedules
 export const EXAM_DATES_ID = new mongoose.Types.ObjectId(
   "000000000000000000e0a710",
 );

@@ -11,10 +11,9 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { useState, useEffect } from "react";
 import {
   fetchStudents,
-  searchStudents,
+  fetchStudentCourses,
   refreshStudentCourses,
   deleteStudent,
-  semesterReset,
 } from "@/apis/student";
 import { deleteBR } from "@/apis/br";
 import { ListError } from "@/components/ui/list-error";
@@ -22,6 +21,33 @@ import { ConfirmDialog } from "@/components/ui/modal";
 import AddBRs from "../components/add-brs";
 import { FiPlus, FiChevronDown, FiX } from "react-icons/fi";
 import { toast } from "../feedback";
+function CurrentCourses({ id }) {
+  const [courses, setCourses] = useState(null);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    const controller = new AbortController();
+    fetchStudentCourses(id, controller.signal)
+      .then(setCourses)
+      .catch(() => {
+        if (!controller.signal.aborted) setFailed(true);
+      });
+    return () => controller.abort();
+  }, [id]);
+  if (failed) return <span role="alert">Couldn't load courses.</span>;
+  if (!courses) return <span role="status">Loading courses…</span>;
+  return courses.length
+    ? courses.map(({ code }, i) => (
+        <Badge
+          variant="outline"
+          className="bg-background font-normal"
+          key={code + i}
+        >
+          {code}
+        </Badge>
+      ))
+    : "None";
+}
+
 function StudentRow({ student, open, toggle, confirm }) {
   const {
     _id: id,
@@ -32,7 +58,6 @@ function StudentRow({ student, open, toggle, confirm }) {
     email,
     department,
     isBR,
-    courses,
   } = student;
   const pending = rollNumber === "PENDING";
   const identity = pending ? email : `${name} (${rollNumber})`;
@@ -95,17 +120,7 @@ function StudentRow({ student, open, toggle, confirm }) {
                 <div>
                   <strong>Current courses</strong>
                   <div className="mt-1 flex flex-wrap gap-1.5">
-                    {courses?.length
-                      ? courses.map(({ code }, i) => (
-                          <Badge
-                            variant="outline"
-                            className="bg-background font-normal"
-                            key={code + i}
-                          >
-                            {code}
-                          </Badge>
-                        ))
-                      : "None"}
+                    <CurrentCourses id={id} />
                   </div>
                 </div>
               )}
@@ -113,9 +128,9 @@ function StudentRow({ student, open, toggle, confirm }) {
                 {!pending && (
                   <Button
                     variant="outline"
-                    onClick={() => action("refresh", "Reset courses")}
+                    onClick={() => action("refresh", "Refresh lists")}
                   >
-                    Reset courses
+                    Refresh lists
                   </Button>
                 )}
                 {isBR && (
@@ -158,58 +173,51 @@ export default function Students() {
 
   const [rowConfirm, setRowConfirm] = useState(null);
 
-  const [showResetConfirm, setShowResetConfirm] = useState(false);
-  // BR searches include pending registrations and stay local to the BR list.
-  const query = showBROnly ? "" : searchQuery.trim();
+  const [page, setPage] = useState(1);
+  const query = searchQuery.trim();
   const loadStudents = () => setRevision((value) => value + 1);
 
   useEffect(() => {
-    let active = true;
+    const controller = new AbortController();
+    const { signal } = controller;
     const timer = setTimeout(
       async () => {
-        const request = { query, showBROnly, revision };
+        const request = { query, showBROnly, revision, page };
         try {
-          const { students } = query
-            ? await searchStudents(query)
-            : await fetchStudents(showBROnly);
-          if (active) setResult({ ...request, students });
+          const data = await fetchStudents({ ...request, signal });
+          if (signal.aborted) return;
+          // A deletion can leave the last page empty
+          if (page > Math.max(1, data.pageCount))
+            setPage(Math.max(1, data.pageCount));
+          else setResult({ ...request, ...data });
         } catch {
-          if (active) setResult({ ...request, error: true });
+          if (!signal.aborted) setResult({ ...request, error: true });
         }
       },
-      query ? 500 : 0,
+      query && page === 1 ? 300 : 0,
     );
     return () => {
-      active = false;
+      controller.abort();
       clearTimeout(timer);
     };
-  }, [query, showBROnly, revision]);
+  }, [query, showBROnly, revision, page]);
 
   const isLoading =
     result?.query !== query ||
     result.showBROnly !== showBROnly ||
-    result.revision !== revision;
+    result.revision !== revision ||
+    result.page !== page;
   const searching = isLoading && !!query;
   const error = result?.error;
-  const rows = result?.students ?? [];
-  const term = searchQuery.trim().toLowerCase();
-  const students =
-    showBROnly && term
-      ? rows.filter((br) =>
-          [br.email, br.name, br.rollNumber].some((value) =>
-            String(value ?? "")
-              .toLowerCase()
-              .includes(term),
-          ),
-        )
-      : rows;
+  const term = query;
+  const students = result?.students ?? [];
 
   const handleToggleExpand = (id) =>
     setExpandedId((prev) => (prev === id ? null : id));
 
   const complete = (message) => {
     setRowConfirm(null);
-    setShowResetConfirm(false);
+
     loadStudents();
     toast.success(message);
   };
@@ -217,7 +225,7 @@ export default function Students() {
     <div className="admin-page">
       <PageHeading
         title="Students"
-        count={!isLoading && !error ? students.length : null}
+        count={!isLoading && !error ? result.total : null}
       >
         <Button className="max-sm:w-full" onClick={() => setShowAddModal(true)}>
           <FiPlus /> Add BRs
@@ -232,6 +240,7 @@ export default function Students() {
         value={searchQuery}
         onChange={(value) => {
           setExpandedId(null);
+          setPage(1);
           setSearchQuery(value);
         }}
       >
@@ -245,6 +254,7 @@ export default function Students() {
             navigate(br ? "/admin/students?br=only" : "/admin/students", {
               replace: true,
             });
+            setPage(1);
             setSearchQuery("");
             setExpandedId(null);
           }}
@@ -253,7 +263,7 @@ export default function Students() {
       {isLoading ? (
         <p role="status">{searching ? "Searching…" : "Loading students…"}</p>
       ) : error ? (
-        <ListError title="Couldn’t load students" onRetry={loadStudents} />
+        <ListError title="Couldn't load students" onRetry={loadStudents} />
       ) : !students.length ? (
         <EmptyState
           title={
@@ -294,20 +304,30 @@ export default function Students() {
           </tbody>
         </Table>
       )}
-      <div className="mt-6 flex items-center flex-wrap justify-between gap-2">
-        <span className="text-sm text-muted-foreground">
-          Semester change · All students
-        </span>
-        <Button
-          size="sm"
-          variant="ghost"
-          className="text-danger"
-          onClick={() => setShowResetConfirm(true)}
+      {!isLoading && !error && result.pageCount > 1 && (
+        <nav
+          className="mt-4 flex items-center justify-center gap-3"
+          aria-label="Student pages"
         >
-          Semester reset
-        </Button>
-      </div>
-
+          <Button
+            variant="outline"
+            disabled={page === 1}
+            onClick={() => setPage(page - 1)}
+          >
+            Previous
+          </Button>
+          <span>
+            Page {page} of {result.pageCount}
+          </span>
+          <Button
+            variant="outline"
+            disabled={page === result.pageCount}
+            onClick={() => setPage(page + 1)}
+          >
+            Next
+          </Button>
+        </nav>
+      )}
       {rowConfirm && (
         <ConfirmDialog
           title={rowConfirm.action + "?"}
@@ -325,37 +345,19 @@ export default function Students() {
                 ? "Student deleted."
                 : rowConfirm.type === "removeBR"
                   ? "BR access removed."
-                  : "Courses reset.",
+                  : "Refresh requested.",
             )
           }
-          failure="Couldn’t update this student. Try again."
+          failure="Couldn't update this student. Try again."
           onCancel={() => setRowConfirm(null)}
         >
           {rowConfirm.type === "delete"
-            ? `Delete ${rowConfirm.label}? This will permanently remove their student record and cannot be undone.`
+            ? `Delete ${rowConfirm.label}? This permanently removes their profile, signs them out and removes BR access. Approved files stay available. They can sign in again as a student.`
             : rowConfirm.type === "removeBR"
-              ? `Remove BR privileges from ${rowConfirm.label}? This may leave courses without an enrolled BR.`
-              : `Reset courses for ${rowConfirm.label}? Their courses will be re-fetched the next time they log in.`}
+              ? `Remove BR privileges from ${rowConfirm.label}? This may leave current or past courses without BR coverage.`
+              : `Refresh lists for ${rowConfirm.label}? Their lists will reload from the latest available records on their next visit.`}
         </ConfirmDialog>
       )}
-      {showResetConfirm && (
-        <ConfirmDialog
-          title="Reset all students’ courses?"
-          confirm="Reset everyone"
-          onConfirm={semesterReset}
-          onSuccess={() => complete("Semester reset complete.")}
-          onCancel={() => setShowResetConfirm(false)}
-          failure="Semester reset failed. Try again."
-        >
-          <strong className="block text-foreground mb-3">
-            All students, including those outside this view
-          </strong>
-          This deletes all course update records and clears every student’s
-          course list. Courses will be fetched again on next sign-in. This
-          cannot be undone.
-        </ConfirmDialog>
-      )}
-
       {showAddModal && (
         <AddBRs
           onSuccess={loadStudents}

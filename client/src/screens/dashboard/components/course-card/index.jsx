@@ -30,7 +30,7 @@ const CourseCard = ({
         location.reload();
       }
     } catch {
-      setError("Couldn’t remove this course. Try again.");
+      setError("Couldn't remove this course. Try again.");
       setIsRemoving(false);
     }
   };

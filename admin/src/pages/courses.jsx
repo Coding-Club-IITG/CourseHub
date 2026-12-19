@@ -9,9 +9,9 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ListError } from "@/components/ui/list-error";
 import { Badge } from "@/components/ui/badge";
-import { ConfirmDialog } from "@/components/ui/modal";
+import RetireCourse from "@/components/retire-course";
 import CourseImport from "@/components/course-import";
-import { fetchCourses, updateCourseName, deleteCourse } from "@/apis/courses";
+import { fetchCourses, updateCourseName } from "@/apis/courses";
 import { normalizeCourseCode as normalize } from "@/lib/course-code";
 
 function duplicateCodes(courses) {
@@ -72,7 +72,6 @@ function Courses() {
   const [editedCode, setEditedCode] = useState("");
   const [editedName, setEditedName] = useState("");
 
-  // Delete states
   const [courseToDelete, setCourseToDelete] = useState(null);
   const [saving, setSaving] = useState(false);
   const [editError, setEditError] = useState("");
@@ -137,18 +136,19 @@ function Courses() {
       cancelEdit();
       toast.success(updated.code + " updated.");
     } catch {
-      setEditError("Couldn’t save. Check the code and name, then try again.");
+      setEditError("Couldn't save. Check the code and name, then try again.");
     } finally {
       setSaving(false);
     }
   };
-  const deleted = ({ affectedUsers }) => {
+  const deleted = ({ affectedUsers, cleanupPending }) => {
     if (duplicates.has(normalize(courseToDelete.code)))
       setListStatus("loading");
     else setCourses((rows) => rows.filter((c) => c !== courseToDelete));
     toast.success(
       courseToDelete.code +
-        " deleted." +
+        " retired." +
+        (cleanupPending ? " Storage cleanup queued." : "") +
         (Number.isInteger(affectedUsers)
           ? " " +
             affectedUsers +
@@ -217,7 +217,7 @@ function Courses() {
         <p role="status">Loading courses…</p>
       ) : listStatus === "error" ? (
         <ListError
-          title="Couldn’t load courses"
+          title="Couldn't load courses"
           onRetry={() => setListStatus("loading")}
         />
       ) : (
@@ -263,7 +263,7 @@ function Courses() {
                 role="status"
               >
                 {missing
-                  ? "These courses have no enrolled branch representative."
+                  ? "No active BR has a verified current or past registration in these courses."
                   : "Checking BR coverage…"}
                 {missing && (
                   <Link
@@ -424,7 +424,7 @@ function Courses() {
                                   variant="ghost"
                                   size="icon"
                                   disabled={saving}
-                                  title={`Delete ${code}`}
+                                  title={`Retire ${code}`}
                                   className="text-danger"
                                   onClick={() => setCourseToDelete(course)}
                                 >
@@ -485,28 +485,17 @@ function Courses() {
       )}
       {showUploadModal && (
         <CourseImport
-          courses={courses}
           onClose={() => setShowUploadModal(false)}
           onSync={() => setListStatus("loading")}
         />
       )}
       {courseToDelete && (
-        <ConfirmDialog
-          title={`Delete ${courseToDelete.code}?`}
-          confirm="Delete course"
-          onConfirm={() => deleteCourse(courseToDelete.code)}
+        <RetireCourse
+          key={courseToDelete._id}
+          course={courseToDelete}
           onCancel={() => setCourseToDelete(null)}
           onSuccess={deleted}
-          failure="Couldn’t delete this course. Try again."
-        >
-          <p>
-            <strong>{courseToDelete.code}</strong> {courseToDelete.name}
-          </p>
-          <p className="mt-3">
-            This removes the course from all users and permanently deletes all
-            course data. This cannot be undone.
-          </p>
-        </ConfirmDialog>
+        />
       )}
     </div>
   );

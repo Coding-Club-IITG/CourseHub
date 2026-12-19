@@ -1,3 +1,4 @@
+import { dayInIndia, yearChoices } from "../../../../../../ui/academic.mjs";
 import { useState } from "react";
 import { ActionDialog } from "../../../../components/ui/dialog";
 import { addYear } from "../../../../api/year";
@@ -9,10 +10,9 @@ export function AddYearDialog({ course, courseCode, onAdded, onCancel }) {
   const [busy, setBusy] = useState(false);
   const [created, setCreated] = useState(false);
   const [error, setError] = useState("");
-  const currentYear = new Date().getFullYear();
-  const years = Array.from({ length: 5 }, (_, i) =>
-    String(currentYear - i),
-  ).filter((year) => !course.some((item) => item.name === year));
+  const years = yearChoices(dayInIndia().slice(0, 4)).filter(
+    (year) => !course.some((item) => item.name === year),
+  );
 
   const save = async () => {
     setBusy(true);
@@ -22,7 +22,7 @@ export function AddYearDialog({ course, courseCode, onAdded, onCancel }) {
       const { data } = await getCourse(courseCode);
       if (!data?.found) throw new Error();
       let latest = data;
-      // A failed refresh or another representative may have added this year.
+      // Check again in case another BR already added the year
       if (!saved && !data.children?.some((year) => year.name === name)) {
         await addYear({ name, course: courseCode });
         saved = true;
@@ -43,8 +43,8 @@ export function AddYearDialog({ course, courseCode, onAdded, onCancel }) {
     } catch {
       setError(
         saved
-          ? "Year added. Couldn’t refresh the list. Try again."
-          : "Couldn’t add the year. Try again.",
+          ? "Year added. Couldn't refresh the list. Try again."
+          : "Couldn't add the year. Try again.",
       );
       setBusy(false);
     }

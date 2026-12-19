@@ -20,22 +20,15 @@ export const RemoveYear = (courseCode, yearId) => ({
   type: "REMOVE_YEAR",
   payload: { courseCode, yearId },
 });
-export const ChangeFolder = (folder) => {
-  return {
-    type: "CHANGE_CURRENT_FOLDER",
-    payload: {
-      currentFolder: folder,
-    },
-  };
-};
-export const LoadCourses = (data) => {
-  return {
-    type: "LOAD_COURSES",
-    payload: {
-      allCourseData: data,
-    },
-  };
-};
+export const ChangeFolder = (currentFolder) => ({
+  type: "CHANGE_CURRENT_FOLDER",
+  payload: { currentFolder },
+});
+
+export const UpdateFolder = (currentFolder, fromRead = false) => ({
+  type: "UPDATE_FOLDER",
+  payload: { currentFolder, fromRead },
+});
 
 export const ChangeCurrentYearData = (_currYear, _folderStructure) => {
   return {
@@ -61,7 +54,7 @@ export const RemoveFileFromFolder = (fileId) => ({
   payload: fileId,
 });
 
-export const RefreshCurrentFolder = () => ({
-  type: "REFRESH_CURRENT_FOLDER",
-  payload: Date.now(),
+export const InvalidateCourses = (codes) => ({
+  type: "INVALIDATE_COURSES",
+  payload: codes,
 });

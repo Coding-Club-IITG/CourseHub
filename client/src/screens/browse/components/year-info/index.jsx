@@ -1,15 +1,14 @@
+import { removalMessage } from "../../../../../../ui/deletion";
 import { isReadOnly } from "../../../../utils/user-courses";
 import { toast } from "../../../../feedback";
 import { useState } from "react";
 import { useSelector } from "react-redux";
-import { deleteYear } from "../../../../api/year";
 import { useDispatch } from "react-redux";
 import {
   ChangeCurrentYearData,
   ChangeCurrentCourse,
   ChangeFolder,
   UpdateCourses,
-  RefreshCurrentFolder,
 } from "../../../../actions/file-browser-actions";
 
 import { AddYearDialog } from "./add-year-dialog";
@@ -20,7 +19,7 @@ import { useNavigate } from "react-router-dom";
 const YearInfo = ({
   isBR,
   courseCode,
-  course, // years list
+  course,
   currYear,
   onDeleted,
   onSelect,
@@ -58,18 +57,15 @@ const YearInfo = ({
     dispatch(ChangeCurrentCourse(latestYears, latestCourse.code));
     dispatch(ChangeCurrentYearData(nextYearIndex, nextYearChildren));
     dispatch(ChangeFolder(nextYearFolder));
-    dispatch(RefreshCurrentFolder());
 
     if (courseCode && nextYearFolder?._id) {
       navigate(`/browse/${courseCode}/${nextYearFolder._id}`);
     }
   };
 
-  const handleConfirmDeleteYear = async () => {
-    const response = await deleteYear({ folder: deleteTarget, courseCode });
-    if (!response?.success) throw new Error("Year removal failed");
+  const handleConfirmDeleteYear = (result) => {
     onDeleted(deleteTarget);
-    toast.success(`Removed ${deleteTarget.name} from ${courseCode}.`);
+    toast.success(removalMessage(result, "Year"));
     setDeleteTarget(null);
   };
   return (

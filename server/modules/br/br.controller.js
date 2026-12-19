@@ -1,12 +1,21 @@
+import { forEachBatch } from "../../utils/for-each-batch.js";
+import { validEmail } from "../../utils/email.js";
+import AppError from "../../utils/app-error.js";
+import { registeredCourses } from "../course/entitlement.js";
+import { directoryPage } from "../student/directory.js";
 import BR from "./br.model.js";
 import User from "../user/user.model.js";
-import { fetchCoursesForBr } from "../auth/auth.controller.js";
 import logger from "../../utils/logger.js";
 import CourseModel from "../course/course.model.js";
 
-const normalizeEmail = (email) => email?.toString().trim().toLowerCase();
+import {
+  emailCollation,
+  enroll,
+  normalizeEmail,
+  revokeBR,
+} from "./registry.js";
 
-// Mirrors normalizeCourseCode (utils/course.js) as an aggregation expression: uppercase + strip spaces.
+// Match course codes in MongoDB without spaces or case differences
 const normalizedCodeExpr = (field) => ({
   $replaceAll: {
     input: { $toUpper: { $ifNull: [field, ""] } },
@@ -15,112 +24,78 @@ const normalizedCodeExpr = (field) => ({
   },
 });
 
-const findUserByEmailInsensitive = async (email) => {
-  if (!email) return null;
-  return User.findOne({ email }).collation({ locale: "en", strength: 2 });
-};
+function checkedEmail(value) {
+  const email = normalizeEmail(value);
+  return validEmail.validate(email).error ? null : email;
+}
 
-const updateBRs = async (req, res) => {
-  try {
-    const { emails } = req.body;
-
-    if (!emails || emails.length === 0) {
-      return res.status(400).json({ error: "emails are required" });
-    }
-
-    for (const { email } of emails) {
-      const normalizedEmail = normalizeEmail(email);
-      if (!normalizedEmail) continue;
-      const user = await findUserByEmailInsensitive(normalizedEmail);
-
-      if (user) {
-        if (!user.isBR) {
-          user.isBR = true;
-          fetchCoursesForBr(user.rollNumber).catch((error) =>
-            logger.error("BR course refresh failed", {
-              error,
-              attributes: {
-                dependency: "academic-portal",
-                operation: "refresh-br-courses",
-                outcome: "failure",
-                retryable: true,
-              },
-            }),
-          );
-          await user.save();
-        }
-        await BR.updateOne(
-          { email: normalizedEmail },
-          { $set: { email: normalizedEmail } },
-          { upsert: true },
-        );
-      } else {
-        await BR.updateOne(
-          { email: normalizedEmail },
-          { $set: { email: normalizedEmail } },
-          { upsert: true },
-        );
-      }
-    }
-
-    res.status(201).json({ message: "BRs updated successfully" });
-  } catch (error) {
-    logger.error("BR update failed", {
-      error,
-      attributes: {
-        dependency: "mongodb",
-        operation: "update-br",
-        outcome: "failure",
-        retryable: false,
-      },
-    });
-    res.status(500).json({ error: "Internal Server Error" });
+const updateBRs = async (req, res, csv) => {
+  let rows;
+  if (csv) {
+    const [header, ...records] = csv;
+    if (header.length !== 1 || normalizeEmail(header[0]) !== "email")
+      throw new AppError(400, "Use one CSV column headed email.");
+    rows = records.map((row, i) => ({
+      row: i + 2,
+      email: row.length === 1 ? checkedEmail(row[0]) : null,
+    }));
+  } else {
+    const records = req.body?.emails;
+    if (!Array.isArray(records) || records.length > 9999)
+      throw new AppError(400, "Invalid BR list");
+    rows = records.map((row, i) => ({
+      row: i + 1,
+      email: checkedEmail(row?.email),
+    }));
   }
+  if (!rows.length)
+    throw new AppError(400, "Provide at least one email address.");
+
+  // Check the whole roster before granting anyone BR access
+  const invalid = rows.filter((row) => !row.email).map((row) => row.row);
+  if (invalid.length)
+    return res.status(400).json({
+      message:
+        "No changes made. Check row(s) " +
+        invalid.slice(0, 10).join(", ") +
+        (invalid.length > 10 ? "…" : ""),
+      invalid,
+    });
+
+  const seen = new Set();
+  const results = [];
+  for (const { row, email } of rows) {
+    if (seen.has(email)) {
+      results.push({ row, status: "duplicate" });
+      continue;
+    }
+    seen.add(email);
+    results.push({ row, email });
+  }
+  await forEachBatch(results, async (entry) => {
+    if (entry.status) return;
+    try {
+      entry.status = (await enroll(entry.email)) ? "added" : "existing";
+    } catch {
+      entry.status = "failed";
+    }
+    delete entry.email;
+  });
+
+  const count = (status) =>
+    results.filter((row) => row.status === status).length;
+  const addedCount = count("added");
+  const message = `Added ${addedCount} BR${addedCount === 1 ? "" : "s"}. Already registered ${count("existing")}. Duplicate rows ${count("duplicate")}.`;
+  return res.status(count("failed") ? 207 : 201).json({ message, results });
 };
 
 const createBR = async (req, res) => {
-  try {
-    const normalizedEmail = normalizeEmail(req.body?.email);
+  const email = checkedEmail(req.body?.email);
+  if (!email) throw new AppError(400, "Enter a valid email address.");
+  const br = await enroll(email);
+  if (!br) return res.status(409).json({ error: "BR already exists" });
 
-    if (!normalizedEmail)
-      return res.status(400).json({ error: "email is required" });
-
-    const exists = await BR.findOne({ email: normalizedEmail });
-    if (exists) return res.status(409).json({ error: "BR already exists" });
-
-    const user = await findUserByEmailInsensitive(normalizedEmail);
-    if (user) {
-      if (!user.isBR) {
-        user.isBR = true;
-        await user.save();
-      }
-      fetchCoursesForBr(user.rollNumber).catch((error) =>
-        logger.error("BR course refresh failed", {
-          error,
-          attributes: {
-            dependency: "academic-portal",
-            operation: "refresh-br-courses",
-            outcome: "failure",
-            retryable: true,
-          },
-        }),
-      );
-    }
-
-    const br = await BR.create({ email: normalizedEmail });
-    res.status(201).json({ message: "BR added", br });
-  } catch (error) {
-    logger.error("BR creation failed", {
-      error,
-      attributes: {
-        dependency: "mongodb",
-        operation: "create-br",
-        outcome: "failure",
-        retryable: false,
-      },
-    });
-    res.status(500).json({ error: "Internal Server Error" });
-  }
+  res.status(201).json({ message: "BR added", br });
 };
 
 const getAll = async (req, res, next) => {
@@ -133,131 +108,45 @@ const getAll = async (req, res, next) => {
 };
 
 const deleteBR = async (req, res) => {
-  try {
-    const normalizedEmail = normalizeEmail(req.body?.email);
-    if (!normalizedEmail)
-      return res.status(400).json({ error: "email is required" });
-
-    const br = await BR.findOneAndDelete({ email: normalizedEmail });
-    if (!br) return res.status(404).json({ error: "BR not found" });
-    await User.updateOne(
-      { email: normalizedEmail },
-      { $set: { isBR: false } },
-      { collation: { locale: "en", strength: 2 } },
-    );
-
-    res.status(200).json({ message: "BR deleted successfully" });
-  } catch (error) {
-    logger.error("BR deletion failed", {
-      error,
-      attributes: {
-        dependency: "mongodb",
-        operation: "delete-br",
-        outcome: "failure",
-        retryable: false,
-      },
-    });
-    res.status(500).json({ error: "Internal Server Error" });
-  }
+  const email = normalizeEmail(req.body?.email);
+  if (!email) return res.status(400).json({ error: "email is required" });
+  const result = await revokeBR(email);
+  if (!result.deletedCount)
+    return res.status(404).json({ error: "BR not found" });
+  res.status(200).json({ message: "BR deleted successfully" });
 };
 
 const getBRs = async (req, res) => {
-  try {
-    // Fetch the definitive list of BRs from the BR collection
-    const brRecords = await BR.find({});
-    const brEmails = brRecords.map((br) => br.email);
-
-    // Fetch user details for those who have registered
-    const users = await User.find({ email: { $in: brEmails } });
-
-    // Map users by email for quick lookup
-    const userMap = {};
-    for (const user of users) {
-      userMap[user.email.toLowerCase()] = user;
-    }
-
-    // Construct the final list
-    const brs = brRecords.map((br) => {
-      const user = userMap[br.email.toLowerCase()];
-      if (user) {
-        return {
-          _id: user._id,
-          email: user.email,
-          name: user.name || "N/A",
-          degree: user.degree || "N/A",
-          department: user.department || "N/A",
-          semester: user.semester || "N/A",
-          rollNumber: user.rollNumber,
-          isBR: true,
-          courses: user.courses || [],
-        };
-      }
-      return {
-        email: br.email,
-        name: "Pending Registration",
-        degree: "N/A",
-        department: "N/A",
-        semester: "N/A",
-        _id: br._id,
-        rollNumber: "PENDING",
-        isBR: true,
-        courses: [],
-      };
-    });
-
-    res.status(200).json({ brs });
-  } catch (error) {
-    logger.error("BR query failed", {
-      error,
-      attributes: {
-        dependency: "mongodb",
-        operation: "query-br",
-        outcome: "failure",
-        retryable: false,
-      },
-    });
-    res.status(500).json({ error: "Internal Server Error" });
-  }
+  const { rows, ...page } = await directoryPage(req.query, true);
+  res.json({ brs: rows, ...page });
 };
+
 const getCoursesWithoutBR = async (req, res) => {
   try {
-    // Normalized course codes covered by any registered BR, computed in the DB via a $lookup join.
-    const coveredCodesResult = await BR.aggregate([
-      { $addFields: { emailLower: { $toLower: "$email" } } },
+    const representatives = await BR.aggregate([
       {
         $lookup: {
           from: User.collection.name,
-          let: { emailLower: "$emailLower" },
+          localField: "email",
+          foreignField: "email",
           pipeline: [
-            {
-              $match: {
-                $expr: { $eq: [{ $toLower: "$email" }, "$$emailLower"] },
-              },
-            },
-            { $project: { courses: 1, _id: 0 } },
+            { $match: { disabledAt: null } },
+            { $project: { rollNumber: 1 } },
           ],
-          as: "brUser",
+          as: "student",
         },
       },
-      { $unwind: "$brUser" },
-      {
-        $unwind: { path: "$brUser.courses", preserveNullAndEmptyArrays: false },
-      },
-      {
-        $group: {
-          _id: null,
-          codes: { $addToSet: normalizedCodeExpr("$brUser.courses.code") },
-        },
-      },
-    ]);
+      { $unwind: "$student" },
+      { $group: { _id: "$student.rollNumber" } },
+    ]).collation(emailCollation);
+    const coveredCodes = [
+      ...(await registeredCourses(representatives.map((row) => row._id))),
+    ];
 
-    const coveredCodes = coveredCodesResult[0]?.codes || [];
-
-    // Courses whose normalized code isn't in the covered set, filtered at the DB level.
     const coursesWithoutBR = await CourseModel.aggregate([
       { $addFields: { normalizedCode: normalizedCodeExpr("$code") } },
       { $match: { normalizedCode: { $nin: coveredCodes } } },
-      { $project: { normalizedCode: 0 } },
+      { $project: { code: 1, _id: 0 } },
     ]);
 
     res.status(200).json({ coursesWithoutBR });

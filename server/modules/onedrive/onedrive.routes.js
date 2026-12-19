@@ -1,23 +1,15 @@
+import { limited, imageBatches } from "../../middleware/request-limits.js";
 import express from "express";
-import catchAsync from "../../utils/catch-async.js";
-import {
-  makeAllCourses,
-  makeCourseById,
-  getCourseIds,
-  thumbnail,
-  getFile,
-  getFilePreview,
-  getFileDownload,
-} from "./onedrive.controller.js";
+import isAuthenticated from "../../middleware/is-authenticated.js";
+import { pendingThumbnail, thumbnails } from "./onedrive.controller.js";
 
 const router = express.Router();
-
-router.get("/makeAllCourses", catchAsync(makeAllCourses));
-router.get("/makeCourseById/:id", catchAsync(makeCourseById));
-router.get("/getCourseIds", catchAsync(getCourseIds));
-router.post("/thumbnail", catchAsync(thumbnail));
-router.get("/:id", catchAsync(getFile));
-router.get("/preview/:fileID", catchAsync(getFilePreview));
-router.get("/download/:fileID", catchAsync(getFileDownload));
+router.post("/thumbnail", (_req, res) => res.sendStatus(410));
+router.post("/thumbnails", isAuthenticated, limited(thumbnails, imageBatches));
+router.get("/thumbnail/pending/:id", isAuthenticated, pendingThumbnail);
+router.get(
+  ["/:id", "/makeCourseById/:id", "/preview/:id", "/download/:id"],
+  (_req, res) => res.sendStatus(410),
+);
 
 export default router;

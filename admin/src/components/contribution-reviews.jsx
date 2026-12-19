@@ -1,7 +1,10 @@
+import { timeZone } from "../../../ui/academic.mjs";
+import { RejectionReason } from "../../../ui/rejection-reason";
+import { fileUrl } from "../../../ui/file-url";
 import { ConfirmDialog } from "./ui/modal";
 import { Button } from "./ui/button";
 import { useState } from "react";
-import { handleContribution, getFileDownloadUrl } from "@/apis/courses";
+import { handleContribution } from "@/apis/courses";
 import { toast } from "../feedback";
 import { Link } from "react-router-dom";
 import { FiDownload } from "react-icons/fi";
@@ -11,13 +14,13 @@ import { fileDetails, visibleFilename } from "../../../ui/filename";
 const updated = new Intl.DateTimeFormat("en-IN", {
   dateStyle: "medium",
   timeStyle: "short",
-  timeZone: "Asia/Kolkata",
+  timeZone,
 });
 function fileCount(n) {
   return n === 1 ? "1 file" : n + " files";
 }
 
-function Submission({ contribution, onDownload, onReview }) {
+function Submission({ contribution, onReview }) {
   const { courseCode, files = [], updatedAt } = contribution;
   const pending = files.filter((f) => !f.isVerified).length;
   const date = updatedAt && new Date(updatedAt);
@@ -34,8 +37,10 @@ function Submission({ contribution, onDownload, onReview }) {
             </Link>
           </h2>
           <p className="text-muted-foreground">
-            {pending} pending {pending === 1 ? "file" : "files"} ·{" "}
-            {files.length - pending} already published
+            {pending} pending {pending === 1 ? "file" : "files"}
+            {contribution.pageOnly
+              ? " on this page"
+              : " · " + (files.length - pending) + " already published"}
           </p>
         </div>
         {date && Number.isFinite(date.getTime()) && (
@@ -48,7 +53,7 @@ function Submission({ contribution, onDownload, onReview }) {
         )}
       </header>
       {files.map((file) => {
-        const { stem, extension, contributor } = fileDetails(file.name);
+        const { stem, extension, contributor } = fileDetails(file);
         const name = stem + extension;
         return (
           <div
@@ -63,10 +68,10 @@ function Submission({ contribution, onDownload, onReview }) {
               {file.isVerified ? "Published" : "Pending"}
             </Badge>
             <div className="flex gap-1 max-[960px]:basis-full">
-              {file.webUrl && (
+              {file._id && (
                 <Button asChild variant="ghost" size="sm">
                   <a
-                    href={file.webUrl}
+                    href={fileUrl(file._id, "preview", true)}
                     target="_blank"
                     rel="noopener noreferrer"
                     aria-label={`View ${name}`}
@@ -75,21 +80,42 @@ function Submission({ contribution, onDownload, onReview }) {
                   </a>
                 </Button>
               )}
-              {file.fileId && (
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  aria-label={`Download ${name}`}
-                  onClick={() => onDownload(file.fileId)}
-                >
-                  <FiDownload /> Download
+              {file._id && (
+                <Button asChild variant="ghost" size="sm">
+                  <a
+                    href={fileUrl(file._id, "download", true)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label={`Download ${name}`}
+                  >
+                    <FiDownload /> Download
+                  </a>
                 </Button>
+              )}
+              {!file.isVerified && pending > 1 && (
+                <>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => onReview("reject", [file])}
+                    aria-label={"Reject " + name}
+                  >
+                    Reject
+                  </Button>
+                  <Button
+                    size="sm"
+                    onClick={() => onReview("approve", [file])}
+                    aria-label={"Approve " + name}
+                  >
+                    Approve
+                  </Button>
+                </>
               )}
             </div>
           </div>
         );
       })}
-      {pending > 0 && (
+      {pending > 0 && pending <= 40 && (
         <footer className="flex flex-wrap items-center justify-between gap-3 p-4 sm:px-5 border-t">
           <p className="text-muted-foreground text-sm">
             Only {pending === 1 ? "the pending file" : "pending files"} will
@@ -116,26 +142,18 @@ function Submission({ contribution, onDownload, onReview }) {
 export default function ContributionReviews({ contributions, onReviewed }) {
   const [review, setReview] = useState(null);
   const rejecting = review?.action === "reject";
-  const pending =
-    review?.contribution.files?.filter((f) => !f.isVerified) ?? [];
-  const onDownload = async (fileId) => {
-    try {
-      const data = await getFileDownloadUrl(fileId);
-      if (!data?.url) throw new Error("Missing link");
-      window.location.assign(data.url);
-    } catch {
-      toast.error("Failed to get download link.");
-    }
-  };
+  const pending = review?.files ?? [];
 
   return (
     <div className="space-y-5">
       {contributions.map((contribution) => (
         <Submission
-          key={contribution.contributionId}
+          key={contribution._id}
           contribution={contribution}
-          onDownload={onDownload}
-          onReview={(action) => setReview({ contribution, action })}
+          onReview={(
+            action,
+            files = contribution.files.filter((f) => !f.isVerified),
+          ) => setReview({ contribution, action, files })}
         />
       ))}
       {review && (
@@ -146,32 +164,45 @@ export default function ContributionReviews({ contributions, onReviewed }) {
           onCancel={() => setReview(null)}
           onConfirm={() =>
             handleContribution(
-              review.contribution.contributionId,
+              review.contribution._id,
               review.action,
+              pending,
+              review.reason,
             )
           }
-          onSuccess={() => {
+          onSuccess={({ count, skipped }) => {
             setReview(null);
-            toast.success(
-              rejecting ? "Contribution rejected." : "Contribution approved.",
-            );
-            onReviewed(review.contribution.contributionId);
+            const message =
+              fileCount(count) +
+              (rejecting
+                ? " rejected. Storage cleanup queued."
+                : " published.");
+            if (skipped.length)
+              toast.warning(message + " Review the remaining files again.");
+            else toast.success(message);
+            onReviewed();
           }}
-          failure="Couldn’t save this review. Try again."
+          failure="Couldn't save this review. Refresh and review the files again."
         >
           <p className="font-bold text-foreground mb-2">
             {review.contribution.courseCode}
           </p>
           <p>
             {rejecting
-              ? "Pending files will be permanently deleted. Published files will be kept. This cannot be undone."
-              : "The pending files will be published."}
+              ? "Only the listed files will be permanently removed. This cannot be undone."
+              : "Only the listed files will be published."}
           </p>
           <ul className="mt-3 list-disc pl-4">
             {pending.map((f) => (
-              <li key={f._id}>{visibleFilename(f.name)}</li>
+              <li key={f._id}>{visibleFilename(f)}</li>
             ))}
           </ul>
+          {rejecting && (
+            <RejectionReason
+              value={review.reason ?? ""}
+              onChange={(reason) => setReview({ ...review, reason })}
+            />
+          )}
         </ConfirmDialog>
       )}
     </div>

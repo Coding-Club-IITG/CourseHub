@@ -1,46 +1,24 @@
-const normalizeCourseCacheCode = (code) =>
-  code?.toString()?.replace(/\s+/g, "")?.toLowerCase() || "";
+import { normalizeCode } from "./user-courses";
 
-const getTreeSize = (course) =>
-  Array.isArray(course?.children) ? course.children.length : -1;
-
-export const hasUsableCourseTree = (course) =>
-  Array.isArray(course?.children) && course.children.length > 0;
-
-export const sanitizeCourseCache = (courses) => {
-  if (!Array.isArray(courses)) return [];
-
-  const byCode = new Map();
-  for (const course of courses) {
-    if (!course || typeof course !== "object") continue;
-    if (!course.code || !Array.isArray(course.children)) continue;
-
-    const normalizedCode = normalizeCourseCacheCode(course.code);
-    if (!normalizedCode) continue;
-
-    const existing = byCode.get(normalizedCode);
-    if (!existing || getTreeSize(course) >= getTreeSize(existing)) {
-      byCode.set(normalizedCode, course);
-    }
-  }
-
-  return Array.from(byCode.values());
-};
-
-export const findCachedCourse = (courses, code) => {
-  if (!Array.isArray(courses)) return null;
-
-  const normalizedCode = normalizeCourseCacheCode(code);
-  if (!normalizedCode) return null;
-
-  const matches = courses.filter(
-    (course) => normalizeCourseCacheCode(course?.code) === normalizedCode,
+// An empty children array still counts as a cache hit
+export function findCachedCourse(courses, code) {
+  const key = normalizeCode(code);
+  if (!key || !Array.isArray(courses)) return null;
+  return (
+    courses.findLast(
+      (item) =>
+        (normalizeCode(item?.code) === key ||
+          normalizeCode(item?.requestedCode) === key) &&
+        Array.isArray(item.children),
+    ) ?? null
   );
-  if (matches.length === 0) return null;
+}
 
-  const bestMatch = matches.reduce((best, current) =>
-    getTreeSize(current) >= getTreeSize(best) ? current : best,
+export function withoutCourses(courses, codes) {
+  const keys = new Set(codes.map(normalizeCode).filter(Boolean));
+  if (!keys.size) return courses;
+  const next = courses.filter(
+    (course) => !keys.has(normalizeCode(course?.code)),
   );
-
-  return hasUsableCourseTree(bestMatch) ? bestMatch : null;
-};
+  return next.length === courses.length ? courses : next;
+}

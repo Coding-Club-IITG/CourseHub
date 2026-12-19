@@ -1,5 +1,3 @@
-import { upsertLocalCourseCache } from "../utils/frontend-cache";
-
 const UserReducer = (
   state = {
     loggedIn: false,
@@ -15,6 +13,21 @@ const UserReducer = (
         loggedIn: true,
         user: { ...state.user, ...action.payload.user },
       };
+    case "UPDATE_CURRENT_COURSES":
+    case "UPDATE_COURSE_HISTORY": {
+      const { sessionTag, previousCourses } = action.payload;
+      if (
+        !state.loggedIn ||
+        !sessionTag ||
+        sessionTag !== state.user.sessionTag
+      )
+        return state;
+      const lists =
+        action.type === "UPDATE_CURRENT_COURSES"
+          ? { courses: action.payload.courses }
+          : { previousCourses };
+      return { ...state, user: { ...state.user, ...lists } };
+    }
     case "UPDATE_READONLY_COURSES":
       return {
         ...state,
@@ -46,26 +59,16 @@ const UserReducer = (
       if (state.user?.readOnly?.some(matchesIncoming)) return state;
       if (state.localCourses?.some(matchesIncoming)) return state;
 
-      upsertLocalCourseCache(action.payload.course);
       return {
         ...state,
-        localCourses: [...state.localCourses, action.payload.course],
+        localCourses: [
+          ...state.localCourses,
+          {
+            code: action.payload.course.code,
+            name: action.payload.course.name,
+          },
+        ],
       };
-    }
-    case "LOAD_LOCAL_COURSES": {
-      const existingCodes = new Set(
-        (state.localCourses || []).map((c) =>
-          c?.code?.toString()?.replace(/\s+/g, "")?.toLowerCase(),
-        ),
-      );
-      const newUnique = (action.payload.courses || []).filter(
-        (c) =>
-          c?.code &&
-          !existingCodes.has(
-            c.code.toString().replace(/\s+/g, "").toLowerCase(),
-          ),
-      );
-      return { ...state, localCourses: [...state.localCourses, ...newUnique] };
     }
     case "CLEAR_LOCAL_COURSES":
       return { ...state, localCourses: [] };

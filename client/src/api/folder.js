@@ -15,17 +15,12 @@ export const createFolder = async ({
   return data;
 };
 
-export const deleteFolder = async ({ folder, parentFolderId, courseCode }) => {
-  const { data } = await API.delete(`/folder/delete`, {
-    data: { folder, parentFolderId, courseCode },
-  });
-  return data;
-};
-
 export const fetchFolder = async (folderId, courseCode) => {
-  const url = courseCode
-    ? `/folder/content/${folderId}?courseCode=${courseCode}`
-    : `/folder/content/${folderId}`;
+  const url =
+    "/folder/content/" +
+    encodeURIComponent(folderId) +
+    "?courseCode=" +
+    encodeURIComponent(courseCode);
   const response = await API.get(url);
   if (response.status !== 200) {
     throw new Error("Failed to fetch folder data");
@@ -43,3 +38,11 @@ export const renameFolder = async (folderId, newName) => {
   }
   return response.data;
 };
+
+export async function archiveManifest(folderId, courseCode, signal) {
+  const { data } = await API.get(
+    "/folder/archive/" + encodeURIComponent(folderId),
+    { params: { courseCode }, signal },
+  );
+  return data.entries;
+}

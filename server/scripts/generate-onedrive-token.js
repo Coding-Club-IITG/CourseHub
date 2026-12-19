@@ -1,177 +1,200 @@
-import { fileURLToPath } from "url";
+// node --env-file=server/.env server/scripts/generate-onedrive-token.js
+// Open the printed link as the storage owner to replace the saved refresh token
+
+import { databaseTarget } from "../config/database-target.js";
+import { randomBytes } from "node:crypto";
+import http from "node:http";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import axios from "axios";
 import dotenv from "dotenv";
-import http from "http";
 import mongoose from "mongoose";
+import { authorize, exchange } from "../services/microsoft-oauth.js";
 import OneDriveCredential, {
   ONEDRIVE_CREDENTIAL_ID,
 } from "../modules/onedrive/onedrive-credential.model.js";
-import path from "path";
-import readline from "readline";
-import axios from "axios";
-import qs from "querystring";
 
-// Resolve server configuration independently of the working directory
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
-const serverDir = path.resolve(__dirname, "..");
+const filename = fileURLToPath(import.meta.url);
+const lifetime = 10 * 60 * 1000;
 
-dotenv.config({ path: path.join(serverDir, ".env") });
+function configuration() {
+  const env = process.env;
+  const redirect = new URL(env.ONEDRIVE_REDIRECT_URI);
+  if (
+    redirect.protocol !== "http:" ||
+    !["localhost", "127.0.0.1"].includes(redirect.hostname) ||
+    !redirect.port ||
+    redirect.pathname !== "/onedrive/consent" ||
+    redirect.href !== redirect.origin + redirect.pathname ||
+    redirect.href === env.REDIRECT_URI ||
+    !env.AZURE_TENANT_ID ||
+    !env.ONEDRIVE_OWNER_ID ||
+    !env.ONEDRIVE_DRIVE_ID ||
+    !env.ONEDRIVE_FOLDER_ID
+  ) {
+    throw new Error("Invalid consent configuration");
+  }
+  return {
+    redirect,
+    owner: env.ONEDRIVE_OWNER_ID,
+    drive: env.ONEDRIVE_DRIVE_ID,
+    folder: env.ONEDRIVE_FOLDER_ID,
+    options: {
+      tenant: env.AZURE_TENANT_ID,
+      redirectUri: redirect.href,
+      scope: "User.Read offline_access Files.ReadWrite",
+    },
+  };
+}
 
-const clientId = process.env.AZURE_CLIENT_ID;
-const clientSecret = process.env.AZURE_CLIENT_SECRET;
-const tenantId =
-  process.env.AZURE_TENANT_ID || "850aa78d-94e1-4bc6-9cf3-8c11b530701c";
-const redirectUri =
-  process.env.REDIRECT_URI || "http://localhost:8080/api/auth/login/redirect";
+async function saveCredential(config, code, verifier) {
+  const tokens = await exchange(config.options, code, verifier);
+  if (
+    typeof tokens.refresh_token !== "string" ||
+    !tokens.refresh_token.trim()
+  ) {
+    throw new Error("Missing consent");
+  }
 
-const scopes = "user.read offline_access files.readwrite";
-
-const authUrl = `https://login.microsoftonline.com/${tenantId}/oauth2/v2.0/authorize?client_id=${clientId}&response_type=code&redirect_uri=${encodeURIComponent(
-  redirectUri,
-)}&scope=${encodeURIComponent(scopes)}&state=12345`;
-
-export const exchangeCodeForTokens = async (code) => {
-  try {
-    console.log("⏳ Exchanging authorization code for tokens...");
-
-    const data = qs.stringify({
-      client_id: clientId,
-      client_secret: clientSecret,
-      grant_type: "authorization_code",
-      code: code.trim(),
-      redirect_uri: redirectUri,
-      scope: scopes,
-    });
-
-    const response = await axios.post(
-      `https://login.microsoftonline.com/${tenantId}/oauth2/v2.0/token`,
-      data,
+  const read = async (resource) => {
+    const { data } = await axios.get(
+      "https://graph.microsoft.com/v1.0/me" + resource,
       {
-        headers: {
-          "Content-Type": "application/x-www-form-urlencoded",
-        },
+        headers: { Authorization: "Bearer " + tokens.access_token },
+        timeout: 10000,
+        maxRedirects: 0,
       },
     );
-
-    if (
-      typeof response.data?.refresh_token !== "string" ||
-      !response.data.refresh_token
-    ) {
-      throw new Error("No refresh_token returned in response from Microsoft");
-    }
-
-    await OneDriveCredential.updateOne(
-      { _id: ONEDRIVE_CREDENTIAL_ID },
-      { $set: { refreshToken: response.data.refresh_token } },
-      { upsert: true, runValidators: true },
-    );
-    console.log("OneDrive authorization saved to MongoDB.");
-
-    return true;
-  } catch {
-    console.error(
-      "OneDrive authorization could not be saved. Check configuration, database connectivity, and owner consent.",
-    );
-    return false;
+    return data;
+  };
+  const [owner, drive, folder] = await Promise.all([
+    read("?$select=id"),
+    read("/drive?$select=id,owner"),
+    read(
+      "/drive/items/" +
+        encodeURIComponent(config.folder) +
+        "?$select=id,folder,parentReference,remoteItem",
+    ),
+  ]);
+  if (
+    owner?.id !== config.owner ||
+    drive?.id !== config.drive ||
+    drive.owner?.user?.id !== config.owner ||
+    folder?.id !== config.folder ||
+    !folder.folder ||
+    folder.remoteItem ||
+    folder.parentReference?.driveId !== config.drive
+  ) {
+    throw new Error("Unexpected OneDrive account or folder");
   }
-};
+  await OneDriveCredential.updateOne(
+    { _id: ONEDRIVE_CREDENTIAL_ID },
+    { $set: { refreshToken: tokens.refresh_token } },
+    { upsert: true, runValidators: true },
+  );
+}
 
-async function main() {
-  if (!clientId || !clientSecret || !process.env.MONGO_URI) {
-    console.error(
-      "Configure AZURE_CLIENT_ID, AZURE_CLIENT_SECRET and MONGO_URI in server/.env.",
-    );
-    process.exitCode = 1;
-    return;
-  }
-  await mongoose.connect(process.env.MONGO_URI);
-  console.log(
-    "\n========================================================================",
-  );
-  console.log("🔑 COURSEHUB ONEDRIVE REFRESH TOKEN GENERATOR");
-  console.log(
-    "========================================================================\n",
-  );
-  console.log("1. Open the following URL in your browser:\n");
-  console.log(`   ${authUrl}\n`);
-  console.log(
-    "2. Sign in with the Coding Club (OneDrive owner) Microsoft account.",
-  );
-  console.log(
-    "3. Grant consent for requested permissions (user.read, offline_access, files.readwrite).\n",
-  );
+export function requestConsent() {
+  const config = configuration();
+  const { redirect, options } = config;
+  const { url, state, verifier } = authorize(options);
+  const start = "/start/" + randomBytes(24).toString("hex");
+  const binding = "driveConsent=" + randomBytes(24).toString("hex");
+  const expires = Date.now() + lifetime;
+  return new Promise((resolve, reject) => {
+    let started = false;
+    let used = false;
+    const server = http.createServer(async (req, res) => {
+      res.setHeader("Cache-Control", "no-store");
+      res.setHeader("Referrer-Policy", "no-referrer");
+      res.setHeader("Content-Type", "text/plain; charset=utf-8");
+      if (
+        req.method !== "GET" ||
+        req.headers.host !== redirect.host ||
+        used ||
+        Date.now() >= expires
+      )
+        return res.writeHead(400).end();
 
-  const parsedUrl = new URL(redirectUri);
-  const port = parseInt(parsedUrl.port || "8080", 10);
-
-  const server = http.createServer(async (req, res) => {
-    const reqUrl = new URL(req.url, `http://${req.headers.host}`);
-    if (
-      reqUrl.pathname === parsedUrl.pathname ||
-      reqUrl.pathname === "/api/auth/login/redirect"
-    ) {
-      const code = reqUrl.searchParams.get("code");
-      if (code) {
-        res.writeHead(200, { "Content-Type": "text/html" });
-        res.end(`
-                    <div style="font-family: sans-serif; text-align: center; padding: 50px;">
-                        <h2 style="color: #10B981;">✅ OneDrive Authorization Received!</h2>
-                        <p>Saving OneDrive authorization to MongoDB...</p>
-                        <p>You can close this window now.</p>
-                    </div>
-                `);
-        const success = await exchangeCodeForTokens(code);
-        server.close(async () => {
-          await mongoose.disconnect();
-          process.exitCode = success ? 0 : 1;
-        });
-        return;
+      if (req.url === start && !started) {
+        started = true;
+        res.setHeader(
+          "Set-Cookie",
+          binding +
+            "; HttpOnly; SameSite=Lax; Path=" +
+            redirect.pathname +
+            "; Max-Age=600",
+        );
+        return res.writeHead(302, { Location: url }).end();
       }
-    }
-    res.writeHead(404);
-    res.end();
-  });
-
-  server.on("error", async (err) => {
-    if (err.code === "EADDRINUSE") {
-      console.log(
-        `ℹ️  Note: Port ${port} is currently in use (e.g. CourseHub dev server is running).`,
+      const [pathname, query] = req.url.split("?");
+      const params = new URLSearchParams(query);
+      if (
+        !started ||
+        pathname !== redirect.pathname ||
+        !req.headers.cookie?.split(/;\s*/).includes(binding) ||
+        params.getAll("state").length !== 1 ||
+        params.get("state") !== state
+      ) {
+        return res.writeHead(400).end("Invalid authorization attempt.");
+      }
+      used = true;
+      clearTimeout(timer);
+      res.setHeader(
+        "Set-Cookie",
+        "driveConsent=; HttpOnly; SameSite=Lax; Path=" +
+          redirect.pathname +
+          "; Max-Age=0",
       );
+      try {
+        const code = params.get("code");
+        if (params.has("error") || !code || params.getAll("code").length !== 1)
+          throw new Error("Consent not granted");
+        await saveCredential(config, code, verifier);
+        res.end("OneDrive authorization saved. You can close this tab.");
+        resolve();
+      } catch {
+        res
+          .writeHead(400)
+          .end("Consent failed. Check configuration and try again.");
+        reject(new Error("Consent failed"));
+      } finally {
+        server.close();
+      }
+    });
+    const timer = setTimeout(() => {
+      used = true;
+      server.close();
+      reject(new Error("Consent expired"));
+    }, lifetime);
+    server.once("error", (error) => {
+      clearTimeout(timer);
+      reject(error);
+    });
+    // Listen only on loopback even when the callback uses localhost
+    server.listen(Number(redirect.port), "127.0.0.1", () => {
       console.log(
-        "   After signing in, copy the 'code' parameter from the redirected browser URL bar.\n",
+        "Open this one-time link locally with the OneDrive owner account.",
       );
-
-      const rl = readline.createInterface({
-        input: process.stdin,
-        output: process.stdout,
-      });
-
-      rl.question("Paste the 'code' parameter here: ", async (inputCode) => {
-        rl.close();
-        const success = await exchangeCodeForTokens(inputCode);
-        await mongoose.disconnect();
-        process.exitCode = success ? 0 : 1;
-      });
-    } else {
-      console.error("Unable to start the authorization callback server.");
-      await mongoose.disconnect();
-      process.exitCode = 1;
-    }
-  });
-
-  server.listen(port, () => {
-    console.log(
-      `🌐 Listening on http://localhost:${port} for automated callback redirect...\n`,
-    );
+      console.log(redirect.origin + start);
+    });
   });
 }
 
-if (process.argv[1] && path.resolve(process.argv[1]) === __filename) {
-  main().catch(async () => {
-    console.error(
-      "Unable to initialize OneDrive authorization. Check database connectivity and configuration.",
-    );
-    await mongoose.disconnect();
-    process.exitCode = 1;
-  });
+async function main() {
+  dotenv.config({ path: path.resolve(path.dirname(filename), "../.env") });
+  await mongoose.connect(databaseTarget(), { serverSelectionTimeoutMS: 5000 });
+  await requestConsent();
+  console.log("OneDrive authorization saved.");
+}
+
+if (process.argv[1] && path.resolve(process.argv[1]) === filename) {
+  main()
+    .catch(() => {
+      console.error(
+        "OneDrive authorization failed. Check the registered loopback URI, database, owner, drive and folder settings.",
+      );
+      process.exitCode = 1;
+    })
+    .finally(() => mongoose.disconnect());
 }

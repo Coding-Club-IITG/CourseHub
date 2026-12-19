@@ -1,10 +1,11 @@
+import { removalMessage } from "../../../../../../ui/deletion";
 import { isReadOnly } from "../../../../utils/user-courses";
 import "./styles.scss";
 import { useId, useState } from "react";
 import { useSelector } from "react-redux";
 import { useDispatch } from "react-redux";
-import { ChangeFolder } from "../../../../actions/file-browser-actions";
-import { deleteFolder, renameFolder } from "../../../../api/folder";
+import { UpdateFolder } from "../../../../actions/file-browser-actions";
+import { renameFolder } from "../../../../api/folder";
 import { toast } from "../../../../feedback";
 import { RemoveDialog } from "../remove-dialog";
 import { ItemName, DeleteItem } from "../item-name";
@@ -12,13 +13,7 @@ import { getSubtreeFileCount } from "../../../../utils/folder-utils";
 
 import { useNavigate } from "react-router-dom";
 
-const BrowseFolder = ({
-  name,
-  subject,
-  folderData,
-  parentFolder,
-  isMobileView = false,
-}) => {
+const BrowseFolder = ({ name, subject, folderData, isMobileView = false }) => {
   const dispatch = useDispatch();
   const navigate = useNavigate();
 
@@ -38,16 +33,10 @@ const BrowseFolder = ({
     if (courseCode && folderData?._id)
       navigate(`/browse/${courseCode}/${folderData._id}`);
   };
-  const handleDelete = async () => {
-    const response = await deleteFolder({
-      folder: folderData,
-      parentFolderId: parentFolder._id,
-      courseCode,
-    });
-    if (!response?.success) throw new Error("Folder removal failed");
-    toast.success(`Removed ${name} from ${courseCode}.`);
+  const handleDelete = (result) => {
+    toast.success(removalMessage(result, "Folder"));
     dispatch(
-      ChangeFolder({
+      UpdateFolder({
         ...currentFolder,
         children: (currentFolder?.children || []).filter(
           (child) => child._id !== folderData._id,
@@ -68,15 +57,16 @@ const BrowseFolder = ({
           onOpen={() => onClick(folderData)}
           onRename={
             canManage
-              ? async (value) =>
-                  (await renameFolder(folderData._id, value)).name
+              ? async (value) => renameFolder(folderData._id, value)
               : undefined
           }
         />
         <span className="file-count" id={countId}>
-          {fileCount === 0
-            ? "Empty"
-            : `${fileCount} ${fileCount === 1 ? "file" : "files"}`}
+          {fileCount === null
+            ? "…"
+            : fileCount === 0
+              ? "Empty"
+              : `${fileCount} ${fileCount === 1 ? "file" : "files"}`}
         </span>
         {canManage && (
           <DeleteItem name={name} onClick={() => setShowConfirm(true)} />

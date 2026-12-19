@@ -4,8 +4,6 @@ import {
   addToFavouriteController,
   removeFromFavouritesController,
   updateUserController,
-  addNewCourse,
-  deleteCourse,
   updateDeviceToken,
   getFavouritesController,
   addReadOnly,
@@ -31,9 +29,7 @@ router.delete(
   isAuthenticated,
   catchAsync(removeFromFavouritesController),
 );
-router.post("/course", isAuthenticated, catchAsync(addNewCourse));
 router.post("/readonly", isAuthenticated, catchAsync(addReadOnly));
-router.delete("/course/:code", isAuthenticated, catchAsync(deleteCourse));
 router.delete("/readonly/:code", isAuthenticated, catchAsync(deleteReadOnly));
 router.put("/devicetoken", isAuthenticated, catchAsync(updateDeviceToken));
 export default router;

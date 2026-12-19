@@ -18,7 +18,7 @@ export const notificationProps = (mobile) => ({
   role: "status",
 });
 
-// Each app supplies its own installed Toastify instance.
+// Use the same Toastify instance as the app's container
 export function createFeedback(toast) {
   const notify = (type, autoClose) => (message, options) =>
     toast[type](message, {

@@ -18,7 +18,7 @@ export function rememberDestination(path) {
     if (target) sessionStorage.setItem(key, target);
     else sessionStorage.removeItem(key);
   } catch {
-    /* Storage may be disabled. */
+    // Skip saving the destination if storage is blocked
   }
 }
 export function takeDestination() {

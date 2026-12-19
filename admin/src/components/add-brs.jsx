@@ -28,10 +28,6 @@ const AddBRs = ({ onSuccess, onClose }) => {
       setSingleError("Please enter an email address.");
       return;
     }
-    if (!email.includes("@")) {
-      setSingleError("Please enter a valid email address.");
-      return;
-    }
     setSingleLoading(true);
     try {
       await createBR(email.trim());
@@ -61,25 +57,22 @@ const AddBRs = ({ onSuccess, onClose }) => {
     setBulkLoading(true);
     try {
       const response = await uploadBRs(file);
+      const failed = response.results.filter((row) => row.status === "failed");
+      if (failed.length) {
+        const lines = failed
+          .slice(0, 10)
+          .map((row) => row.row)
+          .join(", ");
+        setBulkWarnings(
+          `${failed.length} failed. Check row(s) ${lines}${failed.length > 10 ? "…" : ""} and retry the file. Existing BRs will be skipped.`,
+        );
+      }
       setBulkSuccess(response.message);
       setFile(null);
       e.target.reset();
       if (onSuccess) onSuccess();
     } catch (err) {
-      if (err.existingEmails || err.notInUsers) {
-        let warning = "";
-        if (err.existingEmails?.length > 0)
-          warning += `Already existing BRs: ${err.existingEmails.join(", ")}. `;
-        if (err.notInUsers?.length > 0)
-          warning += `Not found in users: ${err.notInUsers.join(", ")}.`;
-        setBulkWarnings(warning);
-        setBulkSuccess("Partial upload completed.");
-        if (onSuccess) onSuccess();
-      } else {
-        setBulkError(
-          err.error || err.message || "An error occurred during upload.",
-        );
-      }
+      setBulkError(err.message || "An error occurred during upload.");
     } finally {
       setBulkLoading(false);
     }
@@ -119,8 +112,8 @@ const AddBRs = ({ onSuccess, onClose }) => {
           {single ? (
             <>
               <p id="br-help">
-                Register a BR by email. Their current courses determine which
-                courses they cover.
+                Register a BR by email. They can manage courses from their
+                verified current and previous registrations.
               </p>
               <label htmlFor="br-email">Institute email</label>
               <Input

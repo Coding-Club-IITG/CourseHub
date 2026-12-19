@@ -20,14 +20,6 @@ export const AddNewCourseLocal = (course) => {
     },
   };
 };
-export const LoadLocalCourses = (courses) => {
-  return {
-    type: "LOAD_LOCAL_COURSES",
-    payload: {
-      courses: courses,
-    },
-  };
-};
 export const UpdateUserAction = (newUserData) => {
   return {
     type: "UPDATE_USER",
@@ -51,3 +43,13 @@ export const UpdateReadOnlyCourses = (readOnly) => {
     },
   };
 };
+
+export const UpdateCourseHistory = (sessionTag, previousCourses) => ({
+  type: "UPDATE_COURSE_HISTORY",
+  payload: { sessionTag, previousCourses },
+});
+
+export const UpdateCurrentCourses = (sessionTag, courses) => ({
+  type: "UPDATE_CURRENT_COURSES",
+  payload: { sessionTag, courses },
+});

@@ -1,51 +1,18 @@
+import { buildArchive, safePart } from "../../../../utils/folder-archive";
 import { isReadOnly } from "../../../../utils/user-courses";
 import "./styles.scss";
 import { toast } from "../../../../feedback";
-import { useState } from "react";
+import { useState, useEffect, useRef } from "react";
 import { createFolder } from "../../../../api/folder";
-import { ChangeFolder } from "../../../../actions/file-browser-actions";
+import { UpdateFolder } from "../../../../actions/file-browser-actions";
 import { useDispatch, useSelector } from "react-redux";
 import { AddFolderDialog } from "./add-folder-dialog";
-import { getFileDownloadLink } from "../../../../api/file";
 import { saveAs } from "file-saver";
-import { fetchFolder } from "../../../../api/folder";
 import {
-  canViewFile,
   getSubtreeFileCount,
   findParentFolder,
 } from "../../../../utils/folder-utils";
 import { useNavigate } from "react-router-dom";
-
-async function buildArchive(folderId, courseCode, isBR) {
-  const { default: JSZip } = await import("jszip");
-  const zip = new JSZip();
-  let saved = 0;
-  let failed = 0;
-  async function addFolder(id, path) {
-    const folder = await fetchFolder(id, courseCode);
-    if (!Array.isArray(folder?.children)) throw new Error("Invalid folder");
-    for (const child of folder.children) {
-      try {
-        const entry = path + child.name;
-        if (folder.childType === "Folder") {
-          await addFolder(child._id, entry + "/");
-        } else {
-          if (!canViewFile(child, isBR)) continue;
-          if (zip.file(entry)) throw new Error("Duplicate file path");
-          const link = await getFileDownloadLink(child.webUrl);
-          const response = await fetch(link);
-          if (!response.ok) throw new Error("Failed to fetch file");
-          zip.file(entry, await response.blob());
-          saved++;
-        }
-      } catch {
-        failed++;
-      }
-    }
-  }
-  await addFolder(folderId, "");
-  return { zip, saved, failed };
-}
 
 const FolderInfo = ({
   isBR,
@@ -67,6 +34,8 @@ const FolderInfo = ({
   const [folderError, setFolderError] = useState("");
   const [isAdding, setIsAdding] = useState(false);
   const [isDownloading, setIsDownloading] = useState(false);
+  const transfer = useRef(null);
+  useEffect(() => () => transfer.current?.abort(), [folderId, courseCode]);
   const navigate = useNavigate();
 
   const currentCourse = useSelector((state) => state.fileBrowser.currentCourse);
@@ -118,7 +87,7 @@ const FolderInfo = ({
 
       if (currentFolder) {
         dispatch(
-          ChangeFolder({
+          UpdateFolder({
             ...currentFolder,
             children: [...(currentFolder.children || []), newFolder],
           }),
@@ -127,39 +96,43 @@ const FolderInfo = ({
       setShowConfirm(false);
       toast.success(`Folder "${folderName}" created`);
     } catch {
-      setFolderError("Couldn’t create the folder. Try again.");
+      setFolderError("Couldn't create the folder. Try again.");
     } finally {
       setIsAdding(false);
     }
   };
 
   const downloadAndSaveFolder = async (folderId, folderName = "folder") => {
-    if (isDownloading) return;
+    // A second click cancels the current download
+    if (transfer.current) {
+      transfer.current.abort();
+      return;
+    }
 
     if (totalSubtreeFiles === 0) {
       toast.info("No available files to download.");
       return;
     }
 
+    const controller = new AbortController();
+    transfer.current = controller;
     try {
       setIsDownloading(true);
-      const { zip, saved, failed } = await buildArchive(
+      const { blob, saved, failed, tooLarge } = await buildArchive(
         folderId,
         courseCode,
-        isBR,
+        controller.signal,
       );
+      if (tooLarge) {
+        toast.info("This folder exceeds 128 MiB. Download smaller subfolders.");
+        return;
+      }
       if (!saved) {
         if (failed) toast.error("No files could be downloaded. Try again.");
         else toast.info("Folder is empty. Nothing to download.");
         return;
       }
-      const zipBlob = await zip.generateAsync({
-        type: "blob",
-        compression: "DEFLATE",
-        compressionOptions: { level: 6 },
-      });
-
-      saveAs(zipBlob, `${folderName}.zip`);
+      saveAs(blob, (safePart(folderName) || "folder") + ".zip");
 
       if (failed) {
         toast.warning(
@@ -168,9 +141,15 @@ const FolderInfo = ({
       } else {
         toast.success("Folder ready for download.");
       }
-    } catch {
-      toast.error("Couldn’t prepare the folder. Try again.");
+    } catch (error) {
+      if (!controller.signal.aborted)
+        toast.error(
+          error.response?.status === 413
+            ? "Download smaller subfolders."
+            : "Couldn't prepare the folder. Try again.",
+        );
     } finally {
+      transfer.current = null;
       setIsDownloading(false);
     }
   };
@@ -232,11 +211,17 @@ const FolderInfo = ({
             {currentFolder && (
               <span
                 className="folder-header-count-badge"
-                title={`${totalSubtreeFiles} total files in subtree`}
+                title={
+                  totalSubtreeFiles === null
+                    ? "Some subfolders have not loaded yet"
+                    : `${totalSubtreeFiles} total files in subtree`
+                }
               >
-                {totalSubtreeFiles === 0
-                  ? "EMPTY"
-                  : `${totalSubtreeFiles} ${totalSubtreeFiles === 1 ? "FILE" : "FILES"}`}
+                {totalSubtreeFiles === null
+                  ? "…"
+                  : totalSubtreeFiles === 0
+                    ? "EMPTY"
+                    : `${totalSubtreeFiles} ${totalSubtreeFiles === 1 ? "FILE" : "FILES"}`}
               </span>
             )}
           </div>
@@ -253,12 +238,15 @@ const FolderInfo = ({
                 <button
                   className="btn download"
                   onClick={() => downloadAndSaveFolder(folderId, name)}
-                  title="Download entire folder as ZIP"
-                  disabled={isDownloading}
+                  title={
+                    isDownloading
+                      ? "Cancel folder download"
+                      : "Download entire folder as ZIP"
+                  }
                 >
                   <span className="icon download-icon"></span>
                   <span className="text" aria-live="polite">
-                    {isDownloading ? "Preparing…" : "Download"}
+                    {isDownloading ? "Cancel" : "Download"}
                   </span>
                 </button>
 

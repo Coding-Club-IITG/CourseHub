@@ -1,87 +1,26 @@
-# Frontend Caching (Client)
+# Opening a course in the student app
 
-This document outlines how course data is cached in the client application to improve performance and reduce redundant API calls. All course cache reads and writes are centralized through the `client/src/utils/frontend-cache.js` utility.
+Course trees live in `fileBrowser.allCourseData` in Redux for the current page session. Following a link within the app can reuse a tree. A page reload starts a new in-memory cache.
 
-## Cache Keys and Payloads
+| Navigation                              | What the student sees                                             | Request                                                                                        |
+| --------------------------------------- | ----------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| Direct course link after a reload       | The session check can supply the first tree.                      | `/api/user?course=…` can include `initialCourse`. A missing tree still needs a course request. |
+| First visit to a different course       | The browser loads that course.                                    | One tree on a cache miss.                                                                      |
+| Dashboard return to a cached course     | The saved tree appears before paint, including an empty course.   | No blocking tree refresh.                                                                      |
+| Sidebar navigation with `refreshCourse` | The saved tree stays visible while the client checks for changes. | Refresh the selected course in the background when cached.                                     |
 
-### 1. `AllCourses` (Stored in `sessionStorage`)
+[findCachedCourse](../client/src/utils/course-cache.js) normalises the code and looks for the newest entry matching the course code or the alias used to request it. A tree needs a `children` array. An empty array counts as a hit. A course name on a dashboard card is insufficient.
 
-- **What is cached:** An array of full "Course Tree" objects. Each object contains the course metadata (like `code` and `name`) and a deeply nested `children` array representing the entire folder and file structure for that course (e.g., Years -> Folders like "Midsem" -> Files like PDFs).
-- **Example Data:**
-  ```json
-  [
-    {
-      "_id": "course_id_123",
-      "code": "CS101",
-      "name": "Intro to Computer Science",
-      "childType": "Folder",
-      "children": [
-        {
-          "_id": "year_id_2023",
-          "name": "2023",
-          "childType": "Folder",
-          "children": [
-            {
-              "_id": "folder_id_midsem",
-              "name": "Midsem",
-              "childType": "File",
-              "children": [
-                {
-                  "_id": "file_id_pdf1",
-                  "name": "Midsem_2023_Solutions.pdf",
-                  "fileType": "application/pdf",
-                  "isVerified": true
-                }
-              ]
-            }
-          ]
-        }
-      ]
-    }
-  ]
-  ```
-- **Why it's cached:** When a user browses a course, the server returns the full folder structure. Caching this prevents re-fetching the folder tree when the user switches between courses or navigates through the sidebar.
-- **Sanitization Rule:** If multiple trees exist for the same course code, the cache utility automatically keeps the "largest" tree (the one with the most items in its `children` array) to ensure no data is lost.
-- **Written by:** `file-browser-reducer` (whenever a folder or file is updated/verified) via `writeAllCoursesCache`.
-- **Read by:** App startup, Dashboard, and Browse screens via `readAllCoursesCache` to instantly render the sidebar and folder views.
-- **Lifetime:** Cleared when the browser tab/session is closed, or manually cleared if the data becomes corrupted.
+## Changes and stale responses
 
-### 2. `LocalCourses` (Stored in `localStorage`)
+The [browser screen](../client/src/screens/browse/index.jsx) reads the cache in a layout effect. It checks whether the view and session are still current before accepting a response. A refresh that started with an older tree must not overwrite a newer edit. Updates to shared folders can invalidate snapshots of other linked courses. The next visit loads those trees again.
 
-- **What is cached:** An array of simple course objects (typically just `code` and `name`, without the deep nested file structures). These are custom courses the user has manually added to their dashboard.
-- **Example Data:**
-  ```json
-  [
-    {
-      "code": "CS101",
-      "name": "Intro to Computer Science",
-      "color": "#6F8FFE"
-    },
-    {
-      "code": "MA201",
-      "name": "Linear Algebra",
-      "color": "#FECF6F"
-    }
-  ]
-  ```
-- **Why it's cached:** To remember the user's custom added courses across different browser sessions and tabs, so their dashboard remains intact even after a page reload.
-- **Sanitization Rule:** Deduplicates courses by their `code` (e.g., "cs101" and "CS 101" are treated as the same course).
-- **Written by:** `user-reducer` (when a user clicks "Add Course") via `upsertLocalCourseCache`.
-- **Read by:** `app.jsx` during initial startup via `readLocalCoursesCache` to populate the user's dashboard.
-- **Lifetime:** Persists across browser sessions until the user manually logs out or clears their browser data.
+A cached view only controls rendering. The API checks permissions on operations such as opening a pending file, reviewing a contribution or modifying a folder. Approved thumbnail links expire after five minutes. Their expiry is independent of the course tree.
 
----
+## Session boundaries
 
-## Utility Function Map
+The client clears the old `AllCourses`, `LocalCourses` and `profile` entries from both browser stores. It does not persist course trees there. [Session handling](../client/src/utils/session.js) sends a session change through `BroadcastChannel` or a temporary storage event. A different session tag, logout in another tab or a page restored from the browser's back-forward cache triggers a reset and reload. A 401 or a 403 reporting lost authentication or BR access can do the same.
 
-The `frontend-cache.js` module provides safe access to these storage keys. It automatically handles `JSON.parse` errors and data sanitization.
+## Check a regression
 
-| File                                                         | Cache utility functions used                                    | Purpose                                                                                                        |
-| ------------------------------------------------------------ | --------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
-| `client/src/app.jsx`                                         | `migrateLegacyLocalCoursesFromSession`, `readLocalCoursesCache` | Migrates legacy session data and loads the user's saved custom courses on startup.                             |
-| `client/src/reducers/file-browser-reducer.js`                | `writeAllCoursesCache`                                          | Saves the updated nested folder structure back to the session cache when the user navigates or modifies files. |
-| `client/src/reducers/user-reducer.js`                        | `upsertLocalCourseCache`                                        | Adds a newly selected course to the local storage so it appears on the dashboard permanently.                  |
-| `client/src/screens/browse/index.jsx`                        | `readAllCoursesCache`, `clearAllCoursesCache`                   | Fetches the cached folder structure to display the course files. Clears the cache if corrupted.                |
-| `client/src/screens/browse/components/collapsible/index.jsx` | `readAllCoursesCache`                                           | Uses the cached course tree to rapidly render the expandable sidebar navigation.                               |
-| `client/src/screens/dashboard/index.jsx`                     | `clearLegacySessionLocalCoursesCache`, `readAllCoursesCache`    | Clears old migration data and fast-loads the cached folder trees for display.                                  |
-| `client/src/screens/landing/index.jsx`                       | `clearLegacySessionLocalCoursesCache`                           | Cleans up legacy migration data on the login screen.                                                           |
+In the browser network panel, keep the request log and filter for API traffic. Open course A, then B, then A from the dashboard. Compare the time from click until folders respond. Watch for a blank screen or a loading indicator on the second visit to A. Repeat through the sidebar and a direct link. Try an empty course, a large course, an alias and an edit in a shared folder. Separate tree requests from thumbnail loads and the initial session check.

@@ -8,4 +8,7 @@ const reducers = combineReducers({
   URLS: url_reducer,
 });
 
-export default reducers;
+export default function rootReducer(state, action) {
+  if (action.type === "LOG_OUT" || action.type === "LOG_IN") state = undefined;
+  return reducers(state, action);
+}

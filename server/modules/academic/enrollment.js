@@ -1,0 +1,251 @@
+import { setImmediate as yieldToRequests } from "node:timers/promises";
+import { randomUUID } from "node:crypto";
+import { academicTerm, termId, sessions } from "../../config/academic.js";
+import { Edition } from "../course/registrations.js";
+import CourseAllotment from "../course/course-allotment.model.js";
+import { aliasesFor } from "../course/alias.js";
+import { registeredCatalogue } from "../course/registered-catalogue.js";
+import { normalizeCourseCode } from "../../utils/course.js";
+import { check, period, fingerprint } from "./validate.js";
+import { readTerm, stale, publication } from "./store.js";
+import { refreshAcademicData } from "./calendar.js";
+
+// Check other terms only for the students losing a registration
+async function retainedGrants(drops, term, active, canonical) {
+  const affected = new Map();
+  for (const row of drops) {
+    const roll = "r" + row.roll;
+    if (!affected.has(roll)) affected.set(roll, new Map());
+    affected.get(roll).set(row.course, row);
+    row.access = "No other registration";
+  }
+  const covered = new Set();
+  function mark(roll, codes) {
+    const courses = affected.get(roll);
+    if (!courses) return;
+    for (const code of codes) {
+      const row = courses.get(canonical(code));
+      if (row) row.access = "Kept through another term";
+    }
+  }
+  const other = (record) => termId(record) !== term && termId(record) <= active;
+  const regular = {
+    session: { $in: sessions },
+    year: { $lte: Number(active.slice(0, 4)) },
+  };
+  for await (const record of Edition.find(regular)
+    .select("year session students")
+    .lean()
+    .cursor({ batchSize: 1 })) {
+    if (!other(record)) continue;
+    for (const roll of affected.keys())
+      if (record.students?.[roll]) {
+        covered.add(termId(record) + roll);
+        mark(roll, record.students[roll]);
+      }
+  }
+  const rolls = [...affected.keys()].map((roll) => Number(roll.slice(1)));
+  for await (const record of CourseAllotment.find({
+    ...regular,
+    rollNumber: { $in: rolls },
+  })
+    .select("year session courses rollNumber")
+    .lean()
+    .cursor()) {
+    const roll = "r" + record.rollNumber;
+    if (other(record) && !covered.has(termId(record) + roll))
+      mark(roll, record.courses);
+  }
+}
+
+export async function enrollment(req, term, kind, rows, options) {
+  const scope = period(term),
+    id = scope.session + "/" + scope.year,
+    full = kind === "registrations";
+  const active = termId(academicTerm());
+  check(
+    term <= active,
+    "Wait until the semester starts before granting access",
+  );
+  const [old, legacy, published, aliases] = await Promise.all([
+    Edition.findById(id).lean(),
+    CourseAllotment.find(scope).select("rollNumber courses").lean(),
+    readTerm(scope),
+    aliasesFor(),
+  ]);
+  const prior = {
+    ...Object.fromEntries(legacy.map((r) => ["r" + r.rollNumber, r.courses])),
+    ...old?.students,
+  };
+  const canonical = (code) => {
+    const key = normalizeCourseCode(code);
+    return aliases.has(key) ? aliases.get(key)?.code : key;
+  };
+  const students = full ? {} : structuredClone(prior),
+    assignments = full ? {} : structuredClone(old?.offerings ?? {});
+  const offerings = new Map(
+    (published?.current?.offerings ?? []).map((o) => [o.offeringId, o.code]),
+  );
+  const seen = new Set(),
+    proof = [];
+  // Let course requests run between chunks of a full registration export
+  let processed = 0;
+  for (const row of rows) {
+    if (++processed % 2000 === 0) await yieldToRequests();
+    const roll = "r" + row.roll,
+      code = canonical(row.course);
+    check(
+      /^[1-9]\d{8}$/.test(row.roll) && code && !code.includes("SA"),
+      "Check the roll, retired code or excluded SA entry",
+    );
+    const pair = roll + "/" + code;
+    check(!seen.has(pair), "Duplicate registration");
+    seen.add(pair);
+    const list = (students[roll] ??= []);
+    if (full || row.action === "add") {
+      check(
+        full || !list.some((c) => canonical(c) === code),
+        "Enrollment already exists",
+      );
+      list.push(code);
+      if (row.offeringId) {
+        check(
+          canonical(offerings.get(row.offeringId)) === code,
+          "Offering does not match the course",
+        );
+        (assignments[roll] ??= []).push([code, row.offeringId]);
+      }
+    } else {
+      check(
+        row.action === "drop" && list.some((c) => canonical(c) === code),
+        "Check the correction and prior registration",
+      );
+      students[roll] = list.filter((c) => canonical(c) !== code);
+      if (assignments[roll])
+        assignments[roll] = assignments[roll].filter(
+          ([c]) => canonical(c) !== code,
+        );
+    }
+    if (!full) {
+      check(row.evidenceRef, "A correction needs a reference");
+      proof.push(row.evidenceRef);
+    }
+  }
+  const count = Object.keys(students).length;
+  if (full) {
+    check(
+      options.complete === true &&
+        Number(options.rolls) === count &&
+        Number(options.entries) === rows.length,
+      "Confirm the full export and match the issuer's student and enrollment totals",
+    );
+    for (const [roll, list] of Object.entries(prior)) {
+      if (!list.length) students[roll] ??= [];
+      check(
+        students[roll],
+        "Missing student. Check completeness or confirm a final drop separately.",
+      );
+    }
+  }
+  check(
+    !old?.source?.asOf || options.asOf >= old.source.asOf,
+    "An older snapshot cannot replace newer corrections",
+  );
+  const changes = [],
+    codes = new Set();
+  for (const [roll, list] of Object.entries(students)) {
+    if (++processed % 500 === 0) await yieldToRequests();
+    list.sort();
+    const previous = new Set(
+      (prior[roll] ?? []).map(canonical).filter(Boolean),
+    );
+    for (const code of list) {
+      const current = canonical(code);
+      if (!current) continue;
+      codes.add(current);
+      if (!previous.delete(current))
+        changes.push({ roll: roll.slice(1), course: current, action: "add" });
+    }
+    for (const code of previous)
+      changes.push({ roll: roll.slice(1), course: code, action: "drop" });
+  }
+  check(
+    Buffer.byteLength(JSON.stringify([students, assignments, proof])) <=
+      12 * 1024 * 1024,
+    "Snapshot exceeds 12 MiB",
+    413,
+  );
+  const removals = changes.filter((r) => r.action === "drop");
+  const drops = removals.length;
+  if (drops) await retainedGrants(removals, term, active, canonical);
+  if (drops) changes.sort((a, b) => b.action.localeCompare(a.action));
+  await yieldToRequests();
+  const unchanged =
+    old &&
+    fingerprint(students) === fingerprint(old.students) &&
+    fingerprint(assignments) === fingerprint(old.offerings ?? {}) &&
+    options.asOf === old.source?.asOf;
+  const revision = fingerprint([
+    String(req.admin._id),
+    term,
+    kind,
+    options.source,
+    options.asOf,
+    active,
+    old?.version,
+    published?.version,
+    prior,
+    students,
+    assignments,
+    proof,
+    removals,
+  ]);
+  await yieldToRequests();
+  const report = { revision, count, entries: rows.length, drops, changes };
+  if (!options.revision) return report;
+  if (options.revision !== revision) throw stale();
+  check(
+    !drops || options.confirmDrops === true,
+    "Review and confirm the removals",
+  );
+  if (unchanged) return { version: old.version, unchanged: true };
+  const source = publication(req, kind, {
+    source: options.source,
+    asOf: options.asOf,
+    lastFull: full ? options.asOf : (old?.source?.lastFull ?? null),
+    entries: rows.length,
+    drops,
+    proof,
+    revision,
+    count,
+  });
+  await registeredCatalogue(codes, scope.year);
+  if (
+    termId(academicTerm()) !== active ||
+    (await readTerm(scope))?.version !== published?.version
+  )
+    throw stale();
+  const version = randomUUID();
+  try {
+    const result = await Edition.updateOne(
+      { _id: id, version: old?.version ?? null },
+      {
+        $set: {
+          ...scope,
+          version,
+          students,
+          offerings: assignments,
+          verifiedAt: new Date(),
+          source,
+        },
+      },
+      { upsert: !old },
+    );
+    if (!result.matchedCount && !result.upsertedCount) throw stale();
+  } catch (error) {
+    if (error.code === 11000) throw stale();
+    throw error;
+  }
+  await refreshAcademicData();
+  return { version, count, drops };
+}

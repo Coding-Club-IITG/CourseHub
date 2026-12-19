@@ -5,8 +5,6 @@ import config from "../../config/default.js";
 const router = express.Router();
 const BASE_URL = config.clientURL || "https://coursehub.codingclub.in";
 
-// 1 sitemap.xml
-
 router.get("/sitemap.xml", async (req, res) => {
   try {
     const courses = await CourseModel.find().select("code updatedAt").lean();
@@ -50,8 +48,6 @@ router.get("/sitemap.xml", async (req, res) => {
     res.status(500).send("Error generating sitemap");
   }
 });
-
-// 2 robots.txt
 
 router.get("/robots.txt", (req, res) => {
   const robotsTxt = `User-agent: *

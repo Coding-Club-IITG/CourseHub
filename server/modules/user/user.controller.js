@@ -1,119 +1,57 @@
+import User from "./user.model.js";
+import { activity } from "../../utils/activity.js";
+import { currentSemester } from "../../config/academic.js";
+import { sendInitialCourse } from "../../utils/course-response.js";
+import { readCourse } from "../course/browse.js";
+import { createHash } from "node:crypto";
 import AppError from "../../utils/app-error.js";
-import logger from "../../utils/logger.js";
-import User, { RemoveCourse } from "./user.model.js";
+
 import {
   addToFavourites,
   removeFromFavourites,
-  AddNewCourse,
   AddReadOnlyCourse,
   RemoveReadOnly,
 } from "./user.model.js";
 import { updateUserData } from "./user.model.js";
-import UserUpdate from "./user-update.model.js";
-import BR from "../br/br.model.js";
+import { registeredBR } from "../br/registry.js";
 import { normalizeCourseCode } from "../../utils/course.js";
-import { needsPreviousCourseSync } from "../../utils/course-history.js";
-
-const normalizeEmail = (email) => email?.toString().trim().toLowerCase();
-
-let currentDay = new Date().toISOString().split("T")[0];
-let activeUsersToday = new Set();
-
-let currentHour = new Date().toISOString().substring(0, 13);
-let activeUsersThisHour = new Set();
+import { courseSyncPlan } from "../../utils/course-history.js";
 
 export const getUser = async (req, res, next) => {
   const user = req.user;
+  const semester = currentSemester(user.rollNumber);
 
-  const now = new Date();
-  const today = now.toISOString().split("T")[0];
-  const thisHour = now.toISOString().substring(0, 13);
-
-  // 1. Daily Cache
-  if (today !== currentDay) {
-    activeUsersToday.clear();
-    currentDay = today;
-  }
-
-  // 2. Hourly Cache
-  if (thisHour !== currentHour) {
-    activeUsersThisHour.clear();
-    currentHour = thisHour;
-  }
-
-  if (user && user.email) {
-    const dimensions = {
-      userEmail: user.email,
-      department: user.department,
-      semester: user.semester,
-    };
-
-    if (!activeUsersToday.has(user.email)) {
-      activeUsersToday.add(user.email);
-      logger.metric?.("daily_active_user", { value: 1, dimensions });
-    }
-
-    if (!activeUsersThisHour.has(user.email)) {
-      activeUsersThisHour.add(user.email);
-      logger.metric?.("hourly_active_user", { value: 1, dimensions });
-    }
-  }
-
-  const userUpdated = await UserUpdate.findOne({ rollNumber: user.rollNumber });
-  if (!userUpdated) {
-    res.cookie("token", "loggedout", {
-      maxAge: 0,
-      sameSite: "lax",
-      secure: false,
-      expires: new Date(Date.now()),
-      httpOnly: true,
-    });
-    return res
-      .status(401)
-      .json({ error: "User update required, please log in again" });
-  }
-
-  const normalizedEmail = normalizeEmail(user.email);
-  const brDoc = normalizedEmail
-    ? await BR.findOne({ email: normalizedEmail }).collation({
-        locale: "en",
-        strength: 2,
-      })
-    : null;
-
-  if (brDoc && !user.isBR) {
-    user.isBR = true;
-    await user.save();
-
-    res.cookie("token", "loggedout", {
-      maxAge: 0,
-      sameSite: "lax",
-      secure: false,
-      expires: new Date(Date.now()),
-      httpOnly: true,
-    });
-
-    return res.status(401).json({
-      error: "BR access updated. Please log in again.",
-      forceLogout: true,
-    });
-  }
-
-  const isBranchRep = !!user.isBR || !!brDoc;
-
+  // Only load a course here when opening a direct link
+  const refresh = courseSyncPlan(user);
+  const { needsCourseSync } = refresh;
+  const requested = req.query.course;
+  const code =
+    !needsCourseSync && typeof requested === "string" && requested.length <= 64
+      ? normalizeCourseCode(requested)
+      : "";
+  const [isBranchRep, course] = await Promise.all([
+    registeredBR(user.email),
+    // The browse screen can retry without blocking sign-in
+    code ? readCourse(code, user).catch(() => null) : null,
+  ]);
   const previousCourses = Array.isArray(user.previousCourses)
     ? user.previousCourses
     : [];
-  const needsCourseSync = needsPreviousCourseSync(user);
+  activity.active(user._id);
+  if (course) activity.courseOpened();
 
   const responseUser = {
+    ...(course && { initialCourse: course }),
+    sessionTag: createHash("sha256")
+      .update(req.cookies.token + ":" + isBranchRep)
+      .digest("base64url"),
     _id: user._id,
     name: user.name,
     email: user.email,
     rollNumber: user.rollNumber,
-    semester: user.semester,
+    semester,
     degree: user.degree,
-    courses: user.courses,
+    courses: refresh.current ? [] : user.courses,
     department: user.department,
     favourites: user.favourites,
     deviceToken: user.deviceToken,
@@ -121,9 +59,14 @@ export const getUser = async (req, res, next) => {
     readOnly: user.readOnly,
     previousCourses,
     needsCourseSync,
+    refresh,
   };
 
-  return res.status(200).json(responseUser);
+  if (course) return sendInitialCourse(req, res, responseUser);
+  return res
+    .set("Cache-Control", "private, no-store")
+    .status(200)
+    .json(responseUser);
 };
 
 export const updateUserController = async (req, res) => {
@@ -135,7 +78,6 @@ export const addToFavouriteController = async (req, res, next) => {
   const data = req.body;
   if (!data.id || !data.name || !data.path || !data.code)
     return res.sendStatus(400);
-  //validate
   const updatedUser = await addToFavourites(
     req.user._id,
     data.name,
@@ -145,18 +87,6 @@ export const addToFavouriteController = async (req, res, next) => {
   );
   return res.status(200).json(updatedUser);
 };
-export const addNewCourse = async (req, res, next) => {
-  const data = req.body;
-  if (!data.code || !data.name) return res.sendStatus(400);
-
-  const updatedUser = await AddNewCourse(
-    req.user._id,
-    normalizeCourseCode(data.code),
-    data.name,
-  );
-  return res.status(200).json(updatedUser);
-};
-
 export const addReadOnly = async (req, res, next) => {
   const data = req.body;
   if (!data.code || !data.name) return res.sendStatus(400);
@@ -166,17 +96,6 @@ export const addReadOnly = async (req, res, next) => {
     normalizeCourseCode(data.code),
     data.name,
   );
-  return res.status(200).json(updatedUser);
-};
-
-export const deleteCourse = async (req, res, next) => {
-  const { code } = req.params;
-  if (!code) return res.sendStatus(400);
-  const updatedUser = await RemoveCourse(
-    req.user._id,
-    normalizeCourseCode(code),
-  );
-
   return res.status(200).json(updatedUser);
 };
 
@@ -194,7 +113,6 @@ export const deleteReadOnly = async (req, res, next) => {
 export const removeFromFavouritesController = async (req, res, next) => {
   const { id } = req.params;
   if (!id) return res.sendStatus(400);
-  //validate
   const updatedUser = await removeFromFavourites(req.user._id, id);
   return res.status(200).json(updatedUser);
 };

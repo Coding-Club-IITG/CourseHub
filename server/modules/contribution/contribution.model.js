@@ -1,28 +1,46 @@
+import {
+  coursePattern,
+  distinctIds,
+  validateChanges,
+} from "../../utils/content-fields.js";
 import { model, Schema } from "mongoose";
-import User from "../user/user.model.js";
 
 const ContributionSchema = Schema(
   {
-    contributionId: { type: String },
-    uploadedBy: { type: String },
-    courseCode: { type: String },
-    parentFolder: { type: Schema.Types.ObjectId, ref: "Folder" },
+    contributionId: {
+      type: String,
+      index: true,
+      required: true,
+      match: /^[a-f0-9-]{36}$/,
+    },
+    remaining: {
+      type: Number,
+      select: false,
+      required: true,
+      min: 0,
+      max: 40,
+      validate: Number.isInteger,
+    },
+    uploadedBy: { type: String, required: true, match: /^[a-f0-9]{24}$/ },
+    courseCode: { type: String, required: true, match: coursePattern },
+    parentFolder: {
+      type: Schema.Types.ObjectId,
+      ref: "Folder",
+      required: true,
+    },
     files: [{ type: Schema.Types.ObjectId, ref: "File" }],
-    approved: { type: Boolean, default: false },
-    description: { type: String },
+    // Older batches have this flag but approval now belongs to each file
+    approved: { type: Boolean, select: false },
+    description: { type: String, trim: true, required: true, maxlength: 1000 },
   },
   { timestamps: true },
 );
 
-ContributionSchema.pre("save", async function () {
-  if (this.uploadedBy) {
-    const user = await User.findById(this.uploadedBy);
-    if (user && user.isBR) {
-      this.approved = true;
-    }
-  }
-});
-
+ContributionSchema.path("files").validate(
+  (ids) => distinctIds(ids) && ids.length <= 40,
+);
+validateChanges(ContributionSchema);
+ContributionSchema.index({ files: 1 });
 const Contribution = model("Contribution", ContributionSchema);
 
 export default Contribution;

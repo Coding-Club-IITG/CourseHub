@@ -1,9 +1,16 @@
 import "dotenv/config";
+import { invalidSettings } from "./config/runtime.js";
+import { apiError } from "./middleware/api-error.js";
+import { activity } from "./utils/activity.js";
+import { thumbnailWorker } from "./services/thumbnail-repair.js";
+import { uploadWorker } from "./services/upload-file.js";
+import { removalWorker } from "./modules/file/removal.js";
 import http from "node:http";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import mongoose from "mongoose";
 import cors from "cors";
+import { origins, requireWriteOrigin } from "./middleware/origin.js";
 import express from "express";
 import cookieParser from "cookie-parser";
 import ua from "express-useragent";
@@ -11,14 +18,15 @@ import config from "./config/default.js";
 import {
   flushLogging,
   lifecycleLogger,
-  logger,
   opsHttpMiddleware,
 } from "./utils/logger.js";
-import { initScheduler } from "./config/cron.js";
+import { refreshAcademicData } from "./modules/academic/calendar.js";
 import connectDatabase from "./services/connect-db.js";
 import catchAsync from "./utils/catch-async.js";
 import User from "./modules/user/user.model.js";
+import { studentSessions } from "./modules/auth/session.js";
 import authRoutes from "./modules/auth/auth.routes.js";
+import { registeredBR } from "./modules/br/registry.js";
 import userRoutes from "./modules/user/user.routes.js";
 import onedriveRoutes from "./modules/onedrive/onedrive.routes.js";
 import courseRoutes from "./modules/course/course.routes.js";
@@ -39,19 +47,12 @@ const app = express();
 const server = http.createServer(app);
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 let scheduler;
+let activityTimer;
 let shutdownPromise;
 
 app.use(opsHttpMiddleware);
-app.use(
-  cors({
-    origin: [
-      "http://localhost:5174",
-      "http://localhost:5173",
-      "https://coursehub.codingclub.in",
-    ],
-    credentials: true,
-  }),
-);
+app.use(cors({ origin: origins, credentials: true }));
+app.use("/api", requireWriteOrigin);
 app.use("/api/health", healthRoutes(mongoose.connection));
 app.use(express.static("static"));
 app.use(express.json());
@@ -70,14 +71,20 @@ app.use("/api/files", fileRoutes);
 app.use("/api/folder", folderRoutes);
 app.use("/api/year", yearRoutes);
 app.use("/api/student", studentRoutes);
+app.use("/api", (_req, res) =>
+  res.status(404).json({ error: true, message: "API route not found" }),
+);
 app.use(seoRoutes);
 
 app.use(
   "/homepage",
   catchAsync(async (req, res) => {
-    const user = await User.findByJWT(req.cookies.token);
+    const user = await studentSessions.account(req, User);
     if (!user) return res.redirect(config.clientURL);
-    return res.json(user);
+    return res.json({
+      ...user.toObject(),
+      isBR: await registeredBR(user.email),
+    });
   }),
 );
 
@@ -87,19 +94,7 @@ app.get("/{*splat}", (req, res) =>
   res.sendFile(path.resolve(__dirname, "static", "index.html")),
 );
 
-app.use((error, req, res, next) => {
-  logger.error("Unhandled request error", {
-    error,
-    attributes: {
-      component: "express-error-handler",
-      operation: "request",
-      outcome: "failure",
-      retryable: false,
-    },
-  });
-  const { status = 500, message = "Something went wrong!" } = error;
-  return res.status(status).json({ error: true, message });
-});
+app.use(apiError);
 
 async function closeServer() {
   if (!server.listening) return;
@@ -124,9 +119,16 @@ export function shutdown({ signal, error, exitCode }) {
         error,
       });
     else lifecycleLogger.info("Server shutdown started", details);
-    scheduler?.stop();
+    clearInterval(scheduler);
     await closeServer();
+    await Promise.all([
+      thumbnailWorker.stop(),
+      uploadWorker.stop(),
+      removalWorker.stop(),
+    ]);
     await mongoose.disconnect();
+    clearInterval(activityTimer);
+    activity.rotate(new Date(), true);
     await flushLogging();
   })();
   return shutdownPromise;
@@ -155,8 +157,27 @@ process.once(
 );
 
 export async function start() {
+  const invalid = invalidSettings();
+  if (invalid.length) {
+    // Log the names of invalid settings without their values
+    lifecycleLogger.error("Invalid configuration for " + invalid.join(", "));
+    throw new Error("Invalid server configuration");
+  }
   await connectDatabase();
-  scheduler = initScheduler();
+  await refreshAcademicData();
+  scheduler = setInterval(
+    () =>
+      refreshAcademicData().catch(() =>
+        lifecycleLogger.warn("Academic refresh failed"),
+      ),
+    30000,
+  );
+  scheduler.unref();
+  removalWorker.start();
+  uploadWorker.start();
+  thumbnailWorker.start();
+  activityTimer = setInterval(() => activity.rotate(), 60_000);
+  activityTimer.unref();
   await new Promise((resolve, reject) => {
     server.once("error", reject);
     server.listen(config.port, resolve);

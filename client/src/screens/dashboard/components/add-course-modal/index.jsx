@@ -12,25 +12,31 @@ export default function AddCourseModal({
 }) {
   const [query, setQuery] = useState(initialQuery);
   const [results, setResults] = useState(null);
+  const [nextPage, setNextPage] = useState(null);
   const [error, setError] = useState("");
   const [pending, setPending] = useState("");
   const user = useSelector((state) => state.user.user);
   const known = new Set(userCourses(user).map((c) => normalizeCode(c.code)));
   const available = results?.filter((c) => !known.has(normalizeCode(c.code)));
-  async function search() {
+  async function search(page = 1) {
     setPending("Searching…");
     setError("");
-    setResults(null);
+    if (page === 1) {
+      setResults(null);
+      setNextPage(null);
+    }
     try {
       const words = /\d/.test(query)
         ? [query.replace(/\s+/g, "")]
         : query.trim().split(/\s+/);
-      const { data } = await GetSearchResult(words);
-      if (!data?.found) setResults([]);
-      else if (Array.isArray(data.results)) setResults(data.results);
-      else throw new Error();
+      const { data } = await GetSearchResult(words, page);
+      if (!Array.isArray(data?.results)) throw new Error();
+      setResults((old) =>
+        page === 1 ? data.results : [...old, ...data.results],
+      );
+      setNextPage(data.hasMore ? page + 1 : null);
     } catch {
-      setError("Couldn’t search the catalog. Try again.");
+      setError("Couldn't search the catalog. Try again.");
     } finally {
       setPending("");
     }
@@ -42,7 +48,7 @@ export default function AddCourseModal({
       await handleAddCourse(course);
     } catch {
       setPending("");
-      setError("Couldn’t add the course. Select it to try again.");
+      setError("Couldn't add the course. Select it to try again.");
     }
   }
   return (
@@ -53,7 +59,7 @@ export default function AddCourseModal({
       pending={pending}
       busy={!!pending}
       disabled={!query.trim()}
-      onConfirm={search}
+      onConfirm={() => search()}
       error={error}
     >
       <div className="info-message">This course will be read only</div>
@@ -65,6 +71,7 @@ export default function AddCourseModal({
         onChange={(e) => {
           setQuery(e.target.value);
           setResults(null);
+          setNextPage(null);
           setError("");
         }}
       />
@@ -89,6 +96,16 @@ export default function AddCourseModal({
             ))}
           </div>
         ))}
+      {nextPage && (
+        <button
+          type="button"
+          className="btn"
+          disabled={!!pending}
+          onClick={() => search(nextPage)}
+        >
+          Show more courses
+        </button>
+      )}
     </ActionDialog>
   );
 }
