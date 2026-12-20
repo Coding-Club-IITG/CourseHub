@@ -28,16 +28,19 @@ export async function helpUpdate(thread, revision, session) {
   );
 }
 
-// Resolve the submission before a rejection detaches its file
-export async function uploadUpdate(file, decision, session, expectedOwner) {
+async function submissionFor(file, session) {
   const submissions = await Contribution.find({ files: file })
     .select("courseCode uploadedBy")
     .session(session)
     .limit(2)
     .lean();
-  if (submissions.length !== 1) return;
-  const { uploadedBy: owner, courseCode: course, _id: source } = submissions[0];
-  if (!objectId(owner) || (expectedOwner && expectedOwner !== owner)) return;
+  if (submissions.length === 1) return submissions[0];
+}
+
+export async function uploadUpdate(file, decision, session, submission) {
+  const sourceRow = submission ?? (await submissionFor(file, session));
+  if (!sourceRow || !objectId(sourceRow.uploadedBy)) return;
+  const { uploadedBy: owner, courseCode: course, _id: source } = sourceRow;
   const revision = await lockOwner(owner, session);
   if (!revision) return;
   await Summary.updateOne(

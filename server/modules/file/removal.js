@@ -45,8 +45,8 @@ const shared = async (driveId, imageId, except, session) => {
 
 async function detach(id, feedback, session) {
   const saved = await recordRejection(id, feedback, session);
-  if (saved?.upsertedCount)
-    await uploadUpdate(id, "rejected", session, feedback.owner);
+  if (saved?.upsertedCount && feedback.submission)
+    await uploadUpdate(id, "rejected", session, feedback.submission);
   await FolderModel.updateMany(
     { childType: "File", children: id },
     { $pull: { children: id } },
