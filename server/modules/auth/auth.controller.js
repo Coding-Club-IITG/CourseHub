@@ -1,3 +1,4 @@
+import { atomic, operation, person, record } from "../operations/record.js";
 import { studentSessions } from "./session.js";
 import AppError from "../../utils/app-error.js";
 
@@ -31,7 +32,15 @@ export const redirectHandler = async (req, res, next) => {
     };
 
     try {
-      existingUser = await User.create(userData);
+      existingUser = await atomic(async (session) => {
+        const [account] = await User.create([userData], { session });
+        const actor = person(account);
+        await record(
+          session,
+          operation(actor, "Account created", actor.name, { affected: actor }),
+        );
+        return account;
+      });
     } catch (error) {
       if (error.code !== 11000) throw error;
       throw new AppError(

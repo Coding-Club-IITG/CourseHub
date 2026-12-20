@@ -1,3 +1,4 @@
+import { atomic, operation, person, record } from "../operations/record.js";
 import { model, Schema } from "mongoose";
 import { addSessions } from "../auth/session.js";
 import { getRandomColor } from "../../utils/generate-random-color.js";
@@ -58,81 +59,85 @@ addSessions(userSchema);
 const User = model("User", userSchema);
 export default User;
 
-export const updateUserData = async (userId, userData) => {
-  const doc = await User.findById(userId).orFail();
-  if (userData.newUserData.newUserName) {
-    doc.name = userData.newUserData.newUserName;
-  } else if (userData.newUserData.newUserSem) {
-    doc.semester = userData.newUserData.newUserSem;
-  } else {
-    return;
-  }
-  await doc.save();
-};
-
-export const addToFavourites = async (userid, name, id, path, code) => {
-  const UserData = await User.findById(userid);
-  const favs = UserData.favourites;
-  const found = favs.find((item) => item.id === id);
-  if (found) return UserData;
-  UserData.favourites.push({
-    name: name,
-    id: id,
-    path: path,
-    code: code,
+async function editProfile(id, edit) {
+  return atomic(async (session) => {
+    const user = await User.findById(id).session(session).orFail();
+    const actor = person(user);
+    const change = edit(user);
+    if (!change || !user.isModified()) return user;
+    await user.save({ session });
+    const { action, fields, people } = change;
+    await record(
+      session,
+      operation(actor, action, actor.name, { affected: actor, people }),
+      { fields },
+    );
+    return user;
   });
-  const updatedUser = await UserData.save();
-  return updatedUser;
-};
-export const AddReadOnlyCourse = async (userid, code, name) => {
-  const UserData = await User.findById(userid);
-  const normalizedCode = normalizeCourseCode(code);
+}
 
-  if (
-    UserData.readOnly.some(
-      (c) => normalizeCourseCode(c.code) === normalizedCode,
+export function updateUserData(id, { newUserData: data }) {
+  return editProfile(id, (user) => {
+    if (data.newUserName) {
+      const previous = user.name;
+      user.name = data.newUserName;
+      return {
+        action: "Student renamed",
+        fields: { previous, current: user.name },
+        people: [user.name],
+      };
+    }
+    if (data.newUserSem) {
+      const previous = user.semester;
+      user.semester = data.newUserSem;
+      return {
+        action: "Semester changed",
+        fields: { previous, current: user.semester },
+      };
+    }
+  });
+}
+
+export function addToFavourites(userid, name, id, path, code) {
+  return editProfile(userid, (user) => {
+    if (user.favourites.some((item) => item.id === id)) return;
+    user.favourites.push({ name, id, path, code });
+    return { action: "Favourite added" };
+  });
+}
+
+export function AddReadOnlyCourse(userid, code, name) {
+  return editProfile(userid, (user) => {
+    const normalized = normalizeCourseCode(code);
+    const same = (c) => normalizeCourseCode(c.code) === normalized;
+    if (
+      user.readOnly.some(same) ||
+      user.courses.some(same) ||
+      user.previousCourses.some((term) => term.courses.some(same))
     )
-  )
-    return UserData;
-
-  const inCourses = UserData.courses.some(
-    (course) => normalizeCourseCode(course.code) === normalizedCode,
-  );
-  if (inCourses) return UserData;
-
-  const inPrevious = UserData.previousCourses?.some((sem) =>
-    sem.courses.some(
-      (course) => normalizeCourseCode(course.code) === normalizedCode,
-    ),
-  );
-  if (inPrevious) return UserData;
-
-  const color = getRandomColor();
-  UserData.readOnly.push({
-    code: normalizedCode,
-    name,
-    color,
+      return;
+    user.readOnly.push({ code: normalized, name, color: getRandomColor() });
+    return { action: "Shortcut added" };
   });
-  const updatedUser = await UserData.save();
-  return updatedUser;
-};
+}
 
-export const RemoveReadOnly = async (userid, code) => {
-  const UserData = await User.findById(userid);
-  const normalizedCode = normalizeCourseCode(code);
-  let filtered = UserData.readOnly.filter(
-    (course) => normalizeCourseCode(course.code) !== normalizedCode,
-  );
-  UserData.readOnly = filtered;
-  const updatedUser = await UserData.save();
-  return updatedUser;
-};
+export function RemoveReadOnly(userid, code) {
+  return editProfile(userid, (user) => {
+    const normalized = normalizeCourseCode(code);
+    const next = user.readOnly.filter(
+      (c) => normalizeCourseCode(c.code) !== normalized,
+    );
+    if (next.length === user.readOnly.length) return;
+    user.readOnly = next;
+    return { action: "Shortcut removed" };
+  });
+}
 
-export const removeFromFavourites = async (userid, fileid) => {
-  const resp = await User.findOneAndUpdate(
-    { _id: userid },
-    { $pull: { favourites: { _id: fileid } } },
-    { returnDocument: "after" },
-  );
-  return resp;
-};
+export function removeFromFavourites(userid, fileid) {
+  return editProfile(userid, (user) => {
+    const entry = user.favourites.id(fileid);
+    if (!entry) return;
+    user.favourites.pull(entry._id);
+    return { action: "Favourite removed" };
+  });
+}

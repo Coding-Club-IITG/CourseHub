@@ -1,3 +1,4 @@
+import { atomic, operation, person, record } from "../operations/record.js";
 import axios from "axios";
 import { validEmail } from "../../utils/email.js";
 import { instituteTenant } from "../../services/microsoft-oauth.js";
@@ -88,21 +89,33 @@ export async function resolveStudent({ instituteId, email, roll }) {
     throw denied();
   }
   if (user.instituteId && user.email === email) return user;
-  const bound = await User.findOneAndUpdate(
-    {
-      _id: user._id,
-      rollNumber: Number(roll),
-      email: user.email,
-      instituteId: user.instituteId || { $exists: false },
-    },
-    {
-      $set: {
-        instituteId,
-        email,
+  return atomic(async (session) => {
+    const bound = await User.findOneAndUpdate(
+      {
+        _id: user._id,
+        rollNumber: Number(roll),
+        email: user.email,
+        instituteId: user.instituteId || { $exists: false },
       },
-    },
-    { returnDocument: "after" },
-  );
-  if (!bound) throw denied();
-  return bound;
+      {
+        $set: {
+          instituteId,
+          email,
+        },
+      },
+      { session, returnDocument: "after" },
+    );
+    if (!bound) throw denied();
+    const actor = person(bound);
+    await record(
+      session,
+      operation(
+        actor,
+        user.instituteId ? "Institutional email changed" : "Account linked",
+        actor.name,
+        { affected: actor },
+      ),
+    );
+    return bound;
+  });
 }

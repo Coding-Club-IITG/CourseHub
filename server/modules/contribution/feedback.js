@@ -1,3 +1,4 @@
+import { atomic, operation, person, record } from "../operations/record.js";
 import { model, Schema } from "mongoose";
 import { visibleFilename } from "../../../ui/visible-filename.mjs";
 import { coursePattern } from "../../utils/content-fields.js";
@@ -88,9 +89,19 @@ export async function clearRejection(req, res) {
   const { id } = req.params;
   if (!objectId.test(id)) throw new AppError(400, "Invalid feedback ID");
   // Keep the ID until expiry so a retry can't restore dismissed feedback
-  await Rejection.updateOne(
-    { _id: id, owner: String(req.user._id) },
-    { $unset: clearDetails },
-  );
+  await atomic(async (session) => {
+    const result = await Rejection.updateOne(
+      { _id: id, owner: String(req.user._id) },
+      { $unset: clearDetails },
+      { session },
+    );
+    if (result.modifiedCount)
+      await record(
+        session,
+        operation(person(req.user), "Feedback dismissed", req.user.name, {
+          affected: person(req.user),
+        }),
+      );
+  });
   res.status(204).end();
 }
