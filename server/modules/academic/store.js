@@ -21,7 +21,7 @@ export const sharedKey = (term) => termId(term) + "/shared";
 export const readTerm = (term) => Term.findById(sharedKey(term)).lean();
 export const stale = () =>
   new AppError(409, "The data changed. Review the preview again.");
-export async function publish(model, id, old, value, meta) {
+export async function publish(model, id, old, value, meta, session) {
   const version = randomUUID();
   const update = {
     version,
@@ -39,7 +39,7 @@ export async function publish(model, id, old, value, meta) {
     const result = await model.updateOne(
       { _id: id, version: old?.version ?? null },
       { $set: update },
-      { upsert: !old },
+      { session, upsert: !old },
     );
     if (!result.matchedCount && !result.upsertedCount) throw stale();
   } catch (error) {

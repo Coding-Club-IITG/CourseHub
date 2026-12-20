@@ -1,4 +1,10 @@
-import { operation, person, finish } from "../operations/record.js";
+import {
+  atomic,
+  operation,
+  person,
+  finish,
+  record,
+} from "../operations/record.js";
 import { aliasesFor } from "./alias.js";
 import { academicTerm } from "../../config/academic.js";
 import {
@@ -184,13 +190,24 @@ export async function importCourses(req, rows, refreshReferences) {
   });
   if (referencesToSave.length) {
     for (const { code, name } of referencesToSave) names.set(code, name);
-    await publish(
-      Catalogue,
-      "titles",
-      old,
-      { names: [...names] },
-      publication(req, "titles", { source, asOf, revision, count: names.size }),
-    );
+    await atomic(async (session) => {
+      await publish(
+        Catalogue,
+        "titles",
+        old,
+        { names: [...names] },
+        publication(req, "titles", {
+          source,
+          asOf,
+          revision,
+          count: names.size,
+        }),
+        session,
+      );
+      await record(session, op, {
+        counts: { references: referencesToSave.length },
+      });
+    });
     await refreshAcademicData();
   }
   const result = {
@@ -200,6 +217,7 @@ export async function importCourses(req, rows, refreshReferences) {
     updated: 0,
     errors: [],
   };
+  const fills = new Set(plan.fills.map((r) => r.row));
   await forEachBatch(
     coursesToSave,
     async ({ row, code, name, oldName, id }) => {
@@ -210,12 +228,18 @@ export async function importCourses(req, rows, refreshReferences) {
           result.created++;
           return;
         }
-        const changed = await Course.findOneAndUpdate(
-          { _id: id, name: oldName, code: existing.get(code).code },
-          { $set: { name } },
-          { returnDocument: "after", runValidators: true },
-        );
-        if (!changed) throw stale();
+        const changed = await atomic(async (session) => {
+          const course = await Course.findOneAndUpdate(
+            { _id: id, name: oldName, code: existing.get(code).code },
+            { $set: { name } },
+            { session, returnDocument: "after", runValidators: true },
+          );
+          if (!course) throw stale();
+          await record(session, op, {
+            counts: { [fills.has(row) ? "filled" : "renamed"]: 1 },
+          });
+          return course;
+        });
         await refreshReferences(
           getCourseCodeCaseInsensitiveRegex(code),
           changed,
@@ -227,6 +251,17 @@ export async function importCourses(req, rows, refreshReferences) {
       }
     },
   );
-  await finish(op, { failed: result.errors.length }, !!result.errors.length);
+  await finish(
+    op,
+    {
+      failed: result.errors.length,
+      skipped:
+        plan.nameConflicts.length +
+        plan.referenceConflicts.length -
+        (options.approvedReferences?.length ?? 0) -
+        (options.approvedCourses?.length ?? 0),
+    },
+    !!result.errors.length,
+  );
   return result;
 }
