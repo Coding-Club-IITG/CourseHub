@@ -1,3 +1,4 @@
+import { uploadUpdate } from "../notifications/updates.js";
 import { atomic, Operation, record } from "../operations/record.js";
 import { visibleFilename } from "../../../ui/visible-filename.mjs";
 import {
@@ -44,6 +45,8 @@ const shared = async (driveId, imageId, except, session) => {
 
 async function detach(id, feedback, session) {
   const saved = await recordRejection(id, feedback, session);
+  if (saved?.upsertedCount)
+    await uploadUpdate(id, "rejected", session, feedback.owner);
   await FolderModel.updateMany(
     { childType: "File", children: id },
     { $pull: { children: id } },

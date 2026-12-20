@@ -1,3 +1,4 @@
+import { uploadUpdate } from "../notifications/updates.js";
 import {
   atomic,
   operation,
@@ -43,6 +44,7 @@ export async function publish(id, name, op) {
       .select("name contributor")
       .lean();
     if (!file) throw changed();
+    await uploadUpdate(id, "approved", session);
     const visible = visibleFilename(file);
     await record(session, op.single ? { ...op, target: visible } : op, {
       file: { id, name: visible, result: "Approved" },

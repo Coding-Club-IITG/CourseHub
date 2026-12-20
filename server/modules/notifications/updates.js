@@ -1,5 +1,7 @@
+import Contribution from "../contribution/contribution.model.js";
+import { objectId } from "../help/input.js";
 import { Summary } from "./models.js";
-import { day } from "../help/models.js";
+import { day, lockOwner } from "../help/models.js";
 
 function latest(updated, revision) {
   return {
@@ -22,6 +24,28 @@ export async function helpUpdate(thread, revision, session) {
   await Summary.updateOne(
     filter,
     { $set: { ...latest(updated, revision), status } },
+    { session, upsert: true },
+  );
+}
+
+// Resolve the submission before a rejection detaches its file
+export async function uploadUpdate(file, decision, session, expectedOwner) {
+  const submissions = await Contribution.find({ files: file })
+    .select("courseCode uploadedBy")
+    .session(session)
+    .limit(2)
+    .lean();
+  if (submissions.length !== 1) return;
+  const { uploadedBy: owner, courseCode: course, _id: source } = submissions[0];
+  if (!objectId(owner) || (expectedOwner && expectedOwner !== owner)) return;
+  const revision = await lockOwner(owner, session);
+  if (!revision) return;
+  await Summary.updateOne(
+    { owner, kind: "upload", source },
+    {
+      $set: { ...latest(new Date(), revision), course },
+      $addToSet: { [decision]: String(file) },
+    },
     { session, upsert: true },
   );
 }
