@@ -1,3 +1,4 @@
+import { person } from "../operations/record.js";
 import { addFolder, changeFolderName } from "./edits.js";
 import { filterPending } from "../file/visibility.js";
 import { belongsToCourse, coursesForTarget } from "../course/membership.js";
@@ -10,7 +11,9 @@ import {
 } from "../../utils/folder.js";
 
 async function createFolder(req, res) {
-  return res.json(await addFolder(req.body, req.targetCourses));
+  return res.json(
+    await addFolder(req.body, req.targetCourses, person(req.user, "BR")),
+  );
 }
 
 async function getFolderContent(req, res) {
@@ -41,7 +44,13 @@ async function getFolderContent(req, res) {
 }
 
 async function renameFolder(req, res) {
-  return res.json(await changeFolderName(req.body.data));
+  return res.json(
+    await changeFolderName(
+      req.body.data,
+      req.targetCourses,
+      person(req.user, "BR"),
+    ),
+  );
 }
 
 export { createFolder, getFolderContent, renameFolder };

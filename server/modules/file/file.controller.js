@@ -1,3 +1,5 @@
+import { atomic, operation, person, record } from "../operations/record.js";
+import { visibleFilename } from "../../../ui/visible-filename.mjs";
 import { filterPending } from "./visibility.js";
 import { FileModel } from "../course/course.model.js";
 import { renamedFile } from "../../utils/file-name.js";
@@ -39,12 +41,28 @@ export const renameFile = async (req, res, next) => {
       .lean();
     if (!file) throw new AppError(404, "File not found");
     const name = renamedFile(file, req.body?.newName);
-    const result = await FileModel.updateOne(
-      { _id: file._id, name: file.name },
-      { $set: { name } },
-    );
-    if (!result.matchedCount)
-      throw new AppError(409, "File changed. Refresh and retry.");
+    await atomic(async (session) => {
+      const result = await FileModel.updateOne(
+        { _id: file._id, name: file.name },
+        { $set: { name } },
+        { session },
+      );
+      if (!result.matchedCount)
+        throw new AppError(409, "File changed. Refresh and retry.");
+      if (result.modifiedCount) {
+        const previous = visibleFilename(file),
+          current = visibleFilename({ ...file, name });
+        await record(
+          session,
+          operation(person(req.user, "BR"), "File renamed", current, {
+            targetId: file._id,
+            courses: [...req.targetCourses],
+            names: [previous, current],
+          }),
+          { fields: { previous, current } },
+        );
+      }
+    });
     res.json({
       message: "File renamed successfully",
       file: { _id: file._id, name, courses: [...req.targetCourses] },

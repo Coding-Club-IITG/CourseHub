@@ -1,3 +1,4 @@
+import { atomic, operation, record } from "../operations/record.js";
 import { folderName } from "../../utils/content-fields.js";
 import AppError from "../../utils/app-error.js";
 import CourseModel, { FolderModel } from "../course/course.model.js";
@@ -55,32 +56,40 @@ function snapshot(parent) {
   };
 }
 
-async function attach(Model, parent, nodes) {
+async function attach(Model, parent, nodes, actor) {
   const root = nodes.at(-1);
-  return editSiblings([parent], root.name, null, async () => {
-    try {
-      await FolderModel.insertMany(nodes);
-    } catch (error) {
-      await FolderModel.deleteMany({
-        _id: { $in: nodes.map((node) => node._id) },
-      });
-      throw error;
-    }
-    const result = await Model.updateOne(snapshot(parent), {
-      $push: { children: root._id },
-      $inc: { __v: 1 },
-    });
-    if (!result.matchedCount) {
-      await FolderModel.deleteMany({
-        _id: { $in: nodes.map((node) => node._id) },
-      });
-      throw conflict();
-    }
-    return root;
-  });
+  return editSiblings([parent], root.name, null, () =>
+    atomic(async (session) => {
+      await FolderModel.insertMany(nodes, { session });
+      const result = await Model.updateOne(
+        snapshot(parent),
+        {
+          $push: { children: root._id },
+          $inc: { __v: 1 },
+        },
+        { session },
+      );
+      if (!result.matchedCount) throw conflict();
+      const action = Model === CourseModel ? "Year created" : "Folder created";
+      await record(
+        session,
+        operation(actor, action, root.name, {
+          targetId: root._id,
+          courses: root.courses,
+          names: [root.name, parent.name],
+        }),
+        { fields: { parent: parent.name }, counts: { folders: nodes.length } },
+      );
+      return root;
+    }),
+  );
 }
 
-export async function addFolder({ name, parentFolder, childType }, courses) {
+export async function addFolder(
+  { name, parentFolder, childType },
+  courses,
+  actor,
+) {
   if (!["Folder", "File"].includes(childType))
     throw new AppError(400, "Invalid child type");
   const parent = await FolderModel.findOne({
@@ -88,16 +97,21 @@ export async function addFolder({ name, parentFolder, childType }, courses) {
     childType: "Folder",
   }).lean();
   if (!parent) throw conflict();
-  return attach(FolderModel, parent, [
-    new FolderModel({
-      name: folderName(name),
-      courses: [...courses],
-      childType,
-    }),
-  ]);
+  return attach(
+    FolderModel,
+    parent,
+    [
+      new FolderModel({
+        name: folderName(name),
+        courses: [...courses],
+        childType,
+      }),
+    ],
+    actor,
+  );
 }
 
-export async function addYear({ course, name }) {
+export async function addYear({ course, name }, actor) {
   if (typeof name !== "string" || !/^\d{4}$/.test(name))
     throw new AppError(400, "Enter a four-digit year");
   const code = normalizeCourseCode(course);
@@ -105,28 +119,49 @@ export async function addYear({ course, name }) {
     code: getCourseCodeCaseInsensitiveRegex(code),
   }).lean();
   if (!parent) throw new AppError(404, "Course not found");
-  return attach(CourseModel, parent, buildYear(name, code));
+  return attach(CourseModel, parent, buildYear(name, code), actor);
 }
 
-export async function changeFolderName({ folderId, newName }) {
+export async function changeFolderName({ folderId, newName }, courses, actor) {
   const name = folderName(newName);
   const parents = await FolderModel.find({
     childType: "Folder",
     children: folderId,
   }).lean();
-  return editSiblings(parents, name, folderId.toLowerCase(), async () => {
-    for (const parent of parents) {
-      const result = await FolderModel.updateOne(snapshot(parent), {
-        $inc: { __v: 1 },
-      });
-      if (!result.matchedCount) throw conflict();
-    }
-    const folder = await FolderModel.findByIdAndUpdate(
-      folderId,
-      { $set: { name }, $inc: { __v: 1 } },
-      { returnDocument: "after", runValidators: true },
-    );
-    if (!folder) throw conflict();
-    return folder;
-  });
+  return editSiblings(parents, name, folderId.toLowerCase(), () =>
+    atomic(async (session) => {
+      for (const parent of parents) {
+        const result = await FolderModel.updateOne(
+          snapshot(parent),
+          {
+            $inc: { __v: 1 },
+          },
+          { session },
+        );
+        if (!result.matchedCount) throw conflict();
+      }
+      const before = await FolderModel.findById(folderId)
+        .select("name")
+        .session(session)
+        .lean();
+      if (!before) throw conflict();
+      const folder = await FolderModel.findByIdAndUpdate(
+        folderId,
+        { $set: { name }, $inc: { __v: 1 } },
+        { session, returnDocument: "after", runValidators: true },
+      );
+      if (!folder) throw conflict();
+      if (before.name !== name)
+        await record(
+          session,
+          operation(actor, "Folder renamed", name, {
+            courses: [...courses],
+            targetId: folderId,
+            names: [before.name, name],
+          }),
+          { fields: { previous: before.name, current: name } },
+        );
+      return folder;
+    }),
+  );
 }
