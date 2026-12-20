@@ -1,3 +1,4 @@
+import { Summary } from "../notifications/models.js";
 import { model, Schema } from "mongoose";
 import User from "../user/user.model.js";
 
@@ -72,12 +73,13 @@ export async function removeThreads(filter, limit) {
 }
 
 export async function deleteInbox(owner) {
+  await Summary.deleteMany({ owner });
   while (await removeThreads({ owner }, 20)) {
     // Finish removing disabled accounts even when a thread spans several batches
   }
 }
 export async function prepareInbox() {
-  for (const Model of [Request, Message]) {
+  for (const Model of [Request, Message, Summary]) {
     await Model.init();
     await Model.createIndexes();
   }

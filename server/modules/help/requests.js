@@ -1,3 +1,4 @@
+import { helpUpdate } from "../notifications/updates.js";
 import { webhook } from "../academic/discord.js";
 import AppError from "../../utils/app-error.js";
 import User from "../user/user.model.js";
@@ -262,6 +263,7 @@ export const submit = (action) => async (req, res) => {
       expires: resolve ? new Date(+now + 60 * day) : undefined,
     });
     await thread.save({ session });
+    await helpUpdate(thread, version, session);
     await Message.create(
       [
         {
