@@ -55,7 +55,7 @@ export function filters(input = {}) {
   }
   if (role) {
     check(["Admin", "Student", "BR"].includes(role));
-    match["actor.role"] = role;
+    match.$and = [{ $or: [{ "actor.role": role }, { "files.role": role }] }];
   }
   const start = from && indianTime(from),
     end = to && indianTime(to);
