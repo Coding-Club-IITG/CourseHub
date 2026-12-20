@@ -90,6 +90,11 @@ export function atomic(work) {
 }
 
 export async function prepareOperations() {
+  const server = await mongoose.connection.db.admin().command({ hello: 1 });
+  if (!server.setName && server.msg !== "isdbgrid")
+    throw new Error(
+      "CourseHub requires MongoDB transactions on a replica set or sharded cluster",
+    );
   for (const Model of [Operation, Detail]) {
     await Model.init();
     await Model.createIndexes();
