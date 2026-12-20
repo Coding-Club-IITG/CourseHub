@@ -8,7 +8,7 @@ import Courses from "./pages/courses";
 import CourseLinking from "./pages/course-linking";
 import PrivateRoute from "./router-utils/private-routes";
 import Login from "./pages/login";
-import { useSyncExternalStore } from "react";
+import { lazy, Suspense, useSyncExternalStore } from "react";
 import {
   notificationProps,
   isPhone,
@@ -22,10 +22,13 @@ import Semester from "./pages/semester";
 import { semesterPath } from "./apis/reminders";
 import PendingApprovals from "./pages/pending-contributions";
 
+const HelpQueue = lazy(() => import("./pages/help"));
+
 const adminPages = [
   ["/admin/", Operations],
   ["/admin/operations", Operations],
   ["/admin/students", Students],
+  ["/admin/help", HelpQueue],
   ["/admin/courses", Courses],
   ["/admin/courses/:code", CourseDashboard],
   ["/admin/course-linking", CourseLinking],
@@ -50,7 +53,9 @@ function App() {
                 path={path}
                 element={
                   <PrivateRoute>
-                    <Page />
+                    <Suspense fallback={<p role="status">Loading…</p>}>
+                      <Page />
+                    </Suspense>
                   </PrivateRoute>
                 }
               />
