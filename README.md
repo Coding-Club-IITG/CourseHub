@@ -158,6 +158,7 @@ Course trees are cached in the browser to make repeated navigation faster and re
 ### Administration Portal
 
 The separate administration portal uses React, Vite, and Tailwind CSS.
+The portal opens on [Operations](./docs/operations.md), where admins can review the last six months of changes.
 Admins manage students, BRs, course links and pending contributions.
 The [Semester page](./docs/semester.md) handles calendar dates, registration changes, course names and exams.
 
@@ -198,7 +199,7 @@ coursehub/
 
 - Node.js 24 (`nvm use`)
 - npm
-- MongoDB
+- MongoDB with transaction support (a single-node replica set works for local development)
 - A Microsoft Entra application and Microsoft Graph access
 - A OneDrive folder for course material
 - ImageKit credentials for permanent thumbnails
