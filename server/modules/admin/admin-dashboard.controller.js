@@ -223,7 +223,12 @@ export async function linkLegacyCourse(req, res, next) {
   }
 
   try {
-    const { course, impact } = await linkCourses(code, legacyCode);
+    const { course, impact } = await linkCourses(
+      code,
+      legacyCode,
+      false,
+      operation(person(req.admin), "Courses linked", code),
+    );
     res.json({ message: "Legacy course linked successfully", course, impact });
   } catch (error) {
     return next(error);
@@ -261,6 +266,11 @@ export async function bulkLinkCourses(req, res, rows) {
 
   const preview = req.body?.apply !== "true";
   const summary = { preview, success: 0, failed: 0, errors: [], links: [] };
+  const op = operation(person(req.admin), "Courses linked", "CSV import", {
+    bulk: true,
+    batch: true,
+  });
+  let unchanged = 0;
   for (const [rawOld, rawNew] of rows) {
     if (!rawOld || !rawNew) continue;
 
@@ -274,7 +284,13 @@ export async function bulkLinkCourses(req, res, rows) {
     if (!oldCode || !newCode) continue;
 
     try {
-      const { impact } = await linkCourses(newCode, oldCode, preview);
+      const { impact, changed } = await linkCourses(
+        newCode,
+        oldCode,
+        preview,
+        op,
+      );
+      if (!changed) unchanged++;
       summary.links.push({ oldCode, newCode, ...impact });
       summary.success++;
     } catch (err) {
@@ -287,6 +303,8 @@ export async function bulkLinkCourses(req, res, rows) {
     }
   }
 
+  if (!preview)
+    await finish(op, { unchanged, failed: summary.failed }, !!summary.failed);
   res.json({ summary });
 }
 

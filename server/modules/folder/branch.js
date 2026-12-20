@@ -2,7 +2,7 @@ import { FolderModel } from "../course/course.model.js";
 import AppError from "../../utils/app-error.js";
 
 // Load the full branch for downloads and structural edits only
-export async function readBranch(root) {
+export async function readBranch(root, session) {
   const folders = [];
   const ids = new Set();
   const files = new Set();
@@ -14,6 +14,7 @@ export async function readBranch(root) {
       ids.add(String(id));
     }
     const rows = await FolderModel.find({ _id: { $in: level } })
+      .session(session ?? null)
       .select("courses childType children name")
       .sort({ _id: 1 })
       .lean();

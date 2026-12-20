@@ -1,3 +1,4 @@
+import { atomic, record } from "../operations/record.js";
 import { availableCode } from "./alias.js";
 import { courseCode } from "../../utils/content-fields.js";
 import CourseModel, { FolderModel } from "./course.model.js";
@@ -13,13 +14,14 @@ import {
 
 const linking = new Map();
 const yearName = (doc) => doc.name.trim().toLowerCase();
-const find = (code) =>
+const find = (code, session) =>
   CourseModel.findOne({ code: getCourseCodeCaseInsensitiveRegex(code) })
+    .session(session ?? null)
     .select("code children name")
     .lean();
 
-async function replaceable(year, target) {
-  const { ids, folders, files } = await readBranch(year._id);
+async function replaceable(year, target, session) {
+  const { ids, folders, files } = await readBranch(year._id, session);
   const code = normalizeCourseCode(target.code);
   if (
     files.length ||
@@ -28,27 +30,29 @@ async function replaceable(year, target) {
     )
   )
     return null;
-  const references = await Promise.all([
+  const queries = [
     CourseModel.exists({ _id: { $ne: target._id }, children: { $in: ids } }),
     FolderModel.exists({ _id: { $nin: ids }, children: { $in: ids } }),
     Contribution.exists({ parentFolder: { $in: ids } }),
-  ]);
+  ];
+  if (session) {
+    for (const query of queries) if (await query.session(session)) return null;
+  } else if ((await Promise.all(queries)).some(Boolean)) return null;
   if (
     target.children.some(
       (id) => String(id) !== String(year._id) && ids.includes(String(id)),
     )
   )
     return null;
-  return references.some(Boolean) ? null : ids;
+  return ids;
 }
 
-async function link(targetCode, sourceCode, preview) {
-  const [target, source] = await Promise.all([
-    find(targetCode),
-    find(sourceCode),
-  ]);
+async function link(targetCode, sourceCode, preview, op, session) {
+  const [target, source] = session
+    ? [await find(targetCode, session), await find(sourceCode, session)]
+    : await Promise.all([find(targetCode), find(sourceCode)]);
   if (!source) throw new AppError(404, "Legacy course not found");
-  if (!target) await availableCode(targetCode);
+  if (!target) await availableCode(targetCode, null, session);
   const existing = target?.children ?? [];
   const attached = new Set(existing.map(String));
   const additions = source.children.filter((id) => !attached.has(String(id)));
@@ -58,10 +62,11 @@ async function link(targetCode, sourceCode, preview) {
   const years = [];
   if (additions.length) {
     const oldYears = await FolderModel.find({ _id: { $in: existing } })
+      .session(session ?? null)
       .select("name")
       .lean();
     for (const root of additions) {
-      const branch = await readBranch(root);
+      const branch = await readBranch(root, session);
       if (branch.folders.some((node) => !belongsToCourse(node, sourceCode)))
         throw new AppError(
           409,
@@ -76,7 +81,7 @@ async function link(targetCode, sourceCode, preview) {
           removed.has(String(prior._id))
         )
           continue;
-        const empty = await replaceable(prior, target);
+        const empty = await replaceable(prior, target, session);
         if (empty) for (const id of empty) removed.add(id);
         else conflicts.add(prior.name);
       }
@@ -95,6 +100,7 @@ async function link(targetCode, sourceCode, preview) {
     await FolderModel.updateMany(
       { _id: { $in: [...included] }, courses: { $ne: targetCode } },
       { $addToSet: { courses: targetCode } },
+      { session },
     );
   }
   const children = [
@@ -105,26 +111,60 @@ async function link(targetCode, sourceCode, preview) {
     ? await CourseModel.findOneAndUpdate(
         { _id: target._id, children: existing },
         { $set: { children } },
-        { returnDocument: "after" },
+        { session, returnDocument: "after" },
       )
-    : await CourseModel.create({
-        name: getCourseTitle(targetCode),
-        code: targetCode,
-        children,
-      });
+    : (
+        await CourseModel.create(
+          [
+            {
+              name: getCourseTitle(targetCode),
+              code: targetCode,
+              children,
+            },
+          ],
+          { session },
+        )
+      )[0];
   if (!course)
     throw new AppError(409, "Target changed. Review the link again.");
   if (removed.size) {
-    await FolderModel.deleteMany({
-      _id: { $in: [...removed] },
-      courses: [targetCode],
-      $or: [{ childType: "Folder" }, { children: { $size: 0 } }],
-    });
+    const removedRows = await FolderModel.deleteMany(
+      {
+        _id: { $in: [...removed] },
+        courses: [targetCode],
+        $or: [{ childType: "Folder" }, { children: { $size: 0 } }],
+      },
+      { session },
+    );
+    if (removedRows.deletedCount !== removed.size)
+      throw new AppError(409, "Target changed. Review the link again.");
   }
-  return { course, impact };
+  await record(
+    session,
+    op.bulk
+      ? op
+      : {
+          ...op,
+          target: targetCode,
+          targetId: course._id,
+          courses: [sourceCode, targetCode],
+        },
+    {
+      counts: {
+        linked: 1,
+        years: additions.length,
+        replaced: removed.size,
+        created: target ? 0 : 1,
+      },
+      ...(!op.bulk && {
+        fields: { source: sourceCode, destination: targetCode },
+      }),
+    },
+  );
+  return { course, impact, changed: true };
 }
 
-export async function linkCourses(target, source, preview = false) {
+export async function linkCourses(target, source, preview, op) {
   const code = courseCode(target);
   const legacy = courseCode(source);
   if (!code || !legacy || code === legacy)
@@ -140,7 +180,7 @@ export async function linkCourses(target, source, preview = false) {
     }),
   );
   try {
-    return await link(code, legacy, false);
+    return await atomic((session) => link(code, legacy, false, op, session));
   } finally {
     linking.delete(code);
     release();
