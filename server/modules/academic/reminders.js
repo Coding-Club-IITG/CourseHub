@@ -1,3 +1,9 @@
+import {
+  atomic,
+  operation,
+  person,
+  record as recordChange,
+} from "../operations/record.js";
 import { adjacentTerm } from "../../../ui/academic.mjs";
 import { randomUUID } from "node:crypto";
 import { model, Schema } from "mongoose";
@@ -155,15 +161,36 @@ export async function updateReminder(req, res) {
     until: action === "snooze" ? until : null,
   };
   try {
-    const result = await Reminder.updateOne(
-      { _id: key(task), version: record?.version ?? null },
-      {
-        $set: { ...change, version: randomUUID() },
-        $push: { history: change },
-      },
-      { upsert: !record },
-    );
-    if (!result.matchedCount && !result.upsertedCount) throw stale();
+    await atomic(async (session) => {
+      const result = await Reminder.updateOne(
+        { _id: key(task), version: record?.version ?? null },
+        {
+          $set: { ...change, version: randomUUID() },
+          $push: { history: change },
+        },
+        { session, upsert: !record },
+      );
+      if (!result.matchedCount && !result.upsertedCount) throw stale();
+      const labels = {
+        complete: "Reminder completed",
+        reopen: "Reminder reopened",
+        snooze: "Reminder snoozed",
+        resume: "Reminder resumed",
+      };
+      await recordChange(
+        session,
+        operation(person(req.admin), labels[action], task.title, {
+          targetId: key(task),
+          term,
+        }),
+        {
+          fields: {
+            date: task.date,
+            ...(change.until && { until: change.until }),
+          },
+        },
+      );
+    });
   } catch (err) {
     if (err.code === 11000) throw stale();
     throw err;

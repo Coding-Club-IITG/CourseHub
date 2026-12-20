@@ -1,9 +1,9 @@
 import "./review-pages.css";
 
-export function ReviewPages({ page, next }) {
+export function ReviewPages({ page, next, label = "Review pages" }) {
   if (page.number === 1 && !next) return null;
   return (
-    <nav aria-label="Review pages" className="review-pager">
+    <nav aria-label={label} className="review-pager">
       <button
         type="button"
         aria-label="Previous page"

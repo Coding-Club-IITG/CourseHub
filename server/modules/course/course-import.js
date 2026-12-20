@@ -1,3 +1,10 @@
+import {
+  atomic,
+  operation,
+  person,
+  finish,
+  record,
+} from "../operations/record.js";
 import { aliasesFor } from "./alias.js";
 import { academicTerm } from "../../config/academic.js";
 import {
@@ -177,15 +184,30 @@ export async function importCourses(req, rows, refreshReferences) {
     ...plan.fills,
     ...approvedChanges(plan.nameConflicts, options.approvedCourses),
   ];
+  const op = operation(person(req.admin), "Courses imported", "Course import", {
+    batch: true,
+    bulk: true,
+  });
   if (referencesToSave.length) {
     for (const { code, name } of referencesToSave) names.set(code, name);
-    await publish(
-      Catalogue,
-      "titles",
-      old,
-      { names: [...names] },
-      publication(req, "titles", { source, asOf, revision, count: names.size }),
-    );
+    await atomic(async (session) => {
+      await publish(
+        Catalogue,
+        "titles",
+        old,
+        { names: [...names] },
+        publication(req, "titles", {
+          source,
+          asOf,
+          revision,
+          count: names.size,
+        }),
+        session,
+      );
+      await record(session, op, {
+        counts: { references: referencesToSave.length },
+      });
+    });
     await refreshAcademicData();
   }
   const result = {
@@ -195,31 +217,51 @@ export async function importCourses(req, rows, refreshReferences) {
     updated: 0,
     errors: [],
   };
+  const fills = new Set(plan.fills.map((r) => r.row));
   await forEachBatch(
     coursesToSave,
     async ({ row, code, name, oldName, id }) => {
       try {
         if (!id) {
-          const { created } = await provisionCourse(code, name, year);
+          const { created } = await provisionCourse(code, name, op, year);
           if (!created) throw stale();
           result.created++;
           return;
         }
-        const changed = await Course.findOneAndUpdate(
-          { _id: id, name: oldName, code: existing.get(code).code },
-          { $set: { name } },
-          { returnDocument: "after", runValidators: true },
-        );
-        if (!changed) throw stale();
+        const changed = await atomic(async (session) => {
+          const course = await Course.findOneAndUpdate(
+            { _id: id, name: oldName, code: existing.get(code).code },
+            { $set: { name } },
+            { session, returnDocument: "after", runValidators: true },
+          );
+          if (!course) throw stale();
+          await record(session, op, {
+            counts: { [fills.has(row) ? "filled" : "renamed"]: 1 },
+          });
+          return course;
+        });
         await refreshReferences(
           getCourseCodeCaseInsensitiveRegex(code),
           changed,
+          op,
         );
         result.updated++;
       } catch {
         result.errors.push({ row, code });
       }
     },
+  );
+  await finish(
+    op,
+    {
+      failed: result.errors.length,
+      skipped:
+        plan.nameConflicts.length +
+        plan.referenceConflicts.length -
+        (options.approvedReferences?.length ?? 0) -
+        (options.approvedCourses?.length ?? 0),
+    },
+    !!result.errors.length,
   );
   return result;
 }

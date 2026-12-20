@@ -1,3 +1,5 @@
+import { atomic, operation, person, record } from "../operations/record.js";
+import { contributor } from "../contribution/review.js";
 import { rejectionReason } from "../contribution/feedback.js";
 import { createHash } from "node:crypto";
 import AppError from "../../utils/app-error.js";
@@ -14,7 +16,8 @@ async function plan(req) {
 
   const file = type === "file";
   // A BR can delete a shared item through any course they manage
-  const courses = await coursesForTarget(id, { files: file });
+  const paths = new Set();
+  const courses = await coursesForTarget(id, { files: file, paths });
   if (!req.admin && !overlaps(req.managedCourses, courses))
     throw new AppError(403, "Deletion not permitted");
 
@@ -63,7 +66,9 @@ async function plan(req) {
     .digest("base64url");
   return {
     ids,
+    folders,
     records,
+    paths,
     impact: {
       revision,
       courses: affected,
@@ -85,7 +90,7 @@ export async function deleteNode(req, res) {
   if (typeof revision !== "string")
     throw new AppError(400, "Review the deletion first");
   // Check for new links or files since the preview
-  const { ids, records, impact } = await plan(req);
+  const { ids, folders, records, paths, impact } = await plan(req);
   const keys = [...ids, ...records.map((record) => String(record._id))];
   if (revision !== impact.revision || keys.some((id) => deleting.has(id)))
     throw new AppError(409, "Item changed. Review the deletion again.");
@@ -97,25 +102,73 @@ export async function deleteNode(req, res) {
   )
     throw new AppError(409, "Review the pending file again.");
   const reason = pending ? rejectionReason(req.body?.reason) : undefined;
+  const folder = ids.length > 0;
+  const actor = req.admin ? person(req.admin) : person(req.user, "BR");
+  const op = operation(
+    actor,
+    folder ? "Folder deleted" : pending ? "File rejected" : "File deleted",
+    folders[0]?.name,
+    {
+      paths,
+      batch: folder,
+      bulk: folder,
+      single: !folder,
+      courses: impact.courses,
+      targetId: req.params.id,
+      names: [folders[0]?.name],
+      affected: folder ? undefined : await contributor([req.params.id]),
+    },
+  );
   for (const key of keys) deleting.add(key);
   try {
     for (let i = 0; i < records.length; i += 5) {
       const results = await Promise.allSettled(
-        records.slice(i, i + 5).map((file) => removeFile(file, reason)),
+        records.slice(i, i + 5).map((file) => removeFile(file, reason, op)),
       );
       const failed = results.find((item) => item.status === "rejected");
       if (failed) throw failed.reason;
     }
     if (ids.length) {
       const pull = { $pull: { children: { $in: ids } } };
-      await Promise.all([
-        CourseModel.updateMany({ children: { $in: ids } }, pull),
-        FolderModel.updateMany(
+      await atomic(async (session) => {
+        const current = await FolderModel.find({ _id: { $in: ids } })
+          .session(session)
+          .select("courses childType children name")
+          .lean();
+        const before = new Map(folders.map((f) => [String(f._id), f]));
+        if (
+          current.length !== ids.length ||
+          current.some((f) => {
+            const old = before.get(String(f._id));
+            return (
+              f.name !== old.name ||
+              f.childType !== old.childType ||
+              String(f.courses) !== String(old.courses) ||
+              (f.childType === "File"
+                ? f.children.length
+                : String(f.children) !== String(old.children))
+            );
+          })
+        )
+          throw new AppError(409, "Folder changed. Review the item again.");
+        await CourseModel.updateMany({ children: { $in: ids } }, pull, {
+          session,
+        });
+        await FolderModel.updateMany(
           { childType: "Folder", children: { $in: ids } },
           pull,
-        ),
-      ]);
-      await FolderModel.deleteMany({ _id: { $in: ids } });
+          { session },
+        );
+        const removed = await FolderModel.deleteMany(
+          { _id: { $in: ids } },
+          { session },
+        );
+        await record(
+          session,
+          { ...op, batch: false },
+          { counts: { folders: removed.deletedCount } },
+        );
+      });
     }
     return res.status(records.length ? 202 : 200).json({
       success: true,

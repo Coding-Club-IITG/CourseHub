@@ -9,19 +9,20 @@ export async function registeredBR(email) {
   return !!key && !!(await BR.exists({ email: key }).collation(emailCollation));
 }
 
-export function revokeBR(email) {
+export function revokeBR(email, session) {
   const key = normalizeEmail(email);
   if (!key) throw new Error("Student email missing");
-  return BR.deleteMany({ email: key }).collation(emailCollation);
+  return BR.deleteMany({ email: key }, { session }).collation(emailCollation);
 }
 
-export async function enroll(email) {
+export async function enroll(email, session) {
   let record;
   try {
     record = await BR.findOneAndUpdate(
       { email },
       { $setOnInsert: { email } },
       {
+        session,
         upsert: true,
         returnDocument: "after",
         includeResultMetadata: true,
@@ -29,7 +30,7 @@ export async function enroll(email) {
       },
     );
   } catch (error) {
-    if (error.code === 11000) return null;
+    if (!session && error.code === 11000) return null;
     throw error;
   }
   if (!record.lastErrorObject.upserted) return null;

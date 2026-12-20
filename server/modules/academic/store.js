@@ -1,3 +1,9 @@
+import { atomic } from "../operations/record.js";
+import {
+  semesterEdit,
+  preparePages,
+  publicationRecord,
+} from "../operations/semester.js";
 import { model, Schema } from "mongoose";
 import { randomUUID } from "node:crypto";
 import { check } from "./validate.js";
@@ -21,7 +27,7 @@ export const sharedKey = (term) => termId(term) + "/shared";
 export const readTerm = (term) => Term.findById(sharedKey(term)).lean();
 export const stale = () =>
   new AppError(409, "The data changed. Review the preview again.");
-export async function publish(model, id, old, value, meta) {
+export async function publish(model, id, old, value, meta, session) {
   const version = randomUUID();
   const update = {
     version,
@@ -39,7 +45,7 @@ export async function publish(model, id, old, value, meta) {
     const result = await model.updateOne(
       { _id: id, version: old?.version ?? null },
       { $set: update },
-      { upsert: !old },
+      { session, upsert: !old },
     );
     if (!result.matchedCount && !result.upsertedCount) throw stale();
   } catch (error) {
@@ -56,11 +62,25 @@ export async function saveTerm(req, term, old, changes, kind, extra) {
     ...(kind === "restore" ? old.previousMeta : old?.meta),
     [kind]: publication(req, kind, extra),
   };
-  return publish(
-    Term,
-    sharedKey(term),
-    old,
-    { ...old?.current, ...changes },
-    meta,
-  );
+  const { op, rows } = semesterEdit(req, term, old?.current, changes, kind);
+  const pages = await preparePages(rows);
+  return atomic(async (session) => {
+    const saved = await publish(
+      Term,
+      sharedKey(term),
+      old,
+      { ...old?.current, ...changes },
+      meta,
+      session,
+    );
+    await publicationRecord(
+      session,
+      op,
+      pages,
+      saved.version,
+      { entries: rows.length },
+      { asOf: extra.asOf },
+    );
+    return saved;
+  });
 }

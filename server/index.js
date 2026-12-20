@@ -1,4 +1,5 @@
 import "dotenv/config";
+import { prepareOperations } from "./modules/operations/record.js";
 import { invalidSettings } from "./config/runtime.js";
 import { apiError } from "./middleware/api-error.js";
 import { activity } from "./utils/activity.js";
@@ -166,6 +167,7 @@ export async function start() {
     throw new Error("Invalid server configuration");
   }
   await connectDatabase();
+  await prepareOperations();
   await refreshAcademicData();
   scheduler = setInterval(
     () =>

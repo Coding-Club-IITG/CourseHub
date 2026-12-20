@@ -8,16 +8,23 @@ import { coursesForTarget } from "../course/membership.js";
 import { courseCode as requireCode } from "../../utils/content-fields.js";
 import AppError from "../../utils/app-error.js";
 
-export async function authorizeDestination(user, parentFolder, courseCode) {
-  const [destination, paths, eligible, br] = await Promise.all([
+export async function authorizeDestination(
+  user,
+  parentFolder,
+  courseCode,
+  impact,
+  paths,
+) {
+  const [destination, codes, eligible, br] = await Promise.all([
     FolderModel.exists({ _id: parentFolder, childType: "File" }),
-    coursesForTarget(parentFolder),
+    coursesForTarget(parentFolder, { paths }),
     registeredCourses([user.rollNumber]),
     registeredBR(user.email),
   ]);
-  if (!destination || !paths.has(courseCode) || !overlaps(eligible, paths)) {
+  if (!destination || !codes.has(courseCode) || !overlaps(eligible, codes)) {
     throw new AppError(403, "Not eligible to contribute to this folder");
   }
+  if (impact) impact.push(...codes);
   return br;
 }
 
@@ -47,6 +54,7 @@ export async function createDraft(req, res) {
     courseCode: code,
     uploadedBy: String(req.user._id),
     description: description.trim(),
+    expectedFiles: count,
     remaining: count,
   });
   activity.contributed();

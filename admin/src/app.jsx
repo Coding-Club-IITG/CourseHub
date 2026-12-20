@@ -2,6 +2,7 @@ import AccessPage from "./components/access-page";
 import { Button } from "./components/ui/button";
 import { BrowserRouter as Router, Link, Route, Routes } from "react-router-dom";
 import { Navigate } from "react-router-dom";
+import Operations from "./pages/operations";
 import Students from "./pages/students";
 import Courses from "./pages/courses";
 import CourseLinking from "./pages/course-linking";
@@ -22,7 +23,8 @@ import { semesterPath } from "./apis/reminders";
 import PendingApprovals from "./pages/pending-contributions";
 
 const adminPages = [
-  ["/admin/", Students],
+  ["/admin/", Operations],
+  ["/admin/operations", Operations],
   ["/admin/students", Students],
   ["/admin/courses", Courses],
   ["/admin/courses/:code", CourseDashboard],
@@ -70,7 +72,7 @@ function App() {
                     </p>
                   </div>
                   <Button asChild className="w-full">
-                    <Link to="/admin/" replace>
+                    <Link to="/admin/students" replace>
                       Back to Students
                     </Link>
                   </Button>

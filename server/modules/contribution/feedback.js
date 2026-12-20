@@ -1,3 +1,4 @@
+import { atomic, operation, person, record } from "../operations/record.js";
 import { model, Schema } from "mongoose";
 import { visibleFilename } from "../../../ui/visible-filename.mjs";
 import { coursePattern } from "../../utils/content-fields.js";
@@ -32,8 +33,9 @@ export function rejectionReason(value = "") {
   return value.trim();
 }
 
-export async function feedbackFor(file, reason) {
+export async function feedbackFor(file, reason, session) {
   const submissions = await Contribution.find({ files: file._id })
+    .session(session)
     .select("uploadedBy courseCode parentFolder -_id")
     .lean();
   const first = submissions[0];
@@ -62,14 +64,14 @@ export async function feedbackFor(file, reason) {
   return feedback;
 }
 
-export async function recordRejection(id, feedback) {
+export async function recordRejection(id, feedback, session) {
   if (!feedback?.owner || Date.now() - feedback.at.getTime() >= lifetime)
     return;
   const { owner, reason, at, name, courseCode, parentFolder } = feedback;
-  await Rejection.updateOne(
+  return Rejection.updateOne(
     { _id: id },
     { $setOnInsert: { owner, reason, at, name, courseCode, parentFolder } },
-    { upsert: true },
+    { session, upsert: true },
   );
 }
 
@@ -88,9 +90,19 @@ export async function clearRejection(req, res) {
   const { id } = req.params;
   if (!objectId.test(id)) throw new AppError(400, "Invalid feedback ID");
   // Keep the ID until expiry so a retry can't restore dismissed feedback
-  await Rejection.updateOne(
-    { _id: id, owner: String(req.user._id) },
-    { $unset: clearDetails },
-  );
+  await atomic(async (session) => {
+    const result = await Rejection.updateOne(
+      { _id: id, owner: String(req.user._id) },
+      { $unset: clearDetails },
+      { session },
+    );
+    if (result.modifiedCount)
+      await record(
+        session,
+        operation(person(req.user), "Feedback dismissed", req.user.name, {
+          affected: person(req.user),
+        }),
+      );
+  });
   res.status(204).end();
 }

@@ -13,6 +13,7 @@ const groups = [
   [
     "Directory",
     [
+      ["Operations", "operations"],
       ["Students", "students"],
       ["Courses", "courses"],
     ],
@@ -48,7 +49,7 @@ const Sidebar = () => {
   const [open, setOpen] = useState(false);
   const toggle = useRef(null);
   const activePath =
-    pathname.replace(/\/$/, "") === "/admin" ? "/admin/students" : pathname;
+    pathname.replace(/\/$/, "") === "/admin" ? "/admin/operations" : pathname;
 
   const handleLogout = async () => {
     try {

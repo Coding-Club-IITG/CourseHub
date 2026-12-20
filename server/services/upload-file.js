@@ -1,3 +1,9 @@
+import {
+  atomic,
+  person,
+  record,
+  operation,
+} from "../modules/operations/record.js";
 import { createHash, randomUUID } from "node:crypto";
 import { model, Schema, Types } from "mongoose";
 import { validateUpload } from "../utils/upload-format.js";
@@ -26,6 +32,7 @@ const Upload = model(
       remoteName: String,
       remoteId: String,
       verified: Boolean,
+      attached: Boolean,
       created: Boolean,
       done: Boolean,
       identity: String,
@@ -74,6 +81,8 @@ async function send(row, path, signal) {
 }
 
 async function attach(row, checkpoint, signal) {
+  // A committed upload only needs its receipt if the worker restarts
+  if (row.attached) return;
   if (!row.remoteId) {
     const item = await lookup(row, signal);
     // After repeated misses, only the browser can resend the file
@@ -90,52 +99,108 @@ async function attach(row, checkpoint, signal) {
     .select("name email rollNumber")
     .lean();
   if (!user) throw conflict();
+  const courses = [],
+    paths = new Set();
   const direct = await authorizeDestination(
     user,
     draft.parentFolder,
     draft.courseCode,
+    courses,
+    paths,
   );
   const verified = row.verified && direct;
   signal.throwIfAborted();
   const id = { _id: row.file, fileId: row.remoteId };
-  if (!row.created) {
-    await FileModel.updateOne(
-      id,
-      {
-        $setOnInsert: {
-          name: row.name,
-          contributor: user.name?.trim() || "Anonymous",
-          size: String(row.size),
-          isVerified: verified,
+  await atomic(async (session) => {
+    const key = { _id: row._id, claim: row.claim };
+    const held = await Upload.findOne(key).session(session).lean();
+    if (!held) throw conflict();
+    if (held.attached) return;
+    // Older uploads may have created the file before linking it
+    if (!held.created) {
+      await FileModel.updateOne(
+        id,
+        {
+          $setOnInsert: {
+            name: row.name,
+            contributor: user.name?.trim() || "Anonymous",
+            size: String(row.size),
+            isVerified: verified,
+          },
         },
-      },
-      { upsert: true },
-    );
-    await checkpoint({ created: true });
-  }
-  if (
-    row.verified &&
-    !direct &&
-    !(await FolderModel.exists({ _id: row.folder, children: row.file }))
-  ) {
-    await FileModel.updateOne(id, { $set: { isVerified: false } });
-  }
-  // Don't let a retry recreate a deleted file
-  if (!(await FileModel.exists(id))) throw conflict();
-  const added = await Contribution.updateOne(
-    {
+        { session, upsert: true },
+      );
+    } else {
+      if (!(await FileModel.exists(id).session(session))) throw conflict();
+      if (
+        row.verified &&
+        !direct &&
+        !(await FolderModel.exists({
+          _id: row.folder,
+          children: row.file,
+        }).session(session))
+      ) {
+        await FileModel.updateOne(
+          id,
+          { $set: { isVerified: false } },
+          { session },
+        );
+      }
+    }
+    const current = await Contribution.findOne({
       _id: row.draft,
       uploadedBy: draft.uploadedBy,
-      parentFolder: draft.parentFolder,
-    },
-    { $addToSet: { files: row.file } },
-  );
-  if (!added.matchedCount) throw conflict();
-  const linked = await FolderModel.updateOne(
-    { _id: row.folder, childType: "File" },
-    { $addToSet: { children: row.file } },
-  );
-  if (!linked.matchedCount) throw conflict();
+      parentFolder: row.folder,
+    })
+      .select("+expectedFiles +firstAttachment")
+      .session(session)
+      .lean();
+    if (!current) throw conflict();
+    const first = current.firstAttachment ?? new Date();
+    const update = { $addToSet: { files: row.file } };
+    if (current.expectedFiles && !current.firstAttachment)
+      update.$set = { firstAttachment: first };
+    const added = await Contribution.updateOne({ _id: row.draft }, update, {
+      session,
+    });
+    if (!added.matchedCount) throw conflict();
+    const folder = await FolderModel.findOneAndUpdate(
+      { _id: row.folder, childType: "File" },
+      { $addToSet: { children: row.file } },
+      { session },
+    )
+      .select("name")
+      .lean();
+    if (!folder) throw conflict();
+    const saved = await Upload.updateOne(
+      key,
+      { $set: { created: true, attached: true } },
+      { session },
+    );
+    if (!saved.matchedCount) throw conflict();
+    if (current.expectedFiles) {
+      const actor = person(user, verified ? "BR" : "Student");
+      const op = operation(actor, "Files uploaded", folder.name, {
+        _id: row.draft,
+        targetId: row.folder,
+        at: first,
+        courses,
+        names: [folder.name],
+        paths,
+      });
+      const result = verified ? "Published" : "Pending";
+      await record(session, op, {
+        file: {
+          id: String(row.file),
+          name: row.name,
+          result,
+          role: actor.role,
+        },
+        counts: { [verified ? "published" : "pending"]: 1 },
+        fields: { expected: current.expectedFiles },
+      });
+    }
+  });
 }
 
 async function finish(key, row) {

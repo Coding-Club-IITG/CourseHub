@@ -1,3 +1,4 @@
+import { operation, person } from "../operations/record.js";
 import isAdmin from "../../middleware/is-admin.js";
 import express from "express";
 import {
@@ -17,6 +18,7 @@ router.post(
     const { created, course } = await provisionCourse(
       req.params.code,
       req.body?.name,
+      operation(person(req.admin), "Course created", req.params.code),
     );
     if (!created) return res.json({ message: "Course already exists" });
     return res

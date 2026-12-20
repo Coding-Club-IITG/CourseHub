@@ -198,7 +198,7 @@ coursehub/
 
 - Node.js 24 (`nvm use`)
 - npm
-- MongoDB
+- MongoDB with transaction support
 - A Microsoft Entra application and Microsoft Graph access
 - A OneDrive folder for course material
 - ImageKit credentials for permanent thumbnails

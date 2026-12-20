@@ -27,7 +27,7 @@ export function resolveCourseNames(codes, { titles, aliases }) {
   }));
 }
 
-export async function registeredCatalogue(codes, year) {
+export async function registeredCatalogue(codes, year, op) {
   const aliases = await aliasesFor(codes);
   const keys = codes ? [...canonicalCodes(codes, aliases)] : [];
   const filter =
@@ -45,6 +45,7 @@ export async function registeredCatalogue(codes, year) {
         const { course } = await provisionCourse(
           code,
           getCourseTitle(code),
+          op,
           year,
         );
         index.titles.set(code, course.name);

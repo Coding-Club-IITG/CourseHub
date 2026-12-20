@@ -13,6 +13,9 @@ const ContributionSchema = Schema(
       required: true,
       match: /^[a-f0-9-]{36}$/,
     },
+    // Only drafts started after Operations launched carry an expected count
+    expectedFiles: { type: Number, select: false },
+    firstAttachment: { type: Date, select: false },
     remaining: {
       type: Number,
       select: false,

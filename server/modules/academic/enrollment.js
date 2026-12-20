@@ -1,3 +1,5 @@
+import { preparePages, publicationRecord } from "../operations/semester.js";
+import { atomic, operation, person } from "../operations/record.js";
 import { setImmediate as yieldToRequests } from "node:timers/promises";
 import { randomUUID } from "node:crypto";
 import { academicTerm, termId, sessions } from "../../config/academic.js";
@@ -56,6 +58,52 @@ async function retainedGrants(drops, term, active, canonical) {
     if (other(record) && !covered.has(termId(record) + roll))
       mark(roll, record.courses);
   }
+}
+
+// Compare assignments even when the student kept the same course
+async function changedRows(changes, previous, next, canonical) {
+  const rows = [];
+  const pending = new Map();
+  const assigned = Object.keys(previous).length || Object.keys(next).length;
+  for (const { roll, course, action, access } of changes) {
+    if (rows.length && rows.length % 2000 === 0) await yieldToRequests();
+    const row = {
+      roll,
+      course,
+      change: action === "add" ? "Added" : "Dropped",
+      ...(access && { access }),
+    };
+    rows.push(row);
+    if (assigned) pending.set("r" + roll + "/" + course, row);
+  }
+  let processed = 0;
+  for (const roll of new Set([
+    ...Object.keys(previous),
+    ...Object.keys(next),
+  ])) {
+    if (++processed % 500 === 0) await yieldToRequests();
+    const assignments = (values) =>
+      new Map((values ?? []).map(([code, id]) => [canonical(code), id]));
+    const before = assignments(previous[roll]),
+      after = assignments(next[roll]);
+    for (const course of new Set([...before.keys(), ...after.keys()])) {
+      if (!course || before.get(course) === after.get(course)) continue;
+      const row = pending.get(roll + "/" + course);
+      const fields = {
+        previous: before.get(course),
+        current: after.get(course),
+      };
+      if (row) Object.assign(row, fields);
+      else
+        rows.push({
+          roll: roll.slice(1),
+          course,
+          change: "Reassigned",
+          ...fields,
+        });
+    }
+  }
+  return rows;
 }
 
 export async function enrollment(req, term, kind, rows, options) {
@@ -220,29 +268,65 @@ export async function enrollment(req, term, kind, rows, options) {
     revision,
     count,
   });
-  await registeredCatalogue(codes, scope.year);
-  if (
-    termId(academicTerm()) !== active ||
-    (await readTerm(scope))?.version !== published?.version
-  )
-    throw stale();
+  const changed = await changedRows(
+    changes,
+    old?.offerings ?? {},
+    assignments,
+    canonical,
+  );
+  // Several display pages share one set of search keys
+  const pages = await preparePages(changed, 400);
+  const op = operation(
+    person(req.admin),
+    full ? "Registrations updated" : "Registrations corrected",
+    term,
+    {
+      term,
+      bulk: true,
+      batch: true,
+    },
+  );
+  await registeredCatalogue(codes, scope.year, op);
+
   const version = randomUUID();
   try {
-    const result = await Edition.updateOne(
-      { _id: id, version: old?.version ?? null },
-      {
-        $set: {
-          ...scope,
-          version,
-          students,
-          offerings: assignments,
-          verifiedAt: new Date(),
-          source,
+    await atomic(async (session) => {
+      if (
+        termId(academicTerm()) !== active ||
+        (await readTerm(scope).select("version").session(session))?.version !==
+          published?.version
+      )
+        throw stale();
+      const result = await Edition.updateOne(
+        { _id: id, version: old?.version ?? null },
+        {
+          $set: {
+            ...scope,
+            version,
+            students,
+            offerings: assignments,
+            verifiedAt: new Date(),
+            source,
+          },
         },
-      },
-      { upsert: !old },
-    );
-    if (!result.matchedCount && !result.upsertedCount) throw stale();
+        { session, upsert: !old },
+      );
+      if (!result.matchedCount && !result.upsertedCount) throw stale();
+      await publicationRecord(
+        session,
+        op,
+        pages,
+        version,
+        {
+          added: changes.length - drops,
+          dropped: drops,
+          reassigned: changed.length - changes.length,
+          entries: rows.length,
+          students: count,
+        },
+        { asOf: options.asOf },
+      );
+    });
   } catch (error) {
     if (error.code === 11000) throw stale();
     throw error;

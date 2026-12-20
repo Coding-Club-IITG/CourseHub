@@ -21,18 +21,27 @@ const Alias = model(
   ),
 );
 
-export async function reserveCode(code, course) {
+export async function reserveCode(code, course, session) {
   const saved = await Alias.findOneAndUpdate(
     { _id: code },
     { $setOnInsert: { course } },
-    { upsert: true, returnDocument: "after", runValidators: true },
+    {
+      session,
+      upsert: true,
+      returnDocument: "after",
+      runValidators: true,
+      includeResultMetadata: true,
+    },
   ).lean();
-  if (String(saved.course) !== String(course))
+  if (String(saved.value.course) !== String(course))
     throw new AppError(409, "Course code already reserved");
+  return !!saved.lastErrorObject.upserted;
 }
 
-export async function availableCode(code, except) {
-  const entry = await Alias.findById(code).lean();
+export async function availableCode(code, except, session) {
+  const entry = await Alias.findById(code)
+    .session(session ?? null)
+    .lean();
   if (entry && String(entry.course) !== String(except))
     throw new AppError(409, "Course code is reserved. Use its current code.");
 }
