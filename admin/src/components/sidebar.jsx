@@ -18,6 +18,7 @@ const groups = [
       ["Students", "students"],
       ["Courses", "courses"],
       ["Help requests", "help"],
+      ["Announcements", "announcements"],
     ],
   ],
   [

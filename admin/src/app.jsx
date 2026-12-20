@@ -23,12 +23,14 @@ import { semesterPath } from "./apis/reminders";
 import PendingApprovals from "./pages/pending-contributions";
 
 const HelpQueue = lazy(() => import("./pages/help"));
+const Announcements = lazy(() => import("./pages/announcements"));
 
 const adminPages = [
   ["/admin/", Operations],
   ["/admin/operations", Operations],
   ["/admin/students", Students],
   ["/admin/help", HelpQueue],
+  ["/admin/announcements", Announcements],
   ["/admin/courses", Courses],
   ["/admin/courses/:code", CourseDashboard],
   ["/admin/course-linking", CourseLinking],
