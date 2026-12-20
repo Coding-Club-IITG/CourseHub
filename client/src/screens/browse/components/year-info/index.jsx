@@ -71,45 +71,15 @@ const YearInfo = ({
   return (
     <>
       <div>
-        <div className="year-content">
-          {course &&
-            course.map((year, idx) => {
-              const fileCount = getSubtreeFileCount(year, isBR);
-              const isEmpty = fileCount === 0;
-
-              return (
-                <div
-                  key={year._id}
-                  className={currYear === idx ? "year selected" : "year"}
-                >
-                  <button
-                    type="button"
-                    aria-current={currYear === idx ? "true" : undefined}
-                    className="year-title-wrapper"
-                    onClick={() => onSelect(idx)}
-                  >
-                    <span>{year.name}</span>
-                    {isEmpty && (
-                      <span
-                        className="empty-indicator"
-                        title="This year contains no files"
-                      >
-                        EMPTY
-                      </span>
-                    )}
-                  </button>
-                  {isBR && !isReadOnlyCourse ? (
-                    <button
-                      type="button"
-                      className="delete"
-                      aria-label={`Delete year ${year.name}`}
-                      onClick={() => setDeleteTarget(year)}
-                      title="Delete Year"
-                    />
-                  ) : null}
-                </div>
-              );
-            })}
+        <div data-tour="years" className="year-content">
+          <YearRows
+            course={course}
+            currYear={currYear}
+            isBR={isBR}
+            canManage={isBR && !isReadOnlyCourse}
+            onSelect={onSelect}
+            onDelete={setDeleteTarget}
+          />
         </div>
         {isBR && !isReadOnlyCourse ? (
           <>
@@ -124,9 +94,7 @@ const YearInfo = ({
             )}
             {course && (
               <div className="year-content year add-year">
-                <button type="button" onClick={() => setShowConfirm(true)}>
-                  <span className="text">New Year</span>
-                </button>
+                <NewYearButton onClick={() => setShowConfirm(true)} />
                 {showConfirm && (
                   <AddYearDialog
                     courseCode={courseCode}
@@ -145,3 +113,60 @@ const YearInfo = ({
 };
 
 export default YearInfo;
+
+export function YearRows({
+  course,
+  currYear,
+  isBR,
+  canManage,
+  onSelect,
+  onDelete,
+}) {
+  return (
+    course &&
+    course.map((year, idx) => {
+      const fileCount = getSubtreeFileCount(year, isBR);
+      const isEmpty = fileCount === 0;
+
+      return (
+        <div
+          key={year._id}
+          className={currYear === idx ? "year selected" : "year"}
+        >
+          <button
+            type="button"
+            aria-current={currYear === idx ? "true" : undefined}
+            className="year-title-wrapper"
+            onClick={() => onSelect?.(idx)}
+          >
+            <span>{year.name}</span>
+            {isEmpty && (
+              <span
+                className="empty-indicator"
+                title="This year contains no files"
+              >
+                EMPTY
+              </span>
+            )}
+          </button>
+          {canManage ? (
+            <button
+              type="button"
+              className="delete"
+              aria-label={`Delete year ${year.name}`}
+              onClick={() => onDelete?.(year)}
+              title="Delete Year"
+            />
+          ) : null}
+        </div>
+      );
+    })
+  );
+}
+export function NewYearButton({ onClick }) {
+  return (
+    <button data-tour="new-year" type="button" onClick={onClick}>
+      <span className="text">New Year</span>
+    </button>
+  );
+}

@@ -1,0 +1,65 @@
+.notification-bell {
+  position: relative;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  width: var(--ch-touch);
+  height: var(--ch-touch);
+  background: none;
+  border: 0;
+  color: var(--ch-inverse);
+  border-radius: var(--ch-radius-control);
+  &[aria-expanded="true"],
+  &:hover {
+    background: var(--ch-quiet-on-dark);
+    color: var(--ch-gold);
+  }
+  span {
+    position: absolute;
+    top: 0;
+    right: 0;
+    min-width: 18px;
+    line-height: 18px;
+    font: var(--ch-badge);
+    padding: 1px 4px;
+    color: var(--ch-black);
+    background: var(--ch-gold);
+    border-radius: 12px;
+  }
+}
+.notice-panel {
+  position: absolute;
+  top: calc(100% - 6px);
+  right: clamp(12px, 4vw, 64px);
+  z-index: var(--ch-layer-menu);
+  width: min(390px, 100% - 24px);
+  max-height: min(560px, 100dvh - var(--ch-nav-height) - 12px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  color: var(--ch-ink);
+  background: var(--ch-raised);
+  border: 1px solid var(--ch-rule);
+  border-radius: var(--ch-radius-panel);
+  box-shadow: var(--ch-shadow-menu);
+  font: var(--ch-body);
+}
+@media (max-width: 768px) {
+  .navbar .notice-slot {
+    margin-left: auto;
+  }
+  .navbar .course-search {
+    order: 1;
+    margin-left: 0;
+  }
+  .navbar .phone-nav {
+    order: 2;
+  }
+  .notice-panel {
+    right: 12px;
+  }
+}
+@media (max-width: 339px) {
+  .navbar .logo {
+    font-size: 1.75rem;
+  }
+}

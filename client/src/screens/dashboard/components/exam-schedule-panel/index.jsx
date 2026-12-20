@@ -271,6 +271,7 @@ const ExamSchedulePanel = ({ midSemDays, schedule: examsByTab }) => {
       <button
         ref={triggerRef}
         className="exam-schedule-bookmark"
+        data-tour="exams"
         type="button"
         onClick={() => setIsOpen(true)}
         aria-haspopup="dialog"

@@ -76,16 +76,18 @@ function sessions(cookie, secret, lifetime) {
       res.cookie(cookie, token, { ...options, maxAge: lifetime * 1000 });
     },
 
-    async account(req, model) {
+    async account(req, model, fields) {
       const claims = verify(req.cookies?.[cookie]);
       if (!claims) return null;
-      return model.findOne({
-        _id: claims.sub,
-        disabledAt: null,
-        sessions: {
-          $elemMatch: { id: claims.jti, expiresAt: { $gt: new Date() } },
-        },
-      });
+      return model
+        .findOne({
+          _id: claims.sub,
+          disabledAt: null,
+          sessions: {
+            $elemMatch: { id: claims.jti, expiresAt: { $gt: new Date() } },
+          },
+        })
+        .select(fields);
     },
 
     async end(req, res, model) {

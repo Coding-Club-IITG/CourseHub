@@ -19,7 +19,7 @@ const Delivery = model(
 
 const checkInterval = 15 * 60_000;
 const dueTime = "09:00";
-function webhook(value) {
+export function webhook(value) {
   const match =
     /^https:\/\/discord\.com\/api\/(?:v\d+\/)?webhooks\/(\d+)\/[\w.-]+$/.exec(
       value?.trim(),
@@ -74,12 +74,7 @@ export function createDiscordWorker(
     if (clock().getTime() >= nextCheck) await verify();
     const now = clock(),
       day = toISTDateString(now);
-    if (
-      env.NODE_ENV !== "production" ||
-      !online ||
-      finishedDay === day ||
-      now < indianTime(day, dueTime)
-    )
+    if (!online || finishedDay === day || now < indianTime(day, dueTime))
       return;
     const prior = await Delivery.findById(day).lean();
     if (prior && prior.status !== "retry") {

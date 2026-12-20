@@ -46,6 +46,7 @@ export const getUser = async (req, res, next) => {
       .update(req.cookies.token + ":" + isBranchRep)
       .digest("base64url"),
     _id: user._id,
+    tours: user.tours ?? [],
     name: user.name,
     email: user.email,
     rollNumber: user.rollNumber,

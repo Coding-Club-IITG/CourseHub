@@ -8,9 +8,15 @@ import { useState } from "react";
 
 const datePattern = date.compile("DD MMM YYYY   hh:mm A");
 
-export function ContributionRow({ at, courseCode, children, className = "" }) {
+export function ContributionRow({
+  at,
+  courseCode,
+  children,
+  target,
+  className = "",
+}) {
   return (
-    <div className={`main_card ${className}`}>
+    <div data-tour={target} className={`main_card ${className}`}>
       <div className="path">
         <p>{date.format(new Date(at), datePattern)}</p>
         {courseCode && <p>{courseCode}</p>}
@@ -24,11 +30,15 @@ export default function ContributionCard(props) {
   const [review, setReview] = useState(null);
   const { stem, extension, contributor } = fileDetails(props.file);
   return (
-    <ContributionRow at={props.uploadDate} courseCode={props.courseCode}>
+    <ContributionRow
+      target="contribution"
+      at={props.uploadDate}
+      courseCode={props.courseCode}
+    >
       <div className="content">
         <a
           className="file-link"
-          href={fileUrl(props.file._id, "preview")}
+          href={props.file._id ? fileUrl(props.file._id, "preview") : undefined}
           target="_blank"
           rel="noreferrer"
         >
@@ -38,18 +48,18 @@ export default function ContributionCard(props) {
         <p>By {contributor}</p>
       </div>
       {props.isBR ? (
-        <div className="br_btn">
+        <div className="br_btn" data-tour="review">
           <button
             type="button"
             className="ch-action success"
-            onClick={() => setReview("verify")}
+            onClick={props.onReviewed && (() => setReview("verify"))}
           >
             Approve
           </button>
           <button
             type="button"
             className="ch-action danger"
-            onClick={() => setReview("delete")}
+            onClick={props.onReviewed && (() => setReview("delete"))}
           >
             Delete
           </button>

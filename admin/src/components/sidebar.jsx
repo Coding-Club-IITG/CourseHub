@@ -1,3 +1,4 @@
+import { useHelpCount } from "@/apis/help";
 import { Reminders } from "@/apis/reminders";
 import { toast } from "../feedback";
 import { LogOutButton, ThemeButton } from "../../../ui/navigation";
@@ -16,6 +17,8 @@ const groups = [
       ["Operations", "operations"],
       ["Students", "students"],
       ["Courses", "courses"],
+      ["Help requests", "help"],
+      ["Announcements", "announcements"],
     ],
   ],
   [
@@ -43,6 +46,7 @@ function DiscordStatus({ online }) {
 }
 
 const Sidebar = () => {
+  const helpCount = useHelpCount();
   const { data, error } = useContext(Reminders);
   const count = data?.counts.reduce((sum, t) => sum + t.count, 0) ?? 0;
   const { pathname } = useLocation();
@@ -119,6 +123,14 @@ const Sidebar = () => {
                     onClick={() => setOpen(false)}
                   >
                     {label}
+                    {path === "help" && helpCount > 0 && (
+                      <span
+                        className="semester-count"
+                        aria-label={helpCount + " requests need a reply"}
+                      >
+                        {helpCount}
+                      </span>
+                    )}
                     {path === "semester" && count > 0 && (
                       <span
                         className="semester-count"

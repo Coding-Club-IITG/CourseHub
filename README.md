@@ -32,6 +32,8 @@ An administration portal supports student, BR, course, and content management ac
 - **Course search and add courses** for material outside the current list
 - **File previews, downloads, folder ZIPs and shareable links**
 - **Student contributions** with a review queue and approval workflow
+- **Help** with page tours, common questions and private requests
+- **Notifications** for replies, upload decisions and announcements
 - **BR tools** for creating years and folders and managing course material
 - **Administration portal** for students, BRs, courses, bulk imports, and course linking
 - **Shared legacy folders** that let related course codes reuse material without duplication
@@ -159,6 +161,7 @@ Course trees are cached in the browser to make repeated navigation faster and re
 
 The separate administration portal uses React, Vite, and Tailwind CSS.
 Admins manage students, BRs, course links and pending contributions.
+They also answer Help requests and publish announcements for everyone or just BRs.
 The [Semester page](./docs/semester.md) handles calendar dates, registration changes, course names and exams.
 
 ### Backend
@@ -278,6 +281,7 @@ npm --prefix admin run build
 - [Academic sources and CSV tools](./docs/academic-data.md)
 - [Course linking and shared-folder model](./docs/course-link-logic.md)
 - [Frontend caching](./docs/frontend-caching.md)
+- [Page tours, Help requests and notifications](./docs/help.md)
 
 ---
 

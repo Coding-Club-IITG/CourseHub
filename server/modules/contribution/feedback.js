@@ -36,7 +36,7 @@ export function rejectionReason(value = "") {
 export async function feedbackFor(file, reason, session) {
   const submissions = await Contribution.find({ files: file._id })
     .session(session)
-    .select("uploadedBy courseCode parentFolder -_id")
+    .select("uploadedBy courseCode parentFolder")
     .lean();
   const first = submissions[0];
   const owner = first?.uploadedBy;
@@ -48,6 +48,7 @@ export async function feedbackFor(file, reason, session) {
     return;
   const feedback = {
     owner,
+    submission: submissions.length === 1 ? first : undefined,
     reason,
     at: new Date(),
     name: visibleFilename(file),

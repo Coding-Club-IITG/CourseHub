@@ -1,3 +1,4 @@
+import PageTour from "../../tours";
 import { daysUntil, examDay, nextDayDelay } from "../../utils/exam-schedule";
 import "./styles.scss";
 import Container from "../../components/container";
@@ -27,7 +28,7 @@ import {
   UpdateReadOnlyCourses,
 } from "../../actions/user-actions";
 import AddCourseModal from "./components/add-course-modal";
-import { normalizeCode } from "../../utils/user-courses";
+import { courseListsReady, normalizeCode } from "../../utils/user-courses";
 import { AddNewCourseAPI, GetExamDates, getUser } from "../../api/user";
 import { toast } from "../../feedback";
 
@@ -36,7 +37,7 @@ const Dashboard = () => {
   const navigate = useNavigate();
   const user = useSelector((state) => state.user);
 
-  const [examInfo, setExamInfo] = useState(null);
+  const [examInfo, setExamInfo] = useState(undefined);
   const [today, setToday] = useState(examDay);
   const { dates, schedule } = examInfo ?? {};
   const midSem = daysUntil(dates?.midSem, today),
@@ -50,16 +51,8 @@ const Dashboard = () => {
       document.removeEventListener("visibilitychange", refresh);
     };
   }, [today]);
-  const [openSemesters, setOpenSemesters] = useState({});
-
-  const toggleSemester = (semIndex) => {
-    setOpenSemesters((prev) => ({
-      ...prev,
-      [semIndex]: !prev[semIndex],
-    }));
-  };
-
   const { state } = useLocation();
+  const practice = state?.practice === performance.timeOrigin;
   const [catalogQuery, setCatalogQuery] = useState(null);
   useEffect(() => {
     if (typeof state?.catalogQuery === "string") {
@@ -127,6 +120,24 @@ const Dashboard = () => {
     <div className="App dashboard">
       <div>
         <NavBar />
+        {examInfo !== undefined && courseListsReady(user.user) && (
+          <PageTour
+            page="dashboard"
+            replay={
+              practice
+                ? () =>
+                    navigate("/help", {
+                      replace: true,
+                      state: { fromPractice: true },
+                    })
+                : undefined
+            }
+            previous={!!user.user.previousCourses?.length}
+            restorePrevious={setShowPrevious}
+            empty={!user.user.courses.length}
+            exams={!!schedule}
+          />
+        )}
         <Container color={"dark"}>
           <Space amount={20} />
           <div className="split">
@@ -151,7 +162,7 @@ const Dashboard = () => {
           <Space amount={50} />
           <SubHeading text={"MY COURSES"} color={"light"} type={"bold"} />
           <Space amount={20} />
-          <div className="coursecard-container">
+          <div className="coursecard-container" data-tour="courses">
             {!user.user.courses.length && (
               <p className="courses-empty">
                 No courses for this semester. Add a course below to browse its
@@ -191,50 +202,16 @@ const Dashboard = () => {
 
           <Space amount={50} />
 
+          {!user.user.previousCourses?.length && (
+            <div data-tour-slot="previous" />
+          )}
           {user.user.previousCourses?.length > 0 && (
-            <>
-              <button
-                type="button"
-                className="course-toggle subheading bold light"
-                aria-expanded={showPrevious}
-                onClick={() => setShowPrevious(!showPrevious)}
-              >
-                {showPrevious ? "HIDE" : "SHOW"} PREVIOUS COURSES
-              </button>
-              {showPrevious && (
-                <div className="previous-courses-wrapper">
-                  {user.user.previousCourses.map((semesterGroup, semIndex) => (
-                    <div key={semIndex} style={{ marginLeft: "20px" }}>
-                      <Space amount={20} />
-                      <button
-                        type="button"
-                        className="course-toggle subheading bold light"
-                        aria-expanded={!!openSemesters[semIndex]}
-                        onClick={() => toggleSemester(semIndex)}
-                      >
-                        Semester {semesterGroup.semester} ({semesterGroup.year})
-                      </button>
-                      {openSemesters[semIndex] && (
-                        <div className="previous-courses-wrapper">
-                          <Space amount={20} />
-                          <div className="coursecard-container">
-                            {semesterGroup.courses.map((course, index) => (
-                              <CourseCard
-                                key={course.name}
-                                code={course?.code?.toUpperCase()}
-                                name={course.name}
-                                color={getColors(index)}
-                                setClicked={() => handleClick(course.code)}
-                              />
-                            ))}
-                          </div>
-                        </div>
-                      )}
-                    </div>
-                  ))}
-                </div>
-              )}
-            </>
+            <PreviousCourses
+              groups={user.user.previousCourses}
+              open={showPrevious}
+              setOpen={setShowPrevious}
+              onSelect={handleClick}
+            />
           )}
           <Space amount={50} />
         </Container>
@@ -262,3 +239,61 @@ const Dashboard = () => {
 };
 
 export default Dashboard;
+
+export function PreviousCourses({ groups, open, setOpen, onSelect }) {
+  const [openSemesters, setOpenSemesters] = useState({});
+
+  const toggleSemester = (semIndex) => {
+    setOpenSemesters((prev) => ({
+      ...prev,
+      [semIndex]: !prev[semIndex],
+    }));
+  };
+
+  return (
+    <>
+      <button
+        type="button"
+        className="course-toggle subheading bold light"
+        data-tour="previous"
+        aria-expanded={open}
+        onClick={() => setOpen(!open)}
+      >
+        {open ? "HIDE" : "SHOW"} PREVIOUS COURSES
+      </button>
+      {open && (
+        <div className="previous-courses-wrapper">
+          {groups.map((semesterGroup, semIndex) => (
+            <div key={semIndex} style={{ marginLeft: "20px" }}>
+              <Space amount={20} />
+              <button
+                type="button"
+                className="course-toggle subheading bold light"
+                aria-expanded={!!openSemesters[semIndex]}
+                onClick={() => toggleSemester(semIndex)}
+              >
+                Semester {semesterGroup.semester} ({semesterGroup.year})
+              </button>
+              {openSemesters[semIndex] && (
+                <div className="previous-courses-wrapper">
+                  <Space amount={20} />
+                  <div className="coursecard-container">
+                    {semesterGroup.courses.map((course, index) => (
+                      <CourseCard
+                        key={course.name}
+                        code={course?.code?.toUpperCase()}
+                        name={course.name}
+                        color={getColors(index)}
+                        setClicked={onSelect && (() => onSelect(course.code))}
+                      />
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+          ))}
+        </div>
+      )}
+    </>
+  );
+}

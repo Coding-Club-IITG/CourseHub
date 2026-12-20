@@ -7,6 +7,17 @@ const UserReducer = (
   action,
 ) => {
   switch (action.type) {
+    case "TOUR_SEEN": {
+      const { section, sessionTag } = action.payload;
+      if (!state.loggedIn || sessionTag !== state.user.sessionTag) return state;
+      return {
+        ...state,
+        user: {
+          ...state.user,
+          tours: [...new Set([...(state.user.tours ?? []), section])],
+        },
+      };
+    }
     case "LOG_IN":
       return {
         ...state,
@@ -26,7 +37,18 @@ const UserReducer = (
         action.type === "UPDATE_CURRENT_COURSES"
           ? { courses: action.payload.courses }
           : { previousCourses };
-      return { ...state, user: { ...state.user, ...lists } };
+      return {
+        ...state,
+        user: {
+          ...state.user,
+          ...lists,
+          refresh: {
+            ...state.user.refresh,
+            [action.type === "UPDATE_CURRENT_COURSES" ? "current" : "history"]:
+              false,
+          },
+        },
+      };
     }
     case "UPDATE_READONLY_COURSES":
       return {

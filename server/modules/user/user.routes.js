@@ -1,3 +1,5 @@
+import { finishSection } from "./tours.js";
+import { privateResponse, sameAccount } from "../help/input.js";
 import { Router } from "express";
 import {
   getUser,
@@ -12,9 +14,18 @@ import {
 import catchAsync from "../../utils/catch-async.js";
 const router = Router();
 
-import isAuthenticated from "../../middleware/is-authenticated.js";
+import isAuthenticated, {
+  authenticate,
+} from "../../middleware/is-authenticated.js";
 
-router.get("/", isAuthenticated, catchAsync(getUser));
+router.get("/", authenticate("+tours"), catchAsync(getUser));
+router.put(
+  "/tours",
+  privateResponse,
+  authenticate("_id email"),
+  sameAccount,
+  finishSection,
+);
 router.put("/update", isAuthenticated, catchAsync(updateUserController));
 
 router.get("/favourites", isAuthenticated, catchAsync(getFavouritesController));

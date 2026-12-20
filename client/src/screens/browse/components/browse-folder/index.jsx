@@ -28,7 +28,7 @@ const BrowseFolder = ({ name, subject, folderData, isMobileView = false }) => {
   const isReadOnlyCourse = isReadOnly(user, courseCode);
 
   const canManage = !isMobileView && isBR && !isReadOnlyCourse;
-  const countId = useId();
+
   const onClick = (folderData) => {
     if (courseCode && folderData?._id)
       navigate(`/browse/${courseCode}/${folderData._id}`);
@@ -48,30 +48,18 @@ const BrowseFolder = ({ name, subject, folderData, isMobileView = false }) => {
 
   return (
     <>
-      <div className="browse-folder">
-        <ItemName
-          name={name}
-          id={folderData._id}
-          kind="folder"
-          description={countId}
-          onOpen={() => onClick(folderData)}
-          onRename={
-            canManage
-              ? async (value) => renameFolder(folderData._id, value)
-              : undefined
-          }
-        />
-        <span className="file-count" id={countId}>
-          {fileCount === null
-            ? "…"
-            : fileCount === 0
-              ? "Empty"
-              : `${fileCount} ${fileCount === 1 ? "file" : "files"}`}
-        </span>
-        {canManage && (
-          <DeleteItem name={name} onClick={() => setShowConfirm(true)} />
-        )}
-      </div>
+      <FolderCard
+        name={name}
+        id={folderData._id}
+        fileCount={fileCount}
+        onOpen={() => onClick(folderData)}
+        onRename={
+          canManage
+            ? async (value) => renameFolder(folderData._id, value)
+            : undefined
+        }
+        onDelete={canManage ? () => setShowConfirm(true) : undefined}
+      />
       {showConfirm && canManage && (
         <RemoveDialog
           kind="folder"
@@ -86,3 +74,34 @@ const BrowseFolder = ({ name, subject, folderData, isMobileView = false }) => {
 };
 
 export default BrowseFolder;
+
+export function FolderCard({
+  name,
+  id,
+  fileCount,
+  onOpen,
+  onRename,
+  onDelete,
+}) {
+  const countId = useId();
+  return (
+    <div className="browse-folder" data-tour="folder">
+      <ItemName
+        name={name}
+        id={id}
+        kind="folder"
+        description={countId}
+        onOpen={onOpen}
+        onRename={onRename}
+      />
+      <span className="file-count" id={countId}>
+        {fileCount === null
+          ? "…"
+          : fileCount === 0
+            ? "Empty"
+            : `${fileCount} ${fileCount === 1 ? "file" : "files"}`}
+      </span>
+      {onDelete && <DeleteItem name={name} onClick={onDelete} />}
+    </div>
+  );
+}

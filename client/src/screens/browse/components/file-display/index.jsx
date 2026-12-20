@@ -82,7 +82,8 @@ function Thumbnail({ url, fileId, type, approved }) {
 const FileDisplay = ({ file, isMobileView = false }) => {
   const user = useSelector((state) => state.user.user);
   const [review, setReview] = useState(null);
-  const { stem, extension, contributor } = fileDetails(file);
+  const details = fileDetails(file);
+  const { extension } = details;
   const type = extension.slice(1).toUpperCase();
   const isLoggedIn = useSelector((state) => state.user?.loggedIn);
   const currCourseCode = useSelector(
@@ -92,7 +93,7 @@ const FileDisplay = ({ file, isMobileView = false }) => {
 
   const canManage = !isMobileView && user?.isBR && !isReadOnlyCourse;
   const pending = user?.isBR && !file.isVerified;
-  const detailsId = useId();
+
   const download = useRef(null);
   const dispatch = useDispatch();
 
@@ -113,8 +114,16 @@ const FileDisplay = ({ file, isMobileView = false }) => {
   };
 
   return (
-    <div className="file-display">
-      <div className="file-preview">
+    <FileCard
+      details={details}
+      file={file}
+      download={download}
+      openFile={openFile}
+      canManage={canManage}
+      pending={pending}
+      setReview={setReview}
+      handleRename={handleRename}
+      thumbnail={
         <Thumbnail
           key={file._id + ":" + thumbnailUrl}
           approved={file.isVerified === true}
@@ -122,54 +131,8 @@ const FileDisplay = ({ file, isMobileView = false }) => {
           fileId={file._id}
           type={type}
         />
-        <div className="file-tools">
-          {canManage && (
-            <DeleteItem name={stem} onClick={() => setReview("delete")} />
-          )}
-          <ItemButton
-            ref={download}
-            className="download"
-            label={`Download ${stem}`}
-            title="Download"
-            onClick={() => openFile("download")}
-          >
-            <img src={downloadIcon} alt="" width="18" height="18" />
-          </ItemButton>
-          {canManage && pending && (
-            <ItemButton
-              className="verify"
-              label={`Verify ${stem}`}
-              title="Verify"
-              onClick={() => setReview("verify")}
-            >
-              <span aria-hidden="true" />
-            </ItemButton>
-          )}
-          {pending && <FileStatus pill />}
-        </div>
-        <button
-          type="button"
-          className="view"
-          onClick={() => openFile("preview")}
-          aria-label={`View ${stem}`}
-          aria-describedby={detailsId}
-        >
-          <span>View</span>
-        </button>
-      </div>
-      <ItemName
-        kind="file"
-        id={file._id}
-        name={stem}
-        title={stem + extension}
-        onRename={canManage ? handleRename : undefined}
-      />
-      <div className="file-details" id={detailsId}>
-        <span className="info">
-          {type || "File"} · {formatFileSize(file.size)}
-        </span>
-        <span className="contributor">{contributor}</span>
-      </div>
+      }
+    >
       {review && canManage && (
         <FileReviewDialog
           inBrowse
@@ -192,8 +155,83 @@ const FileDisplay = ({ file, isMobileView = false }) => {
           onCancel={() => setReview(null)}
         />
       )}
-    </div>
+    </FileCard>
   );
 };
 
 export default FileDisplay;
+
+export function FileCard({
+  file,
+  details = fileDetails(file),
+  thumbnail,
+  canManage,
+  pending,
+  download,
+  openFile,
+  setReview,
+  handleRename,
+  children,
+}) {
+  const detailsId = useId();
+  const { stem, extension, contributor } = details;
+  const type = extension.slice(1).toUpperCase();
+  return (
+    <div className="file-display" data-tour="file">
+      <div className="file-preview">
+        {thumbnail ?? <div className="img-preview">{type}</div>}
+        <div
+          className="file-tools"
+          data-tour={pending && canManage ? "pending" : undefined}
+        >
+          {canManage && (
+            <DeleteItem name={stem} onClick={() => setReview?.("delete")} />
+          )}
+          <ItemButton
+            ref={download}
+            className="download"
+            label={`Download ${stem}`}
+            title="Download"
+            onClick={() => openFile?.("download")}
+          >
+            <img src={downloadIcon} alt="" width="18" height="18" />
+          </ItemButton>
+          {canManage && pending && (
+            <ItemButton
+              className="verify"
+              label={`Verify ${stem}`}
+              title="Verify"
+              onClick={() => setReview?.("verify")}
+            >
+              <span aria-hidden="true" />
+            </ItemButton>
+          )}
+          {pending && <FileStatus pill />}
+        </div>
+        <button
+          type="button"
+          className="view"
+          onClick={() => openFile?.("preview")}
+          aria-label={`View ${stem}`}
+          aria-describedby={detailsId}
+        >
+          <span>View</span>
+        </button>
+      </div>
+      <ItemName
+        kind="file"
+        id={file._id}
+        name={stem}
+        title={stem + extension}
+        onRename={canManage ? handleRename : undefined}
+      />
+      <div className="file-details" id={detailsId}>
+        <span className="info">
+          {type || "File"} · {formatFileSize(file.size)}
+        </span>
+        <span className="contributor">{contributor}</span>
+      </div>
+      {children}
+    </div>
+  );
+}

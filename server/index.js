@@ -1,4 +1,8 @@
 import "dotenv/config";
+import announcements from "./modules/notifications/announcements.js";
+import notifications from "./modules/notifications/routes.js";
+import { studentHelp, adminHelp } from "./modules/help/routes.js";
+import { prepareInbox, removeThreads } from "./modules/help/models.js";
 import { prepareOperations } from "./modules/operations/record.js";
 import { invalidSettings } from "./config/runtime.js";
 import { apiError } from "./middleware/api-error.js";
@@ -49,6 +53,7 @@ const app = express();
 const server = http.createServer(app);
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 let scheduler;
+let cleanup;
 let activityTimer;
 let shutdownPromise;
 
@@ -67,6 +72,10 @@ app.use("/api/course", courseRoutes);
 app.use("/api/search", searchRoutes);
 app.use("/api/event", eventRoutes);
 app.use("/api/contribution", contributionRoutes);
+app.use("/api/notifications", notifications);
+app.use("/api/admin/announcements", announcements);
+app.use("/api/help", studentHelp);
+app.use("/api/admin/help", adminHelp);
 app.use("/api/admin", adminRoutes);
 app.use("/api/br", brRoutes);
 app.use("/api/files", fileRoutes);
@@ -122,6 +131,7 @@ export function shutdown({ signal, error, exitCode }) {
       });
     else lifecycleLogger.info("Server shutdown started", details);
     clearInterval(scheduler);
+    clearInterval(cleanup);
     await closeServer();
     await Promise.all([
       discordWorker.stop(),
@@ -168,6 +178,7 @@ export async function start() {
   }
   await connectDatabase();
   await prepareOperations();
+  await prepareInbox();
   await refreshAcademicData();
   scheduler = setInterval(
     () =>
@@ -177,6 +188,14 @@ export async function start() {
     30000,
   );
   scheduler.unref();
+  cleanup = setInterval(
+    () =>
+      removeThreads({ expires: { $lte: new Date() } }, 20).catch(() =>
+        lifecycleLogger.warn("Help cleanup failed"),
+      ),
+    60000,
+  );
+  cleanup.unref();
   discordWorker.start();
   removalWorker.start();
   uploadWorker.start();

@@ -1,3 +1,4 @@
+import { Notifications } from "../components/notifications";
 import { useEffect, useState } from "react";
 import { Outlet, useLocation, useNavigate } from "react-router-dom";
 import { useDispatch, useSelector } from "react-redux";
@@ -15,6 +16,7 @@ import { rememberDestination, takeDestination } from "./destination";
 
 export default function PrivateRoutes() {
   const loggedIn = useSelector((state) => state.user.loggedIn);
+  const user = useSelector((state) => state.user.user);
   const dispatch = useDispatch();
   const navigate = useNavigate();
   const { pathname } = useLocation();
@@ -85,5 +87,9 @@ export default function PrivateRoutes() {
         <Loader />
       </div>
     );
-  return <Outlet />;
+  return (
+    <Notifications key={user.sessionTag} account={user._id}>
+      <Outlet />
+    </Notifications>
+  );
 }

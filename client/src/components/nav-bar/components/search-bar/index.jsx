@@ -5,6 +5,13 @@ import { useNavigate } from "react-router-dom";
 import { courseOptions, matchCourses } from "../../../../utils/user-courses";
 
 export default function SearchBar() {
+  const [short, setShort] = useState(() => window.innerWidth < 1100);
+  useEffect(() => {
+    const query = window.matchMedia("(max-width: 1099px)");
+    const change = () => setShort(query.matches);
+    query.addEventListener("change", change);
+    return () => query.removeEventListener("change", change);
+  }, []);
   const user = useSelector((state) => state.user.user);
   const options = useMemo(() => courseOptions(user), [user]);
   const [open, setOpen] = useState(false);
@@ -86,6 +93,7 @@ export default function SearchBar() {
     <div
       role="search"
       className={`course-search ${open ? "open" : ""}`}
+      data-tour="search"
       onKeyDown={onKeyDown}
       onBlur={(e) => {
         if (!e.currentTarget.contains(e.relatedTarget)) setOpen(false);
@@ -105,7 +113,7 @@ export default function SearchBar() {
           ref={input}
           value={query}
           aria-label="Find your courses"
-          placeholder="Find by code or course name"
+          placeholder={short ? "Courses" : "Find by code or course name"}
           autoComplete="off"
           aria-expanded={open}
           aria-controls={list}

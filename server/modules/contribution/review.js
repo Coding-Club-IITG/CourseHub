@@ -1,3 +1,4 @@
+import { uploadUpdate } from "../notifications/updates.js";
 import {
   atomic,
   operation,
@@ -14,7 +15,6 @@ import { rejectionReason } from "./feedback.js";
 import Contribution from "./contribution.model.js";
 import { FileModel } from "../course/course.model.js";
 import { removeFile } from "../file/removal.js";
-import { forEachBatch } from "../../utils/for-each-batch.js";
 import AppError from "../../utils/app-error.js";
 
 const objectId = (id) => typeof id === "string" && /^[a-f0-9]{24}$/.test(id);
@@ -43,6 +43,7 @@ export async function publish(id, name, op) {
       .select("name contributor")
       .lean();
     if (!file) throw changed();
+    await uploadUpdate(id, "approved", session);
     const visible = visibleFilename(file);
     await record(session, op.single ? { ...op, target: visible } : op, {
       file: { id, name: visible, result: "Approved" },
@@ -100,14 +101,15 @@ export async function handleContribution(req, res) {
     },
   );
   const skipped = [];
-  await forEachBatch(files, async ({ id, name }) => {
+  // Decisions in one upload write the same account, notification and operation
+  for (const { id, name } of files) {
     try {
       if (action === "approve") await publish(id, name, op);
       else await removeFile(byId.get(id), reason, op);
     } catch {
       skipped.push(id);
     }
-  });
+  }
   const count = files.length - skipped.length;
   if (!count) throw changed();
   if (op.batch) {

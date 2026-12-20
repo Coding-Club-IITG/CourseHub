@@ -1,0 +1,183 @@
+:where(.driver-active-element),
+.file-preview.driver-active-element {
+  border-radius: var(--ch-radius-control);
+}
+.driver-active-element {
+  outline: 3px solid var(--ch-gold) !important;
+  outline-offset: 2px;
+}
+.file-tools.driver-active-element,
+.file-tools .driver-active-element {
+  outline-offset: -3px;
+}
+.driver-active
+  .file-display:is(.driver-active-element, :has(.driver-active-element)) {
+  .file-tools {
+    background: var(--ch-surface);
+  }
+  .file-tools button,
+  .view {
+    opacity: 1;
+    transition: none;
+  }
+}
+.driver-popover.coursehub-tour {
+  font: var(--ch-body);
+  color: var(--ch-ink);
+  background: var(--ch-raised);
+  width: min(360px, 100vw - 32px);
+  max-width: none;
+  min-width: 0;
+  padding: 16px 18px 18px;
+  border: 1px solid var(--ch-rule);
+  border-radius: var(--ch-radius-panel);
+  box-shadow: var(--ch-shadow-dialog);
+  .driver-popover-title {
+    font: var(--ch-heading);
+    font-size: 1.3rem;
+    line-height: 1.25;
+  }
+  .driver-popover-description {
+    font: var(--ch-body);
+    color: var(--ch-muted);
+    max-height: 38dvh;
+    overflow: auto;
+  }
+  .tour-top,
+  .tour-top span,
+  button {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .tour-top {
+    justify-content: space-between;
+    margin-bottom: 8px;
+  }
+  .tour-top span {
+    gap: 4px;
+    color: var(--ch-muted);
+    font: var(--ch-meta);
+    font-weight: 700;
+  }
+  i {
+    width: 10px;
+    height: 4px;
+    background: var(--ch-rule);
+    border-radius: 5px;
+  }
+  i.filled {
+    background: var(--ch-warning);
+  }
+  i:last-of-type {
+    margin-right: 4px;
+  }
+  button:not(.driver-popover-close-btn) {
+    cursor: pointer;
+    display: inline-flex;
+    justify-content: center;
+    text-shadow: none;
+    align-items: center;
+    gap: 6px;
+    font: var(--ch-label);
+    background: transparent;
+    border: 0;
+    color: var(--ch-ink);
+    border-radius: var(--ch-radius-control);
+    padding: 0 10px;
+    min-height: var(--ch-touch);
+    &:hover {
+      background: var(--ch-subtle);
+    }
+    &:focus-visible {
+      outline: 2px solid var(--ch-focus);
+      outline-offset: 2px;
+    }
+  }
+  .tour-top button:not(.driver-popover-close-btn) {
+    font-size: 0.9rem;
+    color: var(--ch-muted);
+    padding: 0;
+    min-height: 36px;
+  }
+  svg {
+    width: 17px;
+    height: 17px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  button.driver-popover-next-btn {
+    background: var(--ch-primary);
+    color: var(--ch-on-primary);
+    padding: 0 14px;
+    margin-left: auto;
+    &:hover {
+      background: var(--ch-primary-hover);
+    }
+  }
+  .driver-popover-arrow-side-top {
+    border-top-color: var(--ch-raised);
+  }
+  .driver-popover-arrow-side-bottom {
+    border-bottom-color: var(--ch-raised);
+  }
+  .driver-popover-arrow-side-left {
+    border-left-color: var(--ch-raised);
+  }
+  .driver-popover-arrow-side-right {
+    border-right-color: var(--ch-raised);
+  }
+  @media (max-width: 360px) {
+    padding: 12px;
+    i {
+      width: 6px;
+    }
+  }
+  @media (max-height: 600px) {
+    padding: 8px 12px;
+    i {
+      width: 6px;
+    }
+    .tour-top,
+    .driver-popover-footer {
+      margin: 0;
+    }
+    .driver-popover-description {
+      max-height: 25dvh;
+    }
+  }
+  @media (max-height: 500px) {
+    width: min(260px, 100vw - 24px);
+  }
+}
+
+.help-page:has(~ .tour-sample),
+[data-tour="courses"] > .courses-empty:has(~ .coursecard),
+[data-tour-slot="year"] > .coursehub-dropdown:has(+ .coursehub-dropdown),
+[data-tour-slot="items"]
+  > :is(.empty-message, .empty-folder):has(~ [data-tour]),
+[data-tour-slot="submissions"] > .empty-contributions:has(~ .main_card) {
+  display: none;
+}
+
+.tour-example {
+  display: inline-block;
+  margin-bottom: 6px;
+  font: var(--ch-badge);
+  padding: 4px 8px;
+  background: var(--ch-warning-bg);
+  color: var(--ch-warning);
+  border-radius: 4px;
+}
+
+.tour-offer {
+  justify-content: space-between;
+  button {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+}

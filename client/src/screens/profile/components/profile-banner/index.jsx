@@ -9,15 +9,16 @@ import formatBranch from "../../../../utils/format-branch";
 import SemCard from "./semester-card/index";
 import "./styles.scss";
 
-const FrontBanner = () => {
+const FrontBanner = ({ sample }) => {
   const dispatch = useDispatch();
   const [isNameEdit, setIsNameEdit] = useState(false);
-  const user = useSelector((state) => state.user);
+  const current = useSelector((state) => state.user.user);
+  const profile = sample ?? current;
 
   const [userName, setUserName] = useState("");
   const [saving, setSaving] = useState(false);
   function editNameHandler() {
-    setUserName(formatName(user.user.name));
+    setUserName(formatName(profile.name));
     setIsNameEdit(true);
   }
   async function submitNameHandler() {
@@ -47,7 +48,7 @@ const FrontBanner = () => {
     <Container color={"dark"}>
       <div className="front_banner">
         <div className="banner_text">
-          <div className="texts">
+          <div className="texts" data-tour="name">
             <div className="sub_head">
               <span>MY PROFILE</span>
             </div>
@@ -70,7 +71,7 @@ const FrontBanner = () => {
                   type="text"
                 />
               ) : (
-                formatName(user?.user?.name)
+                formatName(profile?.name)
               )}
               {isNameEdit ? (
                 <button
@@ -85,16 +86,16 @@ const FrontBanner = () => {
                   type="button"
                   aria-label="Edit name"
                   className="editDiv"
-                  onClick={editNameHandler}
+                  onClick={sample ? undefined : editNameHandler}
                 />
               )}
             </header>
             <div className="branch">
-              {formatBranch(user?.user?.degree, user?.user?.department)}
+              {formatBranch(profile?.degree, profile?.department)}
             </div>
           </div>
 
-          <SemCard sem={user.user.semester} />
+          <SemCard sem={profile.semester} />
         </div>
       </div>
     </Container>

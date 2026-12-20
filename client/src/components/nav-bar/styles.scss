@@ -16,7 +16,7 @@
     @media (min-width: 769px) {
       [data-theme] & {
         display: grid;
-        grid-template-columns: auto var(--ch-touch) minmax(0, 1fr) auto;
+        grid-template-columns: auto var(--ch-touch) minmax(0, 1fr) auto auto;
       }
     }
     --gap: 18px;
@@ -40,9 +40,9 @@
   .navlinks {
     display: flex;
     align-items: center;
-    gap: var(--ch-space-8);
-    @media (max-width: 980px) {
-      gap: clamp(16px, 10vw - 61px, var(--ch-space-5));
+    gap: var(--ch-space-6);
+    @media (max-width: 1099px) {
+      gap: 14px;
     }
   }
   .phone-nav {
@@ -122,5 +122,14 @@
     .navbar .navlinks {
       gap: 10px;
     }
+  }
+}
+
+.desktop-nav .nav-link[aria-current="page"] {
+  color: var(--ch-gold);
+}
+@media (min-width: 769px) and (max-width: 900px) {
+  .desktop-nav .dashboard-suffix {
+    display: none;
   }
 }

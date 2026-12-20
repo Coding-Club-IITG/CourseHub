@@ -1,3 +1,4 @@
+import { deleteInbox } from "../help/models.js";
 import { atomic, operation, person, record } from "../operations/record.js";
 import { revokeBR } from "../br/registry.js";
 import User from "../user/user.model.js";
@@ -80,6 +81,7 @@ const deleteStudent = async (req, res) => {
       return group;
     });
     if (!op) return res.status(404).json({ error: "Student not found" });
+    await deleteInbox(id);
     await atomic(async (session) => {
       const student = await User.findOne({ _id: id, disabledAt: { $ne: null } })
         .select("email rollNumber")

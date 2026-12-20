@@ -35,7 +35,12 @@ const CourseCard = ({
     }
   };
   return type === "ADD" ? (
-    <button type="button" className="coursecard ADD" onClick={setClicked}>
+    <button
+      type="button"
+      data-tour="add"
+      className="coursecard ADD"
+      onClick={setClicked}
+    >
       <span className="content">
         <i className="fa fa-xl fa-plus" aria-hidden="true" />
         Add Course

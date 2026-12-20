@@ -21,6 +21,12 @@ A cached view only controls rendering. The API checks permissions on operations 
 
 The client clears the old `AllCourses`, `LocalCourses` and `profile` entries from both browser stores. It does not persist course trees there. [Session handling](../client/src/utils/session.js) sends a session change through `BroadcastChannel` or a temporary storage event. A different session tag, logout in another tab or a page restored from the browser's back-forward cache triggers a reset and reload. A 401 or a 403 reporting lost authentication or BR access can do the same.
 
+## Tours and notifications
+
+The private `/api/user` response includes completed tour sections, including when it supplies `initialCourse`. The client loads the guide only when a section starts. The [Help picker](../client/src/screens/help/picker.jsx) reuses complete folder levels. If a level is missing or truncated, it requests the folder names and IDs without opening a course or replacing the cached tree.
+
+The bell checks the unread count on sign-in, on visits to Help or Profile and when the tab becomes visible. Opening the panel fetches the list and its count. Switching courses and folders should trigger neither request.
+
 ## Check a regression
 
 In the browser network panel, keep the request log and filter for API traffic. Open course A, then B, then A from the dashboard. Compare the time from click until folders respond. Watch for a blank screen or a loading indicator on the second visit to A. Repeat through the sidebar and a direct link. Try an empty course, a large course, an alias and an edit in a shared folder. Separate tree requests from thumbnail loads and the initial session check.

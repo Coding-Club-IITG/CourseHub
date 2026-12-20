@@ -14,17 +14,8 @@ import {
 } from "../../../../utils/folder-utils";
 import { useNavigate } from "react-router-dom";
 
-const FolderInfo = ({
-  isBR,
-  path,
-  name,
-  canDownload,
-  contributionHandler,
-  folderId,
-  courseCode,
-  isMobileView = false,
-  onShare,
-}) => {
+const FolderInfo = (props) => {
+  const { isBR, name, folderId, courseCode, isMobileView } = props;
   const dispatch = useDispatch();
   const currentFolder = useSelector((state) => state.fileBrowser.currentFolder);
   const totalSubtreeFiles = getSubtreeFileCount(currentFolder, isBR);
@@ -157,126 +148,17 @@ const FolderInfo = ({
   if (!folderId && isMobileView) return null;
   return (
     <>
-      <div className="folder-info">
-        <div className="info">
-          {!isMobileView && <p className="path">{path}</p>}
-          <div className="curr-folder" key={folderId || name}>
-            {parent && (
-              <button
-                type="button"
-                className="folder-back-btn"
-                onClick={() => navigate(`/browse/${courseCode}/${parent._id}`)}
-                title={`Back to ${parent.name}`}
-                aria-label={`Back to ${parent.name}`}
-              >
-                <svg
-                  className="arrow-out"
-                  viewBox="0 0 24 24"
-                  width="20"
-                  height="20"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2.5"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  aria-hidden="true"
-                  focusable="false"
-                >
-                  <path d="M19 12H5" />
-                  <path d="M12 19l-7-7 7-7" />
-                </svg>
-                <svg
-                  className="arrow-in"
-                  viewBox="0 0 24 24"
-                  width="20"
-                  height="20"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2.5"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  aria-hidden="true"
-                  focusable="false"
-                >
-                  <path d="M19 12H5" />
-                  <path d="M12 19l-7-7 7-7" />
-                </svg>
-              </button>
-            )}
-
-            <p className="folder-name" title={name}>
-              {isMobileView && !parent && folderId ? courseCode + " · " : ""}
-              {name}
-            </p>
-            {currentFolder && (
-              <span
-                className="folder-header-count-badge"
-                title={
-                  totalSubtreeFiles === null
-                    ? "Some subfolders have not loaded yet"
-                    : `${totalSubtreeFiles} total files in subtree`
-                }
-              >
-                {totalSubtreeFiles === null
-                  ? "…"
-                  : totalSubtreeFiles === 0
-                    ? "EMPTY"
-                    : `${totalSubtreeFiles} ${totalSubtreeFiles === 1 ? "FILE" : "FILES"}`}
-              </span>
-            )}
-          </div>
-        </div>
-
-        {!isMobileView && (
-          <div className="main-actions">
-            <button type="button" className="btn" onClick={onShare}>
-              <span className="icon share-icon" />
-              Share
-            </button>
-            {folderId && (
-              <>
-                <button
-                  className="btn download"
-                  onClick={() => downloadAndSaveFolder(folderId, name)}
-                  title={
-                    isDownloading
-                      ? "Cancel folder download"
-                      : "Download entire folder as ZIP"
-                  }
-                >
-                  <span className="icon download-icon"></span>
-                  <span className="text" aria-live="polite">
-                    {isDownloading ? "Cancel" : "Download"}
-                  </span>
-                </button>
-
-                {!isReadOnlyCourse && canDownload && (
-                  <button className="btn primary" onClick={contributionHandler}>
-                    <span className="icon plus-icon"></span>
-                    <span className="text">
-                      {isBR ? "Add File" : "Contribute"}
-                    </span>
-                  </button>
-                )}
-
-                {!isReadOnlyCourse && isBR && !canDownload && (
-                  <button
-                    className="btn primary"
-                    onClick={handleCreateFolder}
-                    disabled={isAdding}
-                  >
-                    <span className="icon plus-icon"></span>
-                    <span className="text">
-                      {isAdding ? "Creating..." : "Add Folder"}
-                    </span>
-                  </button>
-                )}
-              </>
-            )}
-          </div>
-        )}
-      </div>
-
+      <FolderHeader
+        {...props}
+        totalSubtreeFiles={currentFolder ? totalSubtreeFiles : undefined}
+        parent={parent}
+        isReadOnlyCourse={isReadOnlyCourse}
+        isAdding={isAdding}
+        isDownloading={isDownloading}
+        onAdd={handleCreateFolder}
+        onDownload={() => downloadAndSaveFolder(folderId, name)}
+        onBack={() => navigate(`/browse/${courseCode}/${parent._id}`)}
+      />
       {!isMobileView && showConfirm && (
         <AddFolderDialog
           context={[courseCode, name].filter(Boolean).join(" / ")}
@@ -298,3 +180,159 @@ const FolderInfo = ({
 };
 
 export default FolderInfo;
+
+export function FolderHeader({
+  isBR,
+  path,
+  name,
+  canDownload,
+  contributionHandler,
+  folderId,
+  courseCode,
+  isMobileView,
+  onShare,
+  totalSubtreeFiles,
+  parent,
+  isReadOnlyCourse,
+  isAdding,
+  isDownloading,
+  onBack,
+  onAdd,
+  onDownload,
+}) {
+  return (
+    <div className="folder-info">
+      <div className="info">
+        {!isMobileView && <p className="path">{path}</p>}
+        <div className="curr-folder" key={folderId || name}>
+          {parent && (
+            <button
+              type="button"
+              className="folder-back-btn"
+              onClick={onBack}
+              title={`Back to ${parent.name}`}
+              aria-label={`Back to ${parent.name}`}
+            >
+              <svg
+                className="arrow-out"
+                viewBox="0 0 24 24"
+                width="20"
+                height="20"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.5"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+                focusable="false"
+              >
+                <path d="M19 12H5" />
+                <path d="M12 19l-7-7 7-7" />
+              </svg>
+              <svg
+                className="arrow-in"
+                viewBox="0 0 24 24"
+                width="20"
+                height="20"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.5"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+                focusable="false"
+              >
+                <path d="M19 12H5" />
+                <path d="M12 19l-7-7 7-7" />
+              </svg>
+            </button>
+          )}
+
+          <p className="folder-name" title={name}>
+            {isMobileView && !parent && folderId ? courseCode + " · " : ""}
+            {name}
+          </p>
+          {totalSubtreeFiles !== undefined && (
+            <span
+              className="folder-header-count-badge"
+              title={
+                totalSubtreeFiles === null
+                  ? "Some subfolders have not loaded yet"
+                  : `${totalSubtreeFiles} total files in subtree`
+              }
+            >
+              {totalSubtreeFiles === null
+                ? "…"
+                : totalSubtreeFiles === 0
+                  ? "EMPTY"
+                  : `${totalSubtreeFiles} ${totalSubtreeFiles === 1 ? "FILE" : "FILES"}`}
+            </span>
+          )}
+        </div>
+      </div>
+
+      {!isMobileView && (
+        <div className="main-actions" data-tour-slot="actions">
+          <button
+            type="button"
+            data-tour="share"
+            className="btn"
+            onClick={onShare}
+          >
+            <span className="icon share-icon" />
+            Share
+          </button>
+          {folderId && (
+            <>
+              <button
+                data-tour="zip"
+                className="btn download"
+                onClick={onDownload}
+                title={
+                  isDownloading
+                    ? "Cancel folder download"
+                    : "Download entire folder as ZIP"
+                }
+              >
+                <span className="icon download-icon"></span>
+                <span className="text" aria-live="polite">
+                  {isDownloading ? "Cancel" : "Download"}
+                </span>
+              </button>
+
+              {!isReadOnlyCourse && canDownload && (
+                <button
+                  data-tour="contribute"
+                  className="btn primary"
+                  onClick={contributionHandler}
+                >
+                  <span className="icon plus-icon"></span>
+                  <span className="text">
+                    {isBR ? "Add File" : "Contribute"}
+                  </span>
+                </button>
+              )}
+
+              {!isReadOnlyCourse && isBR && !canDownload && (
+                <AddFolderButton onClick={onAdd} busy={isAdding} />
+              )}
+            </>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+export function AddFolderButton({ onClick, busy }) {
+  return (
+    <button
+      className="btn primary"
+      data-tour="add-folder"
+      onClick={onClick}
+      disabled={busy}
+    >
+      <span className="icon plus-icon"></span>
+      <span className="text">{busy ? "Creating..." : "Add Folder"}</span>
+    </button>
+  );
+}
