@@ -4,11 +4,18 @@ import { filterPending } from "./visibility.js";
 import { FileModel } from "../course/course.model.js";
 import { renamedFile } from "../../utils/file-name.js";
 import AppError from "../../utils/app-error.js";
-import { publish } from "../contribution/review.js";
+import { publish, contributor } from "../contribution/review.js";
 
 export async function verifyFile(req, res, next) {
   try {
-    await publish(req.params.id, req.body?.name);
+    const id = req.params.id;
+    const op = operation(person(req.user, "BR"), "File approved", "", {
+      single: true,
+      targetId: id,
+      courses: [...req.targetCourses],
+      affected: await contributor([id]),
+    });
+    await publish(id, req.body?.name, op);
     res.json({
       message: "File verified successfully",
       courses: [...req.targetCourses],

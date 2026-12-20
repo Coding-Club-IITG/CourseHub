@@ -33,8 +33,9 @@ export function rejectionReason(value = "") {
   return value.trim();
 }
 
-export async function feedbackFor(file, reason) {
+export async function feedbackFor(file, reason, session) {
   const submissions = await Contribution.find({ files: file._id })
+    .session(session)
     .select("uploadedBy courseCode parentFolder -_id")
     .lean();
   const first = submissions[0];
@@ -63,14 +64,14 @@ export async function feedbackFor(file, reason) {
   return feedback;
 }
 
-export async function recordRejection(id, feedback) {
+export async function recordRejection(id, feedback, session) {
   if (!feedback?.owner || Date.now() - feedback.at.getTime() >= lifetime)
     return;
   const { owner, reason, at, name, courseCode, parentFolder } = feedback;
-  await Rejection.updateOne(
+  return Rejection.updateOne(
     { _id: id },
     { $setOnInsert: { owner, reason, at, name, courseCode, parentFolder } },
-    { upsert: true },
+    { session, upsert: true },
   );
 }
 

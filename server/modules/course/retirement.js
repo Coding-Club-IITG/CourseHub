@@ -1,3 +1,4 @@
+import { operation, person, finish } from "../operations/record.js";
 import { createHash } from "node:crypto";
 import { previousNames, reserveCode } from "./alias.js";
 import Course, { FolderModel, FileModel } from "./course.model.js";
@@ -215,7 +216,12 @@ export async function retireCourse(req, res) {
     } = await plan(key);
     if (impact.revision !== req.body.revision) throw conflict();
     await reserveCode(code, course._id);
-    for (const file of remove) await removeFile(file);
+    const op = operation(person(req.admin), "Course retirement", code, {
+      batch: true,
+      bulk: true,
+      courses: [code],
+    });
+    for (const file of remove) await removeFile(file, undefined, op);
     for (const { _id, files, parentFolder, courseCode } of keep) {
       const update = await Contribution.updateOne(
         { _id, files, courseCode: filter },
@@ -241,6 +247,7 @@ export async function retireCourse(req, res) {
       { $pull: { courses: filter } },
     );
     await FolderModel.deleteMany({ _id: { $in: exclusive } });
+    await finish(op);
     res.status(remove.length ? 202 : 200).json({
       affectedUsers,
       cleanupPending: remove.length,
