@@ -127,10 +127,11 @@ export const pendingCount = () => Request.countDocuments({ status: "needs" });
 
 // A failed alert must never delay a request or cause a second send
 async function alertAdmins() {
+  if (process.env.NODE_ENV !== "production") return;
   const hook = webhook(process.env.DISCORD_ALERT_WEBHOOK_URL);
   if (!hook) return;
   const count = await pendingCount();
-  await fetch(hook.url, {
+  const response = await fetch(hook.url, {
     method: "POST",
     redirect: "error",
     signal: AbortSignal.timeout(8000),
@@ -140,6 +141,7 @@ async function alertAdmins() {
       content: "CourseHub · Help requests needing a reply: " + count,
     }),
   });
+  await response.body?.cancel();
 }
 
 function validate(action, body) {
