@@ -1,7 +1,7 @@
 <div align="center">
   <img
     src="./docs/assets/coursehub-cover.png"
-    alt="CourseHub"
+    alt="CourseHub sign-in page with the Microsoft sign-in button"
   />
 </div>
 
@@ -42,74 +42,130 @@ An administration portal supports student, BR, course, and content management ac
 
 <table>
   <tr>
-    <td align="center"><strong>Student dashboard</strong></td>
-    <td align="center"><strong>Adding another course</strong></td>
+    <td align="center" width="50%"><strong>Student dashboard</strong></td>
+    <td align="center" width="50%"><strong>Page tours</strong></td>
   </tr>
   <tr>
     <td>
       <img
         src="./docs/assets/student-dashboard.png"
-        alt="A student's CourseHub dashboard"
+        alt="Current courses, shortcuts and the exam countdown"
       />
     </td>
+    <td>
+      <img
+        src="./docs/assets/dashboard-tour.png"
+        alt="The dashboard tour highlighting My Courses"
+      />
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="50%"><strong>Exam schedule</strong></td>
+    <td align="center" width="50%"><strong>Files on mobile</strong></td>
+  </tr>
+  <tr>
+    <td align="center">
+      <img
+        src="./docs/assets/exam-schedule.png"
+        alt="The Exams sidebar with midsem dates, times and days between papers"
+        width="240"
+      />
+    </td>
+    <td align="center">
+      <img
+        src="./docs/assets/mobile-files.png"
+        alt="Previous year papers with course and year selectors on a phone"
+        width="251"
+      />
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="50%"><strong>Adding another course</strong></td>
+    <td align="center" width="50%"><strong>Student contribution</strong></td>
+  </tr>
+  <tr>
     <td>
       <img
         src="./docs/assets/add-course.png"
-        alt="Adding another course"
-      />
-    </td>
-  </tr>
-  <tr>
-    <td align="center"><strong>Course browser and BR controls</strong></td>
-    <td align="center"><strong>Student contribution flow</strong></td>
-  </tr>
-  <tr>
-    <td>
-      <img
-        src="./docs/assets/br-course-browser.png"
-        alt="Course browser with BR controls"
+        alt="Finding a read-only course by code"
       />
     </td>
     <td>
       <img
         src="./docs/assets/student-contribution.jpg"
-        alt="Uploading files to a folder as a student"
+        alt="A quiz paper ready to submit for review"
       />
     </td>
   </tr>
   <tr>
-    <td align="center"><strong>Contribution status</strong></td>
-    <td align="center"><strong>Direct BR upload</strong></td>
+    <td align="center" width="50%"><strong>Help and requests</strong></td>
+    <td align="center" width="50%"><strong>Notifications</strong></td>
+  </tr>
+  <tr>
+    <td>
+      <img
+        src="./docs/assets/help.png"
+        alt="Page tours, common questions and a private Help request"
+      />
+    </td>
+    <td>
+      <img
+        src="./docs/assets/notifications.png"
+        alt="An admin reply, upload decisions and an announcement"
+      />
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="50%"><strong>Contribution status</strong></td>
+    <td align="center" width="50%"><strong>BR contribution review</strong></td>
   </tr>
   <tr>
     <td>
       <img
         src="./docs/assets/contribution-status.jpg"
-        alt="Checking pending contributions from the profile"
+        alt="Pending, rejected and verified submissions with feedback and Retry"
       />
     </td>
-    <td>
-      <img
-        src="./docs/assets/br-upload.png"
-        alt="Uploading directly as a BR"
-      />
-    </td>
-  </tr>
-  <tr>
-    <td align="center"><strong>Contribution review</strong></td>
-    <td align="center"><strong>Folder approval controls</strong></td>
-  </tr>
-  <tr>
     <td>
       <img
         src="./docs/assets/br-contribution-review.png"
-        alt="Reviewing pending contributions as a BR"
+        alt="Pending files with Approve and Delete controls"
+      />
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="50%"><strong>Course browser and BR controls</strong></td>
+    <td align="center" width="50%"><strong>Reviewing files in a folder</strong></td>
+  </tr>
+  <tr>
+    <td>
+      <img
+        src="./docs/assets/br-course-browser.png"
+        alt="Years, folders and BR controls for a course"
       />
     </td>
     <td>
       <img
         src="./docs/assets/br-folder-approval.png"
-        alt="Approving files directly from a course folder"
+        alt="A pending upload beside published papers in the BR view"
+      />
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="50%"><strong>Direct BR upload</strong></td>
+    <td align="center" width="50%"><strong>Feedback for the uploader</strong></td>
+  </tr>
+  <tr>
+    <td>
+      <img
+        src="./docs/assets/br-upload.png"
+        alt="Two lecture slides selected for upload by a BR"
+      />
+    </td>
+    <td>
+      <img
+        src="./docs/assets/br-feedback.png"
+        alt="A BR explaining which page is missing before rejecting a scan"
       />
     </td>
   </tr>

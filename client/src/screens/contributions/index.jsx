@@ -72,7 +72,7 @@ function uploadError(error) {
     return "Choose a shorter filename without reserved or special characters.";
 }
 
-const Contributions = ({ onClose }) => {
+const Contributions = ({ isBR, onClose }) => {
   const store = useStore();
   // Retry in the original folder even if the user has moved on
   const [{ currentFolder, currentCourseCode }] = useState(() => {
@@ -445,8 +445,9 @@ const Contributions = ({ onClose }) => {
                 </li>
                 <li>Keep this window open while files upload.</li>
                 <li>
-                  Branch Representative approval is needed before others see
-                  them.
+                  {isBR
+                    ? "Your files are published as soon as they finish uploading."
+                    : "Branch Representative approval is needed before others see them."}
                 </li>
               </ol>
             </div>

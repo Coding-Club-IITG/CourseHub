@@ -437,7 +437,7 @@ const BrowseScreen = ({ isMobile }) => {
             </Dialog>
           }
         >
-          <Contributions onClose={closeUpload} />
+          <Contributions isBR={user.user.isBR} onClose={closeUpload} />
         </Suspense>
       )}
     </Container>

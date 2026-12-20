@@ -11,7 +11,7 @@ import NavBar from "../../components/nav-bar";
 import Footer from "../../components/footer";
 import "./styles.scss";
 
-const answers = [
+const answers = (isBR) => [
   [
     "Why is my course missing?",
     "Check Previous Courses first. For a course outside your registration, use Add Course under Others.",
@@ -26,7 +26,9 @@ const answers = [
   ],
   [
     "Where can I check an upload?",
-    "Open Profile and look under Your Contributions for the review status.",
+    isBR
+      ? "Your uploads appear in the folder immediately. To review student uploads, open Pending Contributions in Profile."
+      : "Open Profile and look under Your Contributions for the review status.",
   ],
 ];
 
@@ -37,11 +39,12 @@ export default function Help() {
     <HelpPage
       key={key + user.sessionTag}
       account={user._id}
+      isBR={user.isBR}
       initial={state?.request}
     />
   );
 }
-function HelpPage({ account, initial }) {
+function HelpPage({ account, isBR, initial }) {
   const api = useMemo(
     () => privateApi(server + "/api/help", account),
     [account],
@@ -107,7 +110,7 @@ function HelpPage({ account, initial }) {
                 <div>
                   <section>
                     <h2>Common questions</h2>
-                    {answers.map(([title, answer]) => (
+                    {answers(isBR).map(([title, answer]) => (
                       <details key={title}>
                         <summary>{title}</summary>
                         <p>{answer}</p>
