@@ -28,7 +28,7 @@ import {
   UpdateReadOnlyCourses,
 } from "../../actions/user-actions";
 import AddCourseModal from "./components/add-course-modal";
-import { normalizeCode } from "../../utils/user-courses";
+import { courseListsReady, normalizeCode } from "../../utils/user-courses";
 import { AddNewCourseAPI, GetExamDates, getUser } from "../../api/user";
 import { toast } from "../../feedback";
 
@@ -129,26 +129,24 @@ const Dashboard = () => {
     <div className="App dashboard">
       <div>
         <NavBar />
-        {examInfo !== undefined &&
-          !user.user.refresh?.current &&
-          !user.user.refresh?.history && (
-            <PageTour
-              page="dashboard"
-              replay={
-                practice
-                  ? () =>
-                      navigate("/help", {
-                        replace: true,
-                        state: { fromPractice: true },
-                      })
-                  : undefined
-              }
-              previous={!!user.user.previousCourses?.length}
-              restorePrevious={setShowPrevious}
-              empty={!user.user.courses.length}
-              exams={!!schedule}
-            />
-          )}
+        {examInfo !== undefined && courseListsReady(user.user) && (
+          <PageTour
+            page="dashboard"
+            replay={
+              practice
+                ? () =>
+                    navigate("/help", {
+                      replace: true,
+                      state: { fromPractice: true },
+                    })
+                : undefined
+            }
+            previous={!!user.user.previousCourses?.length}
+            restorePrevious={setShowPrevious}
+            empty={!user.user.courses.length}
+            exams={!!schedule}
+          />
+        )}
         <Container color={"dark"}>
           <Space amount={20} />
           <div className="split">

@@ -35,7 +35,13 @@ const LoadingPage = () => {
       const { current, history } = fetchUserCoursesData(user.refresh);
       const courses = await current;
       if (!active) return;
-      dispatch(LoginUser({ ...user, courses: courses ?? user.courses ?? [] }));
+      dispatch(
+        LoginUser({
+          ...user,
+          courses: courses ?? user.courses ?? [],
+          refresh: courses ? { ...user.refresh, current: false } : user.refresh,
+        }),
+      );
       // The reducer checks the session if history arrives after navigation
       history.then((previous) => {
         if (previous) dispatch(UpdateCourseHistory(user.sessionTag, previous));

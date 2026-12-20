@@ -4,6 +4,8 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { isPhone, subscribeToWidth } from "../../../../ui/feedback";
 import { HelpIcon } from "../../../../ui/help";
 import PageTour from "../../tours";
+import { courseListsReady } from "../../utils/user-courses";
+import { toast } from "../../feedback";
 
 const pages = [
   ["dashboard", "Dashboard", "dashboard"],
@@ -20,6 +22,7 @@ const tools = [
 export default function Tours() {
   const mobile = useSyncExternalStore(subscribeToWidth, isPhone);
   const br = useSelector((s) => s.user.user.isBR);
+  const ready = useSelector((s) => courseListsReady(s.user.user));
   const [practice, setPractice] = useState(null);
   const navigate = useNavigate();
   const { state } = useLocation();
@@ -30,6 +33,12 @@ export default function Tours() {
   }, []);
   function go(event, id) {
     if (id === "dashboard") {
+      if (!ready) {
+        toast.warning(
+          "Your courses aren’t ready yet. Try again or reload the page.",
+        );
+        return;
+      }
       navigate("/dashboard", {
         replace: true,
         state: { practice: performance.timeOrigin },

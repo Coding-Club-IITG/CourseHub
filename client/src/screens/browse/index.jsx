@@ -2,7 +2,7 @@ import PageTour from "../../tours";
 import { browsePath } from "../../router-utils/destination";
 import "./styles.scss";
 import Container from "../../components/container";
-import { normalizeCode } from "../../utils/user-courses";
+import { courseListsReady, normalizeCode } from "../../utils/user-courses";
 import Dropdown from "../../components/ui/dropdown";
 import Collapsible from "./components/collapsible";
 import FolderInfo from "./components/folder-info";
@@ -336,6 +336,7 @@ const BrowseScreen = ({ isMobile }) => {
 
   const tourReady =
     ready &&
+    courseListsReady(user.user) &&
     !loadingFolder &&
     (folderId
       ? folderData?._id === folderId
