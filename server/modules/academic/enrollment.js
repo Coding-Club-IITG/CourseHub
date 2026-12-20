@@ -1,3 +1,4 @@
+import { operation, person } from "../operations/record.js";
 import { setImmediate as yieldToRequests } from "node:timers/promises";
 import { randomUUID } from "node:crypto";
 import { academicTerm, termId, sessions } from "../../config/academic.js";
@@ -220,7 +221,12 @@ export async function enrollment(req, term, kind, rows, options) {
     revision,
     count,
   });
-  await registeredCatalogue(codes, scope.year);
+  const op = operation(person(req.admin), "Registrations updated", term, {
+    term,
+    bulk: true,
+    batch: true,
+  });
+  await registeredCatalogue(codes, scope.year, op);
   if (
     termId(academicTerm()) !== active ||
     (await readTerm(scope))?.version !== published?.version

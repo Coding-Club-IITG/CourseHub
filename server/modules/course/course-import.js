@@ -1,3 +1,4 @@
+import { operation, person, finish } from "../operations/record.js";
 import { aliasesFor } from "./alias.js";
 import { academicTerm } from "../../config/academic.js";
 import {
@@ -177,6 +178,10 @@ export async function importCourses(req, rows, refreshReferences) {
     ...plan.fills,
     ...approvedChanges(plan.nameConflicts, options.approvedCourses),
   ];
+  const op = operation(person(req.admin), "Courses imported", "Course import", {
+    batch: true,
+    bulk: true,
+  });
   if (referencesToSave.length) {
     for (const { code, name } of referencesToSave) names.set(code, name);
     await publish(
@@ -200,7 +205,7 @@ export async function importCourses(req, rows, refreshReferences) {
     async ({ row, code, name, oldName, id }) => {
       try {
         if (!id) {
-          const { created } = await provisionCourse(code, name, year);
+          const { created } = await provisionCourse(code, name, op, year);
           if (!created) throw stale();
           result.created++;
           return;
@@ -214,6 +219,7 @@ export async function importCourses(req, rows, refreshReferences) {
         await refreshReferences(
           getCourseCodeCaseInsensitiveRegex(code),
           changed,
+          op,
         );
         result.updated++;
       } catch {
@@ -221,5 +227,6 @@ export async function importCourses(req, rows, refreshReferences) {
       }
     },
   );
+  await finish(op, { failed: result.errors.length }, !!result.errors.length);
   return result;
 }

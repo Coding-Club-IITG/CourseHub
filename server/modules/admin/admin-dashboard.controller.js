@@ -1,3 +1,10 @@
+import {
+  atomic,
+  operation,
+  person,
+  record,
+  finish,
+} from "../operations/record.js";
 import { availableCode, reserveCode } from "../course/alias.js";
 import { courseInput } from "../../utils/content-fields.js";
 import { reviewPage } from "../contribution/queue.js";
@@ -63,7 +70,7 @@ const courseReferences = [
   "previousCourses.courses",
 ];
 
-async function renameStudentCourses(codeRegex, course) {
+async function renameStudentCourses(codeRegex, course, op) {
   const students = User.find({
     $or: courseReferences.map((path) => ({ [path + ".code"]: codeRegex })),
   })
@@ -76,28 +83,34 @@ async function renameStudentCourses(codeRegex, course) {
   const batch = [];
   async function flush() {
     const ids = batch.map((user) => user._id);
-    for (const path of courseReferences) {
-      const nested = path === "previousCourses.courses";
-      const entry = nested
-        ? "previousCourses.$[term].courses.$[course]"
-        : path + ".$[course]";
-      const arrayFilters = [{ "course.code": codeRegex }];
-      if (nested) {
-        arrayFilters.push({
-          "term.courses": { $elemMatch: { code: codeRegex } },
-        });
-      }
-      await User.updateMany(
-        { _id: { $in: ids }, [path + ".code"]: codeRegex },
-        {
-          $set: {
-            [entry + ".code"]: course.code,
-            [entry + ".name"]: course.name,
+    await atomic(async (session) => {
+      const counts = {};
+      for (const path of courseReferences) {
+        const nested = path === "previousCourses.courses";
+        const entry = nested
+          ? "previousCourses.$[term].courses.$[course]"
+          : path + ".$[course]";
+        const arrayFilters = [{ "course.code": codeRegex }];
+        if (nested) {
+          arrayFilters.push({
+            "term.courses": { $elemMatch: { code: codeRegex } },
+          });
+        }
+        const update = await User.updateMany(
+          { _id: { $in: ids }, [path + ".code"]: codeRegex },
+          {
+            $set: {
+              [entry + ".code"]: course.code,
+              [entry + ".name"]: course.name,
+            },
           },
-        },
-        { arrayFilters },
-      );
-    }
+          { session, arrayFilters },
+        );
+        if (update.modifiedCount)
+          counts[path.replace(".", "_")] = update.modifiedCount;
+      }
+      if (Object.keys(counts).length) await record(session, op, { counts });
+    });
     batch.length = 0;
   }
 
@@ -124,45 +137,80 @@ export async function renameCourse(req, res, next) {
     return next(new AppError(400, "Course code already exists"));
   }
 
-  if (target !== code) {
+  const op = operation(person(req.admin), "Course renamed", target, {
+    courses: [code, target],
+    batch: true,
+  });
+  const course = await atomic(async (session) => {
     const matches = await CourseModel.find({ code: codeRegex })
-      .select("_id")
       .limit(2)
+      .session(session)
       .lean();
     if (!matches.length) throw new AppError(404, "Course not found");
-    if (matches.length !== 1)
+    if (target !== code && matches.length !== 1)
       throw new AppError(
         409,
         "Resolve ambiguous course codes before renaming.",
       );
-    const id = matches[0]._id;
-    await availableCode(target, id);
-    await reserveCode(code, id);
-  }
-  const course = await CourseModel.findOneAndUpdate(
-    { code: codeRegex },
-    { name, code: target },
-    { returnDocument: "after" },
-  );
-  if (!course) return next(new AppError(404, "Course not found"));
-
+    const previous = matches[0];
+    if (target !== code) {
+      await availableCode(target, previous._id, session);
+      await reserveCode(code, previous._id, session);
+    }
+    const changed = await CourseModel.findOneAndUpdate(
+      { _id: previous._id, code: previous.code },
+      { name, code: target },
+      { session, returnDocument: "after" },
+    );
+    if (!changed) throw new AppError(409, "Course changed. Try again.");
+    const counts = {};
+    if (target !== code) {
+      const folders = await FolderModel.updateMany(
+        { courses: codeRegex },
+        { $set: { "courses.$[code]": target } },
+        { session, arrayFilters: [{ code: codeRegex }] },
+      );
+      counts.folders = folders.modifiedCount;
+    }
+    if (previous.code !== target || previous.name !== name)
+      await record(
+        session,
+        { ...op, targetId: changed._id },
+        {
+          fields: {
+            previousCode: previous.code,
+            currentCode: target,
+            previous: previous.name,
+            current: name,
+          },
+          counts,
+        },
+      );
+    return changed;
+  });
   if (target !== code) {
-    await FolderModel.updateMany(
-      { courses: codeRegex },
-      { $set: { "courses.$[code]": target } },
-      { arrayFilters: [{ code: codeRegex }] },
-    );
-    await User.updateMany(
-      { "favourites.code": codeRegex },
-      { $set: { "favourites.$[f].code": target } },
-      { arrayFilters: [{ "f.code": codeRegex }] },
-    );
-    await Contribution.updateMany(
-      { courseCode: codeRegex },
-      { courseCode: target },
-    );
+    await atomic(async (session) => {
+      const favourites = await User.updateMany(
+        { "favourites.code": codeRegex },
+        { $set: { "favourites.$[f].code": target } },
+        { session, arrayFilters: [{ "f.code": codeRegex }] },
+      );
+      const batches = await Contribution.updateMany(
+        { courseCode: codeRegex },
+        { courseCode: target },
+        { session },
+      );
+      if (favourites.modifiedCount || batches.modifiedCount)
+        await record(session, op, {
+          counts: {
+            favourites: favourites.modifiedCount,
+            submissions: batches.modifiedCount,
+          },
+        });
+    });
   }
-  await renameStudentCourses(codeRegex, course);
+  await renameStudentCourses(codeRegex, course, op);
+  await finish(op);
   res.json(course);
 }
 

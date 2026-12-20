@@ -1,3 +1,4 @@
+import { atomic, record } from "../operations/record.js";
 import { availableCode } from "./alias.js";
 import { courseInput } from "../../utils/content-fields.js";
 import { getCourseCodeCaseInsensitiveRegex } from "../../utils/course.js";
@@ -35,6 +36,7 @@ export function buildYear(name, code) {
 export async function provisionCourse(
   rawCode,
   rawName,
+  op,
   year = academicTerm().currentYear,
 ) {
   const { code, name } = courseInput(rawCode, rawName);
@@ -42,21 +44,30 @@ export async function provisionCourse(
     code: getCourseCodeCaseInsensitiveRegex(code),
   }).lean();
   if (existing) return { created: false, course: existing };
-  await availableCode(code);
-  const nodes = buildYear(String(year), code);
-  const root = nodes.at(-1)._id;
-  await FolderModel.insertMany(nodes);
   try {
-    const course = await CourseModel.create({ code, name, children: [root] });
-    return { created: true, course };
-  } catch (error) {
-    // Remove our folders only if another request created the course first
-    if (error.code !== 11000) throw error;
-    const winner = await CourseModel.findOne({ code }).lean();
-    if (!winner || winner.children.some((id) => id.equals(root))) throw error;
-    await FolderModel.deleteMany({
-      _id: { $in: nodes.map((node) => node._id) },
+    return await atomic(async (session) => {
+      await availableCode(code, null, session);
+      const nodes = buildYear(String(year), code);
+      await FolderModel.insertMany(nodes, { session });
+      const [course] = await CourseModel.create(
+        [{ code, name, children: [nodes.at(-1)._id] }],
+        { session },
+      );
+      await record(
+        session,
+        op.bulk
+          ? op
+          : { ...op, target: code, targetId: course._id, courses: [code] },
+        op.bulk
+          ? { counts: { created: 1 } }
+          : { fields: { title: name }, counts: { folders: nodes.length } },
+      );
+      return { created: true, course };
     });
+  } catch (error) {
+    if (error.code !== 11000 || !error.keyPattern?.code) throw error;
+    const winner = await CourseModel.findOne({ code }).lean();
+    if (!winner) throw error;
     return { created: false, course: winner };
   }
 }
