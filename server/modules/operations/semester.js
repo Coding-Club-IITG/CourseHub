@@ -45,6 +45,13 @@ export function semesterEdit(req, term, previous, changes, kind) {
   const id = termId(term);
   const op = operation(person(req.admin), actions[kind], id, { term: id });
   const rows = [];
+  const offerings = new Map();
+  if (changes.events !== undefined) {
+    for (const row of previous?.offerings ?? [])
+      offerings.set(row.offeringId, row.code);
+    for (const row of changes.offerings ?? [])
+      offerings.set(row.offeringId, row.code);
+  }
   for (const [section, next] of Object.entries(changes)) {
     const old = new Map(entries(section, previous?.[section]));
     const current = new Map(entries(section, next));
@@ -58,7 +65,10 @@ export function semesterEdit(req, term, previous, changes, kind) {
           : after === undefined
             ? "Removed"
             : "Changed";
-      const course = after?.code ?? before?.code;
+      const course =
+        after?.code ??
+        before?.code ??
+        offerings.get(after?.offeringId ?? before?.offeringId);
       rows.push({
         section,
         change,
