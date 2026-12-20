@@ -1,3 +1,4 @@
+import { webhook } from "../academic/discord.js";
 import AppError from "../../utils/app-error.js";
 import User from "../user/user.model.js";
 import { atomic } from "../operations/record.js";
@@ -122,6 +123,23 @@ export async function detail(req, res) {
 }
 
 export const pendingCount = () => Request.countDocuments({ status: "needs" });
+
+// A failed alert must never delay a request or cause a second send
+async function alertAdmins() {
+  const hook = webhook(process.env.DISCORD_ALERT_WEBHOOK_URL);
+  if (!hook) return;
+  const count = await pendingCount();
+  await fetch(hook.url, {
+    method: "POST",
+    redirect: "error",
+    signal: AbortSignal.timeout(8000),
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      allowed_mentions: { parse: [] },
+      content: "CourseHub · Help requests needing a reply: " + count,
+    }),
+  });
+}
 
 function validate(action, body) {
   const create = action === "create";
@@ -259,7 +277,8 @@ export const submit = (action) => async (req, res) => {
       ],
       { session },
     );
-    return { id: thread._id };
+    return { id: thread._id, alert: status === "needs" && old !== "needs" };
   });
+  if (result.alert) void alertAdmins().catch(() => {});
   res.json({ id: result.id });
 };

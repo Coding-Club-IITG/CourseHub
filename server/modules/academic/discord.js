@@ -19,7 +19,7 @@ const Delivery = model(
 
 const checkInterval = 15 * 60_000;
 const dueTime = "09:00";
-function webhook(value) {
+export function webhook(value) {
   const match =
     /^https:\/\/discord\.com\/api\/(?:v\d+\/)?webhooks\/(\d+)\/[\w.-]+$/.exec(
       value?.trim(),
