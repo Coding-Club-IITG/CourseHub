@@ -1,195 +1,255 @@
-import { ContributionRow } from "../screens/profile/components/contributions/contribution-card";
-import { FileStatus } from "../components/ui/file-status";
-import { FileCard } from "../screens/browse/components/file-display";
-import { ItemName } from "../screens/browse/components/item-name";
 import { useState } from "react";
 import { createPortal } from "react-dom";
+import { getSubtreeFileCount } from "../utils/folder-utils";
+import Container from "../components/container";
+import Dropdown from "../components/ui/dropdown";
+import SubHeading from "../components/subheading";
+import { PreviousCourses } from "../screens/dashboard";
 import CourseCard from "../screens/dashboard/components/course-card";
 import { getColors } from "../utils/colors";
+import { CourseLayout } from "../screens/browse";
+import { FolderCard } from "../screens/browse/components/browse-folder";
+import {
+  FolderHeader,
+  AddFolderButton,
+} from "../screens/browse/components/folder-info";
+import {
+  YearRows,
+  NewYearButton,
+} from "../screens/browse/components/year-info";
+import { FileCard } from "../screens/browse/components/file-display";
+import FrontBanner from "../screens/profile/components/profile-banner";
+import ContributionCard from "../screens/profile/components/contributions/contribution-card";
+import { RejectionCard } from "../screens/profile/components/contributions/rejections";
 
-function SampleDashboard() {
-  const [expanded, toggle] = useState(false);
+const course = { code: "CS201", name: "Data Structures" };
+const courses = [course, { code: "MA201", name: "Mathematics III" }];
+const student = {
+  name: "Mira Das",
+  semester: 3,
+  degree: "BTech",
+  department: "Computer Science and Engineering",
+  courses,
+};
+const notes = {
+  name: "Stacks and queues.pdf",
+  contributor: student.name,
+  size: 123000,
+  isVerified: true,
+};
+const pending = { ...notes, name: "Example notes.pdf", isVerified: false };
+const at = "2026-09-14T12:00:00+05:30";
+const feedback = {
+  name: "Week 1.pdf",
+  at,
+  courseCode: course.code,
+  reason: "Page 2 is missing. Please upload the complete file.",
+  parentFolder: "example",
+};
+const folders = [
+  {
+    _id: "notes",
+    name: "Lecture Notes",
+    childType: "File",
+    children: [notes, pending],
+  },
+  { _id: "papers", name: "Past Papers", childType: "File", children: [notes] },
+];
+const years = ["2025", "2026"].map((name) => ({
+  _id: name,
+  name,
+  childType: "Folder",
+  children: folders,
+}));
+
+function Previous() {
+  const [open, setOpen] = useState(false);
   return (
-    <div className="dashboard">
-      <div data-tour="courses">
-        <h2>My Courses</h2>
-        <div className="coursecard-container">
-          <CourseCard
-            code="CS201"
-            name="Data Structures"
-            color={getColors(0)}
-          />
-          <CourseCard
-            code="MA201"
-            name="Mathematics III"
-            color={getColors(1)}
-          />
-        </div>
-      </div>
-      <button
-        type="button"
-        data-tour="previous"
-        className="course-toggle subheading bold light"
-        aria-expanded={expanded}
-        onClick={() => toggle(!expanded)}
-      >
-        {expanded ? "HIDE" : "SHOW"} PREVIOUS COURSES
-      </button>
-      {expanded && <p>Semester 2 · Introduction to Computing</p>}
-    </div>
+    <PreviousCourses
+      groups={[
+        {
+          semester: 2,
+          year: 2026,
+          courses: [{ code: "CS101", name: "Introduction to Computing" }],
+        },
+      ]}
+      open={open}
+      setOpen={setOpen}
+    />
   );
 }
 
-function SampleCourse({ page, readOnly, br, mobile }) {
-  const files = page === "files";
+function Submission({ br, verified = false }) {
+  return (
+    <ContributionCard
+      courseCode={course.code}
+      uploadDate={at}
+      file={verified ? notes : pending}
+      isBR={br}
+    />
+  );
+}
+
+function ExampleFile({ br, mobile, review = false }) {
+  return (
+    <FileCard
+      file={review ? pending : notes}
+      canManage={br && !mobile}
+      pending={review}
+    />
+  );
+}
+
+function Inline({ target, br, mobile, readOnly }) {
+  const slot = (name) =>
+    document.querySelector('[data-tour-slot="' + name + '"]');
+  function mount(container, element) {
+    return container ? createPortal(element, container) : null;
+  }
+  switch (target) {
+    case "courses":
+      return mount(
+        document.querySelector('[data-tour="courses"]'),
+        <CourseCard {...course} color={getColors(0)} />,
+      );
+    case "previous":
+      return mount(slot("previous"), <Previous />);
+    case "file":
+    case "pending":
+      return mount(
+        slot("items"),
+        <ExampleFile
+          br={br && !readOnly}
+          mobile={mobile}
+          review={target === "pending"}
+        />,
+      );
+    case "folder":
+      return mount(
+        slot("items"),
+        <FolderCard name="Lecture Notes" fileCount={1} />,
+      );
+    case "years":
+      if (mobile)
+        return mount(
+          slot("year"),
+          <Dropdown
+            label="Year"
+            value={years[1].name}
+            options={years.map(({ name }) => ({ value: name, label: name }))}
+          />,
+        );
+      return mount(
+        document.querySelector('[data-tour="years"]'),
+        <YearRows course={years} currYear={1} />,
+      );
+    case "add-folder":
+      return mount(slot("actions"), <AddFolderButton />);
+    case "contribution":
+    case "review":
+      return mount(slot("submissions"), <Submission br={br} />);
+    case "rejected":
+      return mount(slot("submissions"), <RejectionCard row={feedback} />);
+    default:
+      return null;
+  }
+}
+
+function PracticeProfile({ br }) {
   return (
     <>
-      <div className="sample-toolbar">
-        <h2>CS201 · Data Structures</h2>
-        {mobile ? (
-          <button type="button" data-tour="menu" aria-label="Menu">
-            •••
-          </button>
-        ) : (
-          <button type="button" data-tour="share">
-            Share
-          </button>
-        )}
-      </div>
-      <div className="sample-toolbar">
-        <strong data-tour="years">2026 ﹀</strong>
-        {files && <span>Lecture Notes</span>}
-        {!files && br && !mobile && (
-          <>
-            <button data-tour="new-year">New Year</button>
-            <button data-tour="add-folder">Add Folder</button>
-          </>
-        )}
-        {files && !mobile && (
-          <button type="button" data-tour="zip">
-            Download
-          </button>
-        )}
-        {files && !mobile && !readOnly && (
-          <button type="button" data-tour="contribute">
-            {br ? "Add File" : "Contribute"}
-          </button>
-        )}
-      </div>
-      <div className="sample-items">
-        {files
-          ? ["Lecture notes.pdf", "Stacks and queues.pdf"].map((name, i) => (
-              <FileCard
-                key={name}
-                canManage={br && !mobile}
-                pending={br && i === 0}
-                file={{
-                  name,
-                  size: 123000,
-                  contributor: "Mira Das",
-                  isVerified: true,
-                }}
-              />
-            ))
-          : ["Lecture Notes", "Past Papers"].map((name, i) => (
-              <div key={name} className="browse-folder" data-tour="folder">
-                <ItemName name={name} kind="folder" />
-                <span className="file-count">{i + 2} files</span>
-              </div>
-            ))}
-      </div>
+      <FrontBanner sample={student} />
+      <Container color="light">
+        <div className="c_content">
+          <div className="sub_head">
+            <SubHeading
+              text={br ? "PENDING CONTRIBUTIONS" : "YOUR CONTRIBUTIONS"}
+              type="bold"
+              color="black"
+              algn="center"
+            />
+          </div>
+          <Submission br={br} />
+          {!br && (
+            <>
+              <Submission verified />
+              <RejectionCard row={feedback} />
+            </>
+          )}
+        </div>
+      </Container>
     </>
   );
 }
 
-function SampleProfile({ mobile, brSection }) {
-  const at = "2026-09-14T12:00:00+05:30";
-  if (brSection)
-    return (
-      <>
-        <h3>Pending contributions</h3>
-        <ContributionRow target="contribution" at={at} courseCode="CS201">
-          <div className="content">
-            <strong className="file-link">Stacks and queues.pdf</strong>
-            <p>By Mira Das</p>
-          </div>
-          <div className="br_btn" data-tour="review">
-            <button type="button" className="ch-action success">
-              Approve
-            </button>
-            <button type="button" className="ch-action danger">
-              Delete
-            </button>
-          </div>
-        </ContributionRow>
-      </>
-    );
-  return (
+function PracticeCourse({ page, mobile, br }) {
+  const files = page === "files";
+  const folder = files ? folders[0] : years[1];
+  const yearPanel = (
     <div>
-      <h2 data-tour="name">
-        Mira Das{" "}
-        <svg
-          aria-hidden="true"
-          width="20"
-          height="20"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2"
-        >
-          <path d="m15 5 4 4M3 21l5-1L21 7l-4-4L4 16Z" />
-        </svg>
-      </h2>
-      <h3>Your Contributions</h3>
-      <div data-tour="contribution">
-        {["Stacks and queues.pdf", "Lecture notes.pdf"].map((name, i) => (
-          <ContributionRow key={name} at={at} courseCode="CS201">
-            <div className="content">
-              <strong className="file-link">{name}</strong>
-              <p>By Mira Das</p>
-            </div>
-            <FileStatus verified={i === 1} />
-          </ContributionRow>
-        ))}
+      <div data-tour="years" className="year-content">
+        <YearRows course={years} currYear={1} isBR={br} canManage={br} />
       </div>
-      <ContributionRow
-        className="rejection"
-        target="rejected"
-        at={at}
-        courseCode="CS201"
-      >
-        <div className="content">
-          <div className="file-title">
-            <strong>Week 1.pdf</strong>
-            <span className="state-tag rejected">Rejected</span>
-          </div>
-          <p className="comment">
-            Page 2 is missing. Please upload the complete file.
-          </p>
+      {br && (
+        <div className="year-content year add-year">
+          <NewYearButton />
         </div>
-        {!mobile && (
-          <button type="button" className="ch-action">
-            Retry
-          </button>
-        )}
-      </ContributionRow>
+      )}
     </div>
   );
-}
-export default function Sample({ page, ...options }) {
-  return createPortal(
-    <div className={"tour-sample " + page}>
-      <div className="sample-label">CourseHub · Sample screen</div>
-      <div className="sample-content">
-        {page === "dashboard" ? (
-          <SampleDashboard />
-        ) : page === "profile" ? (
-          <SampleProfile {...options} />
+  return (
+    <CourseLayout
+      isMobile={mobile}
+      user={{ ...student, isBR: br }}
+      code={course.code}
+      currYear={1}
+      allYears={years}
+      yearPanel={yearPanel}
+    >
+      <FolderHeader
+        isBR={br}
+        courseCode={course.code}
+        name={folder.name}
+        path={files ? "CS201/2026/Lecture Notes" : "CS201/2026"}
+        folderId={folder._id}
+        totalSubtreeFiles={getSubtreeFileCount(folder, br)}
+        canDownload={files}
+        isMobileView={mobile}
+        parent={files ? years[1] : null}
+      />
+      <div className="files">
+        {files ? (
+          <>
+            <ExampleFile br={br} mobile={mobile} />
+            {br && <ExampleFile br mobile={mobile} review />}
+          </>
         ) : (
-          <SampleCourse page={page} {...options} />
+          folders.map((item) => (
+            <FolderCard
+              key={item._id}
+              name={item.name}
+              fileCount={getSubtreeFileCount(item, br)}
+            />
+          ))
         )}
       </div>
-    </div>,
-    document.body,
+    </CourseLayout>
+  );
+}
+
+// Keep the Help navigation and return to the same Go button when practice ends
+export default function Sample({ replay, ...props }) {
+  if (!replay) return <Inline {...props} />;
+  const host = document.querySelector(".help-page")?.parentElement;
+  if (!host) return null;
+  return createPortal(
+    <main className="tour-sample" inert>
+      {props.page === "profile" ? (
+        <PracticeProfile br={props.br} />
+      ) : (
+        <PracticeCourse {...props} />
+      )}
+    </main>,
+    host,
   );
 }

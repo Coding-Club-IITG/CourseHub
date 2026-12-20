@@ -1,6 +1,25 @@
+:where(.driver-active-element),
+.file-preview.driver-active-element {
+  border-radius: var(--ch-radius-control);
+}
 .driver-active-element {
   outline: 3px solid var(--ch-gold) !important;
-  outline-offset: 4px;
+  outline-offset: 2px;
+}
+.file-tools.driver-active-element,
+.file-tools .driver-active-element {
+  outline-offset: -3px;
+}
+.driver-active
+  .file-display:is(.driver-active-element, :has(.driver-active-element)) {
+  .file-tools {
+    background: var(--ch-surface);
+  }
+  .file-tools button,
+  .view {
+    opacity: 1;
+    transition: none;
+  }
 }
 .driver-popover.coursehub-tour {
   font: var(--ch-body);
@@ -117,8 +136,7 @@
       width: 6px;
     }
   }
-  @media (max-height: 500px) {
-    width: min(260px, 100vw - 24px);
+  @media (max-height: 600px) {
     padding: 8px 12px;
     i {
       width: 6px;
@@ -131,35 +149,20 @@
       max-height: 25dvh;
     }
   }
-}
-.tour-sample {
-  position: fixed;
-  inset: 0;
-  overflow: auto;
-  overscroll-behavior: contain;
-  background: var(--ch-page);
-  color: var(--ch-ink);
-  z-index: var(--ch-layer-overlay);
-  .sample-label {
-    background: var(--ch-gold);
-    color: var(--ch-black);
-    font: var(--ch-label);
-    padding: 12px;
-    text-align: center;
-  }
-  .sample-content {
-    padding: clamp(16px, 5vw, 64px);
-    max-width: 1120px;
-    margin: auto;
-  }
-  &.dashboard {
-    background: var(--ch-hero);
-    color: var(--ch-on-hero);
-  }
-  .coursecard-container {
-    margin-block: 20px 40px;
+  @media (max-height: 500px) {
+    width: min(260px, 100vw - 24px);
   }
 }
+
+.help-page:has(~ .tour-sample),
+[data-tour="courses"] > .courses-empty:has(~ .coursecard),
+[data-tour-slot="year"] > .coursehub-dropdown:has(+ .coursehub-dropdown),
+[data-tour-slot="items"]
+  > :is(.empty-message, .empty-folder):has(~ [data-tour]),
+[data-tour-slot="submissions"] > .empty-contributions:has(~ .main_card) {
+  display: none;
+}
+
 .tour-example {
   display: inline-block;
   margin-bottom: 6px;
@@ -168,42 +171,6 @@
   background: var(--ch-warning-bg);
   color: var(--ch-warning);
   border-radius: 4px;
-}
-
-.tour-sample {
-  .sample-toolbar {
-    display: flex;
-    gap: 12px;
-    flex-wrap: wrap;
-    align-items: center;
-    margin-bottom: 28px;
-  }
-  .sample-toolbar :is(h2, strong) {
-    margin-right: auto;
-    font: var(--ch-section);
-  }
-  .sample-toolbar button {
-    font: var(--ch-label);
-    background: var(--ch-surface);
-    color: var(--ch-ink);
-    border: 1px solid var(--ch-border);
-    border-radius: var(--ch-radius-control);
-    padding: 10px 14px;
-  }
-  .sample-items {
-    display: grid;
-    gap: 16px;
-    grid-template-columns: repeat(auto-fit, minmax(min(42%, 180px), 210px));
-  }
-}
-.tour-sample.profile {
-  h2 {
-    font: var(--ch-heading);
-  }
-  h3 {
-    font: var(--ch-section);
-    margin: 28px 0 16px;
-  }
 }
 
 .tour-offer {

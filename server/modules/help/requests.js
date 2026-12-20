@@ -127,7 +127,6 @@ export const pendingCount = () => Request.countDocuments({ status: "needs" });
 
 // A failed alert must never delay a request or cause a second send
 async function alertAdmins() {
-  if (process.env.NODE_ENV !== "production") return;
   const hook = webhook(process.env.DISCORD_ALERT_WEBHOOK_URL);
   if (!hook) return;
   const count = await pendingCount();

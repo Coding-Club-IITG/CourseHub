@@ -1,6 +1,16 @@
 export function steps(
   page,
-  { mobile, empty, previous, exams, readOnly, br, brSection, rejected },
+  {
+    mobile,
+    empty,
+    previous,
+    exams,
+    readOnly,
+    br,
+    brSection,
+    rejected,
+    noYears,
+  },
 ) {
   if (brSection) {
     if (page === "profile")
@@ -9,13 +19,13 @@ export function steps(
           target: "contribution",
           title: "Review a contribution",
           text: "Select the file name to check its contents and make sure it belongs in this course.",
-          sample: empty,
+          sample: empty && "Sample submission",
         },
         {
           target: "review",
           title: "Approve or reject",
           text: "Approve publishes the file. For a pending file, Delete opens a rejection dialog where you can leave feedback.",
-          sample: empty,
+          sample: empty && "Sample submission",
         },
       ];
     if (page === "browse")
@@ -24,13 +34,12 @@ export function steps(
           target: "new-year",
           title: "Organise a new year",
           text: "New Year adds a year to this course. Check for an existing year first.",
-          sample: empty,
         },
         {
           target: "add-folder",
           title: "Add a folder",
           text: "Choose whether the new folder will hold files or more folders.",
-          sample: empty,
+          sample: noYears && "Sample year",
         },
       ];
     return [
@@ -38,13 +47,13 @@ export function steps(
         target: "contribute",
         title: "Publish a file",
         text: "As a BR, you can publish directly with Add File. Check the course and folder before uploading.",
-        sample: empty,
       },
       {
         target: "pending",
         title: "Check pending files",
         text: "Review the file before approving it. You can also review contributions in Profile.",
-        sample: empty || !document.querySelector('[data-tour="pending"]'),
+        sample:
+          !document.querySelector('[data-tour="pending"]') && "Sample file",
       },
     ];
   }
@@ -61,7 +70,7 @@ export function steps(
         target: "contribution",
         title: "Your contributions",
         text: "Pending files are waiting for review. Verified files are available to other students.",
-        sample: empty,
+        sample: empty && "Sample submission",
       },
       {
         target: "rejected",
@@ -69,7 +78,7 @@ export function steps(
         text: mobile
           ? "Check the feedback on rejected files. Open Profile on desktop to retry an upload."
           : "Check the feedback on rejected files. When available, Retry takes you to the original folder.",
-        sample: !rejected,
+        sample: !rejected && "Sample feedback",
       },
     ];
   }
@@ -87,12 +96,14 @@ export function steps(
             {
               target: "years",
               title: "Switch years",
+              sample: noYears && "Sample year",
               text: mobile
                 ? "Use the course and year menus to find older papers."
                 : "The newest year opens first. Choose an earlier year for older papers.",
             },
             {
               target: "folder",
+              sample: empty && "Sample folder",
               title: "Open a folder",
               text: "The count includes files in subfolders.",
             },
@@ -101,8 +112,10 @@ export function steps(
         : [
             {
               target: "file",
+              sample:
+                !document.querySelector('[data-tour="file"]') && "Sample file",
               title: "Preview or download",
-              text: "View opens a file in another tab. Use the download icon to save a copy.",
+              text: "View opens a new tab. Use the arrow to download the file.",
             },
             ...(!mobile
               ? [
@@ -128,12 +141,7 @@ export function steps(
       items[0].text += readOnly
         ? " Shortcuts under Others are read-only."
         : " Uploads are available on desktop.";
-    const sample =
-      empty ||
-      !document.querySelector(
-        '[data-tour="' + (page === "files" ? "file" : "folder") + '"]',
-      );
-    return items.map((item) => ({ ...item, sample }));
+    return items;
   }
   if (page === "dashboard")
     return [
@@ -141,7 +149,7 @@ export function steps(
         target: "courses",
         title: "Your courses",
         text: "Courses from this semester appear here automatically.",
-        sample: empty,
+        sample: empty && "Sample course",
       },
       {
         target: "search",
@@ -158,7 +166,7 @@ export function steps(
         title: "Previous courses",
         text: "Try Show Previous Courses to find materials from an earlier semester.",
         safe: true,
-        sample: !previous,
+        sample: !previous && "Sample semester",
       },
       ...(exams
         ? [

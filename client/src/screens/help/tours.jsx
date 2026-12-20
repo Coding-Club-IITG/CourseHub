@@ -1,4 +1,10 @@
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import { useSelector } from "react-redux";
 import { useLocation, useNavigate } from "react-router-dom";
 import { isPhone, subscribeToWidth } from "../../../../ui/feedback";
@@ -31,8 +37,12 @@ export default function Tours() {
   useEffect(() => {
     if (state?.fromPractice) dashboard.current?.focus();
   }, []);
-  useEffect(() => {
-    if (!practice) launch.current?.focus({ preventScroll: true });
+  useLayoutEffect(() => {
+    if (practice || !launch.current) return;
+    const { button, top } = launch.current;
+    launch.current = null;
+    window.scrollTo({ top, behavior: "instant" });
+    button.focus({ preventScroll: true });
   }, [practice]);
   function go(event, id) {
     if (id === "dashboard") {
@@ -48,7 +58,7 @@ export default function Tours() {
       });
       return;
     }
-    launch.current = event.currentTarget;
+    launch.current = { button: event.currentTarget, top: window.scrollY };
     setPractice(id);
   }
   function finish() {

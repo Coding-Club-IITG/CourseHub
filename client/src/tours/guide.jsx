@@ -87,17 +87,50 @@ export default function Guide({
       page={page}
       mobile={mobile}
       close={end}
+      brNext={phase === "common" && extra}
       {...options}
       brSection={phase === "br"}
     />
   );
 }
 
-function Section({ page, mobile, close, restorePrevious, ...options }) {
+// On short screens the full row can leave no room for the tour card
+function stepTarget(step) {
+  const target = document.querySelector('[data-tour="' + step.target + '"]');
+  if (!target) return null;
+  const height = window.innerHeight;
+  if (
+    step.target === "courses" &&
+    (step.sample || target.offsetHeight > height - 240)
+  )
+    return target.querySelector(".coursecard") || target;
+  if (height <= 500) {
+    const control = {
+      years: '[data-tour-slot="year"]',
+      name: ".editDiv",
+      contribution: ".file-link",
+      rejected: ".state-tag",
+      pending: ".verify",
+    }[step.target];
+    if (control) return target.querySelector(control) || target;
+  }
+  if (step.target === "file" && height <= 760)
+    return (
+      target.querySelector(height <= 640 ? ".view span" : ".file-preview") ||
+      target
+    );
+  return target;
+}
+
+function Section({ page, mobile, close, brNext, restorePrevious, ...options }) {
+  const replay = options.practice && page !== "dashboard";
   const [list] = useState(() => {
     const items = steps(page, { mobile, ...options });
-    return options.practice && page !== "dashboard"
-      ? items.map((step) => ({ ...step, sample: true }))
+    return replay
+      ? items.map((step) => ({
+          ...step,
+          sample: page === "profile" ? "Sample profile" : "Sample course",
+        }))
       : items;
   });
   const [index, move] = useState(0);
@@ -107,6 +140,10 @@ function Section({ page, mobile, close, restorePrevious, ...options }) {
   const [paused, pause] = useState(false);
   const leave = useCallback((skip) => latest.current(skip), []);
   useLayoutEffect(() => {
+    if (replay) {
+      window.scrollTo({ top: 0, behavior: "instant" });
+      return;
+    }
     const x = window.scrollX,
       y = window.scrollY,
       focus = document.activeElement;
@@ -114,7 +151,7 @@ function Section({ page, mobile, close, restorePrevious, ...options }) {
       if (focus?.isConnected) focus.focus({ preventScroll: true });
       window.scrollTo({ top: y, left: x, behavior: "instant" });
     };
-  }, []);
+  }, [replay]);
   useLayoutEffect(() => {
     if (paused) {
       const watch = new MutationObserver(() => {
@@ -123,15 +160,7 @@ function Section({ page, mobile, close, restorePrevious, ...options }) {
       watch.observe(document.body, { childList: true, subtree: true });
       return () => watch.disconnect();
     }
-    const root = step.sample
-      ? document.querySelector(".tour-sample")
-      : document;
-    let target = root?.querySelector('[data-tour="' + step.target + '"]');
-    if (
-      step.target === "courses" &&
-      target?.offsetHeight > window.innerHeight - 240
-    )
-      target = target.querySelector(".coursecard") || target;
+    const target = stepTarget(step);
     if (!target?.getClientRects().length) {
       leave();
       return;
@@ -141,6 +170,7 @@ function Section({ page, mobile, close, restorePrevious, ...options }) {
     const cleanup = spotlight({
       target,
       step,
+      brNext,
       index,
       length: list.length,
       leave,
@@ -153,8 +183,14 @@ function Section({ page, mobile, close, restorePrevious, ...options }) {
       if (previous !== null && target.isConnected)
         restorePrevious?.(previous === "true");
     };
-  }, [index, step, paused, leave, list, restorePrevious]);
+  }, [index, step, paused, leave, list, restorePrevious, brNext]);
   return step.sample ? (
-    <Sample page={page} mobile={mobile} {...options} />
+    <Sample
+      page={page}
+      mobile={mobile}
+      target={step.target}
+      replay={replay}
+      {...options}
+    />
   ) : null;
 }

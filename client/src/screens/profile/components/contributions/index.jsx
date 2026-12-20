@@ -98,7 +98,7 @@ function ContributionList({ isBR }) {
 
   return (
     <Container color={"light"}>
-      <div className="c_content">
+      <div className="c_content" data-tour-slot="submissions">
         {result && !result.error && !feedback.loading && !feedback.failed && (
           <PageTour
             page="profile"

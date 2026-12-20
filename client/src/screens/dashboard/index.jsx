@@ -51,15 +51,6 @@ const Dashboard = () => {
       document.removeEventListener("visibilitychange", refresh);
     };
   }, [today]);
-  const [openSemesters, setOpenSemesters] = useState({});
-
-  const toggleSemester = (semIndex) => {
-    setOpenSemesters((prev) => ({
-      ...prev,
-      [semIndex]: !prev[semIndex],
-    }));
-  };
-
   const { state } = useLocation();
   const practice = state?.practice === performance.timeOrigin;
   const [catalogQuery, setCatalogQuery] = useState(null);
@@ -211,51 +202,16 @@ const Dashboard = () => {
 
           <Space amount={50} />
 
+          {!user.user.previousCourses?.length && (
+            <div data-tour-slot="previous" />
+          )}
           {user.user.previousCourses?.length > 0 && (
-            <>
-              <button
-                type="button"
-                className="course-toggle subheading bold light"
-                data-tour="previous"
-                aria-expanded={showPrevious}
-                onClick={() => setShowPrevious(!showPrevious)}
-              >
-                {showPrevious ? "HIDE" : "SHOW"} PREVIOUS COURSES
-              </button>
-              {showPrevious && (
-                <div className="previous-courses-wrapper">
-                  {user.user.previousCourses.map((semesterGroup, semIndex) => (
-                    <div key={semIndex} style={{ marginLeft: "20px" }}>
-                      <Space amount={20} />
-                      <button
-                        type="button"
-                        className="course-toggle subheading bold light"
-                        aria-expanded={!!openSemesters[semIndex]}
-                        onClick={() => toggleSemester(semIndex)}
-                      >
-                        Semester {semesterGroup.semester} ({semesterGroup.year})
-                      </button>
-                      {openSemesters[semIndex] && (
-                        <div className="previous-courses-wrapper">
-                          <Space amount={20} />
-                          <div className="coursecard-container">
-                            {semesterGroup.courses.map((course, index) => (
-                              <CourseCard
-                                key={course.name}
-                                code={course?.code?.toUpperCase()}
-                                name={course.name}
-                                color={getColors(index)}
-                                setClicked={() => handleClick(course.code)}
-                              />
-                            ))}
-                          </div>
-                        </div>
-                      )}
-                    </div>
-                  ))}
-                </div>
-              )}
-            </>
+            <PreviousCourses
+              groups={user.user.previousCourses}
+              open={showPrevious}
+              setOpen={setShowPrevious}
+              onSelect={handleClick}
+            />
           )}
           <Space amount={50} />
         </Container>
@@ -283,3 +239,61 @@ const Dashboard = () => {
 };
 
 export default Dashboard;
+
+export function PreviousCourses({ groups, open, setOpen, onSelect }) {
+  const [openSemesters, setOpenSemesters] = useState({});
+
+  const toggleSemester = (semIndex) => {
+    setOpenSemesters((prev) => ({
+      ...prev,
+      [semIndex]: !prev[semIndex],
+    }));
+  };
+
+  return (
+    <>
+      <button
+        type="button"
+        className="course-toggle subheading bold light"
+        data-tour="previous"
+        aria-expanded={open}
+        onClick={() => setOpen(!open)}
+      >
+        {open ? "HIDE" : "SHOW"} PREVIOUS COURSES
+      </button>
+      {open && (
+        <div className="previous-courses-wrapper">
+          {groups.map((semesterGroup, semIndex) => (
+            <div key={semIndex} style={{ marginLeft: "20px" }}>
+              <Space amount={20} />
+              <button
+                type="button"
+                className="course-toggle subheading bold light"
+                aria-expanded={!!openSemesters[semIndex]}
+                onClick={() => toggleSemester(semIndex)}
+              >
+                Semester {semesterGroup.semester} ({semesterGroup.year})
+              </button>
+              {openSemesters[semIndex] && (
+                <div className="previous-courses-wrapper">
+                  <Space amount={20} />
+                  <div className="coursecard-container">
+                    {semesterGroup.courses.map((course, index) => (
+                      <CourseCard
+                        key={course.name}
+                        code={course?.code?.toUpperCase()}
+                        name={course.name}
+                        color={getColors(index)}
+                        setClicked={onSelect && (() => onSelect(course.code))}
+                      />
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+          ))}
+        </div>
+      )}
+    </>
+  );
+}

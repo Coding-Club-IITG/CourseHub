@@ -38,7 +38,7 @@ export default function ContributionCard(props) {
       <div className="content">
         <a
           className="file-link"
-          href={fileUrl(props.file._id, "preview")}
+          href={props.file._id ? fileUrl(props.file._id, "preview") : undefined}
           target="_blank"
           rel="noreferrer"
         >
@@ -52,14 +52,14 @@ export default function ContributionCard(props) {
           <button
             type="button"
             className="ch-action success"
-            onClick={() => setReview("verify")}
+            onClick={props.onReviewed && (() => setReview("verify"))}
           >
             Approve
           </button>
           <button
             type="button"
             className="ch-action danger"
-            onClick={() => setReview("delete")}
+            onClick={props.onReviewed && (() => setReview("delete"))}
           >
             Delete
           </button>

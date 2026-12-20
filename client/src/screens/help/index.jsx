@@ -98,7 +98,7 @@ function HelpPage({ account, initial }) {
                     >
                       <path d="M9 22v-4c-5 1-5-3-8-3m14 7v-4c0-1-.2-2-1-2.5C20 15 22 12 21 7l-1-2V1l-5 2H9L4 1v4C0 10 3 15 10 15.5c-.8.5-1 1.5-1 2.5" />
                     </svg>
-                    Click here for feature requests or bug reports
+                    For a feature request or bug report, use this instead
                   </a>
                 </div>
               </header>
@@ -118,8 +118,7 @@ function HelpPage({ account, initial }) {
                       target="_blank"
                       rel="noopener noreferrer"
                     >
-                      Read the Coding Club guide{" "}
-                      <span aria-hidden="true">↗</span>
+                      Read the full guide <span aria-hidden="true">↗</span>
                     </a>
                   </section>
                   <Requests api={api} open={open} />

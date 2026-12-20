@@ -37,6 +37,7 @@ export function useRejections() {
 export function RejectionCard({ row, onClear }) {
   const [clearing, setClearing] = useState(false);
   const { _id, at, courseCode, name, reason, parentFolder } = row;
+  const Retry = onClear ? Link : "span";
   const title = name || "Previous submission";
   async function clear() {
     setClearing(true);
@@ -70,16 +71,16 @@ export function RejectionCard({ row, onClear }) {
       </div>
       <div className="retry-controls">
         {courseCode && parentFolder && (
-          <Link
+          <Retry
             className="ch-action retry-folder"
             aria-label={`Retry ${title} in its original folder`}
-            to={browsePath(courseCode, parentFolder)}
+            to={onClear ? browsePath(courseCode, parentFolder) : undefined}
           >
             <svg aria-hidden="true" viewBox="0 0 24 24">
               <path d="M3 4v6h6 M3.5 10A9 9 0 1 1 5 18" />
             </svg>
             Retry
-          </Link>
+          </Retry>
         )}
         <button
           type="button"
@@ -87,7 +88,7 @@ export function RejectionCard({ row, onClear }) {
           disabled={clearing}
           aria-label={`Clear feedback for ${title}`}
           title="Clear feedback"
-          onClick={clear}
+          onClick={onClear && clear}
         >
           <svg aria-hidden="true" viewBox="0 0 18 18">
             <path d="m3 3 12 12M15 3 3 15" />

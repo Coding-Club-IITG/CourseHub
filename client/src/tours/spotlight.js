@@ -22,6 +22,7 @@ function button(label, path, action) {
 export function spotlight({
   target,
   step,
+  brNext,
   index,
   length,
   back,
@@ -30,6 +31,7 @@ export function spotlight({
   pause,
 }) {
   const last = index === length - 1;
+  const label = !last ? "Next" : brNext ? "BR tools" : "Done";
   const stop = () => leave(true);
   let card, primary;
   const tour = driver({
@@ -66,25 +68,29 @@ export function spotlight({
       progress.append(index + 1 + " of " + length);
       top.append(
         progress,
-        button("Skip tour", "M5 4l12 8-12 8zM20 4v16", stop),
+        button(
+          brNext ? "Skip intro" : "Skip tour",
+          "M5 4l12 8-12 8zM20 4v16",
+          stop,
+        ),
       );
       p.title.before(top);
       if (step.sample) {
         const badge = document.createElement("strong");
         badge.className = "tour-example";
-        badge.textContent = "Sample screen";
+        badge.textContent = step.sample;
         p.title.before(badge);
       }
       if (index) p.footerButtons.prepend(button("Back", "m15 5-7 7 7 7", back));
-      primary.replaceChildren(last ? "Done" : "Next");
-      if (last) primary.prepend(icon("m4 12 5 5L20 6"));
+      primary.replaceChildren(label);
+      if (last && !brNext) primary.prepend(icon("m4 12 5 5L20 6"));
       else primary.append(icon("m9 5 7 7-7 7"));
-      primary.setAttribute("aria-label", last ? "Done" : "Next");
+      primary.setAttribute("aria-label", label);
       if (!step.safe) card.setAttribute("aria-modal", "true");
       card.removeAttribute("aria-labelledby");
       card.setAttribute(
         "aria-label",
-        (step.sample ? "Sample screen. " : "") +
+        (step.sample ? step.sample + ". " : "") +
           step.title +
           ", " +
           (index + 1) +

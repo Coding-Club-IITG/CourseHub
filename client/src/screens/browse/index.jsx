@@ -289,19 +289,6 @@ const BrowseScreen = ({ isMobile }) => {
           ? "No data available for this course"
           : "Select a course...";
 
-  const courses = [
-    ...(user.user?.courses || []),
-    ...(user.localCourses || []),
-    ...(user.user?.readOnly || []),
-    ...(user.user?.previousCourses?.flatMap((sem) => sem.courses) || []),
-  ];
-  const allCourses = Array.from(
-    new Map(
-      courses
-        .filter((course) => course?.code)
-        .map((course) => [normalizeCode(course.code), course]),
-    ).values(),
-  );
   const allYears = currCourse || [];
 
   const noFolder =
@@ -361,7 +348,7 @@ const BrowseScreen = ({ isMobile }) => {
           }
         />
       )}
-      <div className="files">
+      <div className="files" data-tour-slot="items">
         {loadingFolder ? (
           <SmallLoader text="Loading folder..." />
         ) : !folderData ? (
@@ -402,127 +389,35 @@ const BrowseScreen = ({ isMobile }) => {
           page={tourPage}
           course={currCourseCode}
           br={user.user.isBR}
+          noYears={!allYears.length}
           empty={!folderData?.children?.length}
         />
       )}
-      <div className="controller">
-        {isMobile ? (
-          <>
-            <div className="mobile-content">
-              <div data-tour="years" className="mobile-dropdowns-compact">
-                <div className="dropdown-group-compact">
-                  <Dropdown
-                    label="Course"
-                    value={normalizeCode(code) || ""}
-                    onValueChange={(value) => navigate(`/browse/${value}`)}
-                    options={allCourses.map((course) => ({
-                      value: normalizeCode(course.code),
-                      label: `${course.code}: ${course.name || course.code}`,
-                    }))}
-                  />
-                </div>
-                <div className="dropdown-group-compact">
-                  <Dropdown
-                    label="Year"
-                    value={
-                      ready && currYear !== null && currYear !== undefined
-                        ? currYear.toString()
-                        : ""
-                    }
-                    onValueChange={(value) =>
-                      Number(value) !== currYear && selectYear(Number(value))
-                    }
-                    disabled={!currCourse || !allYears.length}
-                    options={allYears.map((year, idx) => {
-                      const count = getSubtreeFileCount(year, user.user?.isBR);
-                      const isYearEmpty = count === 0;
-                      return {
-                        value: idx.toString(),
-                        shortLabel: year?.name,
-                        label: `${year?.name || `Year ${idx + 1}`}${isYearEmpty ? " (Empty)" : ""}`,
-                      };
-                    })}
-                  />
-                </div>
-              </div>
-              {panel}
-            </div>
-          </>
-        ) : (
-          <div className="left">
-            <h4 className="heading">MY COURSES</h4>
-            {user.user?.courses?.map((course, idx) => {
-              return (
-                <Collapsible
-                  color={getColors(idx)}
-                  key={`user-course-${idx}`}
-                  course={course}
-                  isReadOnly={false}
-                />
-              );
-            })}
-            {user.localCourses?.map((course, idx) => {
-              return (
-                <Collapsible
-                  color={course.color}
-                  key={`local-course-${idx}`}
-                  course={course}
-                />
-              );
-            })}
-
-            {user.user?.readOnly?.length > 0 && (
-              <h4 className="heading">OTHERS</h4>
-            )}
-
-            {user.user?.readOnly?.map((course, idx) => (
-              <Collapsible
-                color={course.color}
-                key={`readonly-${idx}`}
-                course={course}
-                isReadOnly={true}
-              />
-            ))}
-
-            {user.user?.previousCourses?.length > 0 && (
-              <h4 className="heading">PREVIOUS COURSES</h4>
-            )}
-            {user.user?.previousCourses?.map(({ semester, year, courses }) => (
-              <details className="semester" key={`${year}-${semester}`}>
-                <summary>
-                  Semester {semester} ({year})
-                </summary>
-                {courses.map((course, idx) => (
-                  <Collapsible
-                    color={getColors(idx)}
-                    key={course.code}
-                    course={course}
-                  />
-                ))}
-              </details>
-            ))}
-          </div>
-        )}
-        {!isMobile && (
-          <>
-            <div className="middle">{panel}</div>
-            <div className="right">
-              {ready && (
-                <YearInfo
-                  key={currCourseCode}
-                  onDeleted={onYearDeleted}
-                  onSelect={selectYear}
-                  isBR={user.user.isBR}
-                  courseCode={currCourseCode}
-                  course={currCourse}
-                  currYear={currYear}
-                />
-              )}
-            </div>
-          </>
-        )}
-      </div>
-
+      <CourseLayout
+        isMobile={isMobile}
+        user={user.user}
+        localCourses={user.localCourses}
+        code={code}
+        currYear={ready ? currYear : null}
+        allYears={allYears}
+        selectYear={selectYear}
+        onCourse={(value) => navigate(`/browse/${value}`)}
+        yearPanel={
+          ready && (
+            <YearInfo
+              key={currCourseCode}
+              onDeleted={onYearDeleted}
+              onSelect={selectYear}
+              isBR={user.user.isBR}
+              courseCode={currCourseCode}
+              course={currCourse}
+              currYear={currYear}
+            />
+          )
+        }
+      >
+        {panel}
+      </CourseLayout>
       {ready && shareOpen && (
         <Share
           key={folderData?._id || currCourseCode}
@@ -550,3 +445,131 @@ const BrowseScreen = ({ isMobile }) => {
 };
 
 export default BrowseScreen;
+
+export function CourseLayout({
+  isMobile,
+  user,
+  localCourses,
+  code,
+  currYear,
+  allYears,
+  selectYear,
+  onCourse,
+  yearPanel,
+  children: panel,
+}) {
+  const courses = [
+    ...(user?.courses || []),
+    ...(localCourses || []),
+    ...(user?.readOnly || []),
+    ...(user?.previousCourses?.flatMap((sem) => sem.courses) || []),
+  ];
+  const allCourses = Array.from(
+    new Map(
+      courses
+        .filter((course) => course?.code)
+        .map((course) => [normalizeCode(course.code), course]),
+    ).values(),
+  );
+  return (
+    <div className="controller">
+      {isMobile ? (
+        <>
+          <div className="mobile-content">
+            <div data-tour="years" className="mobile-dropdowns-compact">
+              <div className="dropdown-group-compact">
+                <Dropdown
+                  label="Course"
+                  value={normalizeCode(code) || ""}
+                  onValueChange={onCourse}
+                  options={allCourses.map((course) => ({
+                    value: normalizeCode(course.code),
+                    label: `${course.code}: ${course.name || course.code}`,
+                  }))}
+                />
+              </div>
+              <div className="dropdown-group-compact" data-tour-slot="year">
+                <Dropdown
+                  label="Year"
+                  value={currYear?.toString() ?? ""}
+                  onValueChange={(value) =>
+                    Number(value) !== currYear && selectYear?.(Number(value))
+                  }
+                  disabled={!allYears.length}
+                  options={allYears.map((year, idx) => {
+                    const count = getSubtreeFileCount(year, user?.isBR);
+                    const isYearEmpty = count === 0;
+                    return {
+                      value: idx.toString(),
+                      shortLabel: year?.name,
+                      label: `${year?.name || `Year ${idx + 1}`}${isYearEmpty ? " (Empty)" : ""}`,
+                    };
+                  })}
+                />
+              </div>
+            </div>
+            {panel}
+          </div>
+        </>
+      ) : (
+        <div className="left">
+          <h4 className="heading">MY COURSES</h4>
+          {user?.courses?.map((course, idx) => {
+            return (
+              <Collapsible
+                color={getColors(idx)}
+                key={`user-course-${idx}`}
+                course={course}
+                isReadOnly={false}
+              />
+            );
+          })}
+          {localCourses?.map((course, idx) => {
+            return (
+              <Collapsible
+                color={course.color}
+                key={`local-course-${idx}`}
+                course={course}
+              />
+            );
+          })}
+
+          {user?.readOnly?.length > 0 && <h4 className="heading">OTHERS</h4>}
+
+          {user?.readOnly?.map((course, idx) => (
+            <Collapsible
+              color={course.color}
+              key={`readonly-${idx}`}
+              course={course}
+              isReadOnly={true}
+            />
+          ))}
+
+          {user?.previousCourses?.length > 0 && (
+            <h4 className="heading">PREVIOUS COURSES</h4>
+          )}
+          {user?.previousCourses?.map(({ semester, year, courses }) => (
+            <details className="semester" key={`${year}-${semester}`}>
+              <summary>
+                Semester {semester} ({year})
+              </summary>
+              {courses.map((course, idx) => (
+                <Collapsible
+                  color={getColors(idx)}
+                  key={course.code}
+                  course={course}
+                />
+              ))}
+            </details>
+          ))}
+        </div>
+      )}
+      {!isMobile && (
+        <>
+          <div className="middle">{panel}</div>
+          <div className="right">{yearPanel}</div>
+        </>
+      )}
+    </div>
+  );
+}
