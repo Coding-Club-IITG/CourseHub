@@ -1,3 +1,4 @@
+import { download } from "../operations/download.js";
 import { search, detail } from "../operations/read.js";
 import { retireCourse, previewRetirement } from "../course/retirement.js";
 import { mountDelivery } from "../file/delivery.js";
@@ -36,6 +37,11 @@ router.use("/operations", isAdmin, (_req, res, next) => {
 });
 router.post("/operations/search", catchAsync(search));
 router.post("/operations/detail", catchAsync(detail));
+router.post(
+  "/operations/download",
+  express.urlencoded({ extended: false, limit: "16kb" }),
+  catchAsync(download),
+);
 router.get(
   "/semester/reminders",
   isAdmin,
