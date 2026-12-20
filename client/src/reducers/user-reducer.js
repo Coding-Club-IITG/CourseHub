@@ -7,6 +7,17 @@ const UserReducer = (
   action,
 ) => {
   switch (action.type) {
+    case "TOUR_SEEN": {
+      const { section, sessionTag } = action.payload;
+      if (!state.loggedIn || sessionTag !== state.user.sessionTag) return state;
+      return {
+        ...state,
+        user: {
+          ...state.user,
+          tours: [...new Set([...(state.user.tours ?? []), section])],
+        },
+      };
+    }
     case "LOG_IN":
       return {
         ...state,
