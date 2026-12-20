@@ -69,13 +69,16 @@ export default function Panel({ api, accept, dismiss }) {
       const result = await api("/list", { cursor });
       if (n !== live.current) return;
       accept(result.count);
-      if (cursor)
+      if (cursor) {
+        // Loading older items must not mark newer arrivals as read
+        result.snapshot = data.snapshot;
         result.items = [
           ...data.items,
           ...result.items.filter(
             (row) => !data.items.some((item) => item._id === row._id),
           ),
         ];
+      }
       setData(result);
     } catch (e) {
       if (n === live.current) setError(e.message);
