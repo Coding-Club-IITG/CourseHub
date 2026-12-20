@@ -31,6 +31,9 @@ export default function Tours() {
   useEffect(() => {
     if (state?.fromPractice) dashboard.current?.focus();
   }, []);
+  useEffect(() => {
+    if (!practice) launch.current?.focus({ preventScroll: true });
+  }, [practice]);
   function go(event, id) {
     if (id === "dashboard") {
       if (!ready) {
@@ -50,7 +53,6 @@ export default function Tours() {
   }
   function finish() {
     setPractice(null);
-    launch.current?.focus({ preventScroll: true });
   }
   function row([id, label, icon]) {
     return (
