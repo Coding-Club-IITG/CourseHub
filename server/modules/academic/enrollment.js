@@ -182,6 +182,7 @@ export async function enrollment(req, term, kind, rows, options) {
   await yieldToRequests();
   const unchanged =
     old &&
+    (!full || old.source?.lastFull === options.asOf) &&
     fingerprint(students) === fingerprint(old.students) &&
     fingerprint(assignments) === fingerprint(old.offerings ?? {}) &&
     options.asOf === old.source?.asOf;

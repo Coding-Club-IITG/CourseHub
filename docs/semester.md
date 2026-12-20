@@ -2,25 +2,31 @@
 
 Open **Admin → Semester** and select the year and term.
 
-[Collecting the source files](academic-data.md) · [Shared folders](course-link-logic.md)
+**Reminders** shows what needs attention. **Configuration** holds the editors and published records.
+The sidebar counts tasks due today or overdue across the current and next regular semester.
+Select an older term to review its outstanding work.
 
 ## Before classes
 
 1. **Calendar.** Check Academic Affairs notices. The default rollovers are 1 January and 24 July at midnight IST. To move a future rollover, enter an override in **Dates and rollover**. Clear it to restore the default. Registration and teaching dates do not advance a semester.
 2. **Milestones.** Record each applicable deadline, including late registration, adjustments and half-course drops. Use the same start and end date for a single-day deadline. Continuing students may register in the preceding December or June. Record this under the term they are entering.
-3. **Names.** Import the reviewed `titles.csv` under **Reference titles · all terms**. A new database starts with no reference names. Review the distinct course count and approve each replacement individually. Codes omitted from the CSV keep their reference names. Changes affect the shared reference list across all terms. A reference entry alone creates no course or folder.
-4. **Course material.** If courses must be available before registration, open **Courses → Import CSV** and select only the courses to create or rename. It accepts `code,name`. A verified registration can also create a missing course. A stored title takes precedence over the reference name. Missing titles display as “Name Unavailable”. Use Courses to update an existing live title and its saved student references.
+3. **Names.** Open **Courses → Import CSV** and choose the reviewed `titles.csv`. Leave **Update reference names** selected and enter the source and date. These names apply across semesters wherever a course has no saved name. Omitted codes keep their names.
+4. **Course material.** Select **Create missing courses** only if every new code in the file needs a course and folders for the current year. Otherwise, verified registrations can create them later. **Update existing courses** fills missing names. Approve each replacement separately for the reference list and the live course. A live rename also updates saved student course names.
 5. **Offerings and papers.** Publish course offerings, then the exam slots and reviewed exceptions. Check older group timetables and dates that have no term before reusing them. Keep copies of the reviewed inputs for recovery.
 6. **People.** Import the incoming BR roster on the Students page with one `email` column. Revoke each outgoing BR explicitly. Omitting a BR from a new list leaves their role active. A BR can manage verified previous courses too.
 7. **Registrations.** Prepare the complete export. Wait for rollover before publishing the new term's registrations. Students can sign in, browse approved material and add read-only shortcuts while they wait. Missing earlier terms can be imported independently.
 
-## Choose the right timetable
+Use the optional `courseSelection` milestone for online course selection, even when it closes during the previous term. Use `discrepancy` for the deadline to report registration errors. Both create manual checks on the end date.
+
+## Publish exam times
 
 Keep stable offering IDs across revisions. Calendar, offering, slot and exception uploads replace their respective lists. Include entries you want to retain, even when correcting a single row.
 
-Use the simple two-file editor when each course has a single slot.
+In **Course offerings**, keep all ten columns. Only `code` is required. A blank term uses the selected semester. For a course that uses slot A in both exam periods, enter `full` and `A`. Leave the duration or slot empty if you cannot verify it.
 
-Use **Course offerings** for sections, programmes and half-semester courses. The offering ID identifies the exact course variant. Offerings take priority over simple course mappings. Both editors use the same slot times. Check all affected courses when replacing them.
+Use a separate row for each programme or section with a different schedule. A blank `offeringId` reuses the published ID for the same course, programme, semester, department, specialisation and section. New variants get an ID in the preview. Use that ID for registrations and exceptions.
+
+**Exam slots** sets the times shared by all courses in a slot. **Exam exceptions** handles individual changes. Replace the example rows in each template before uploading. Earlier course-to-slot mappings remain visible and apply only to courses without an offering.
 
 - `full` uses both exam windows, `pre` only mid-sem and `post` only end-sem. A duration of `unknown` needs confirmation or an explicit exception.
 - An assigned offering determines the student's time. With no assignment, all matching variants must agree on date, slot, start and end. Ambiguous times stay hidden.
@@ -31,7 +37,7 @@ Before switching an existing term, compare the earlier group schedules. Enter th
 
 ## CSV formats
 
-Download the template from the selected action. Each row needs the same number of fields as its header, including trailing empty fields. Use UTF-8, `YYYY-MM-DD` dates and `HH:MM` times. Quote a name containing a comma. The [header definitions](../server/modules/academic/columns.json) are shared by the server and the converter.
+Download the name template from **Courses → Import CSV**. The other templates are under **Semester → Configuration**. Each row needs the same number of fields as its header, including trailing empty fields. Use UTF-8, `YYYY-MM-DD` dates and `HH:MM` times. Quote a name containing a comma. The [header definitions](../server/modules/academic/columns.json) are shared by the server and the converter.
 
 | Import                           | First line                                                                                    |
 | -------------------------------- | --------------------------------------------------------------------------------------------- |
@@ -39,7 +45,6 @@ Download the template from the selected action. Each row needs the same number o
 | Calendar milestones              | `term,scope,milestone,startDate,endDate`                                                      |
 | Course offerings                 | `term,offeringId,code,programme,semester,department,specialization,section,duration,examSlot` |
 | Exam slots                       | `slot,type,date,start,end`                                                                    |
-| Simple course mappings           | `course,slot`                                                                                 |
 | Exam exceptions                  | `offeringId,window,status,slot,date,start,end`                                                |
 | Complete registrations           | `term,roll,course,offeringId`                                                                 |
 | Registration corrections         | `term,roll,course,action,evidenceRef`                                                         |

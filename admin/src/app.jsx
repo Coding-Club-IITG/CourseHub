@@ -17,7 +17,8 @@ import { ToastContainer } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
 import "../../ui/feedback.css";
 import CourseDashboard from "./pages/course-dashboard";
-import ExamDates from "./pages/exam-dates";
+import Semester from "./pages/semester";
+import { semesterPath } from "./apis/reminders";
 import PendingApprovals from "./pages/pending-contributions";
 
 const adminPages = [
@@ -30,8 +31,7 @@ const adminPages = [
     "/admin/courses-without-br",
     () => <Navigate replace to="/admin/courses?br=missing" />,
   ],
-  ["/admin/semester", ExamDates],
-  ["/admin/exam-dates", ExamDates],
+  [semesterPath, Semester],
   ["/admin/pending-approvals", PendingApprovals],
 ];
 

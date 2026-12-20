@@ -57,11 +57,52 @@
   }
   .admin-sidebar nav {
     background: var(--ch-surface);
+    display: flex;
+    flex-direction: column;
     position: sticky;
     top: 72px;
-    max-height: calc(100dvh - 72px);
+    height: calc(100dvh - 72px);
     overflow: auto;
     padding: 12px 16px;
+  }
+  .webhook,
+  .webhook b {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .webhook {
+    border-top: 1px solid var(--ch-rule);
+    padding: 14px 6px 4px;
+    font-size: 14px;
+    color: var(--ch-muted);
+  }
+  .webhook svg {
+    width: 18px;
+    height: 18px;
+    color: #5865f2;
+  }
+  .webhook b {
+    margin-left: auto;
+    padding: 2px 7px;
+    border-radius: 5px;
+    font-size: 13px;
+    line-height: 20px;
+  }
+  .webhook b::before {
+    content: "";
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: currentColor;
+  }
+  .webhook .online {
+    background: var(--ch-success-bg);
+    color: var(--ch-success);
+  }
+  .webhook .offline {
+    background: var(--ch-danger-bg);
+    color: var(--ch-danger);
   }
   .admin-sidebar a {
     display: flex;
@@ -117,7 +158,11 @@
     .admin-sidebar nav {
       position: static;
       padding: 0 16px 16px;
+      height: auto;
       max-height: 100%;
+    }
+    .webhook {
+      padding-inline: 12px;
     }
   }
   .admin-page {
@@ -133,6 +178,9 @@
   }
 }
 :root[data-theme="dark"] {
+  .webhook svg {
+    color: #9ba4ff;
+  }
   .admin-sidebar {
     background: var(--ch-surface);
   }

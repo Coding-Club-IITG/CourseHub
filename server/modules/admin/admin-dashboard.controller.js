@@ -14,13 +14,8 @@ import {
 } from "../../utils/course.js";
 
 export async function uploadCourses(req, res, rows) {
-  const report = await importCourses(
-    rows,
-    req.body?.revision,
-    renameStudentCourses,
-    req.body?.approved,
-  );
-  return res.json(report);
+  const report = await importCourses(req, rows, renameStudentCourses);
+  res.set("Cache-Control", "private, no-store").json(report);
 }
 
 const buildChildren = (depth = 8) => {

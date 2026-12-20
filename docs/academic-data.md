@@ -1,6 +1,6 @@
 # Preparing academic CSVs
 
-A maintainer collects the sources, checks them and gives the resulting CSVs to an admin. The admin [reviews and publishes the changes](semester.md). Nothing runs on a schedule or during sign-in.
+A maintainer collects the sources, checks them and gives the resulting CSVs to an admin. The admin [reviews and publishes the changes](semester.md). Semester reminders never fetch or publish data.
 
 ## What to collect
 
@@ -21,7 +21,7 @@ The examples below use a sample term. Change the term and inputs together.
 | Change                                                                           | Where it belongs                                                                                                                                                                                                                                                                                                                                                   |
 | -------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | The institute publishes a revised deadline, exam time, offering or registration. | Update the relevant term on **Semester**. MongoDB stores the shared calendar and timetable separately from verified registrations. Use the [publication checklist](semester.md) to see what each import replaces.                                                                                                                                                  |
-| A course needs a name or a title changes.                                        | Use the global reference CSV for fallback names and **Courses** for actual course records. The server starts with an empty reference list on a fresh database. A term's offerings rarely cover all historical codes. Collect missing titles from earlier workbooks and confirm disputed titles individually.                                                       |
+| A course needs a name or a title changes.                                        | Use **Courses → Import CSV** for reference names, new courses and live name changes. The server starts with an empty reference list on a fresh database. A term's offerings rarely cover all historical codes. Collect missing titles from earlier workbooks and confirm disputed titles individually.                                                             |
 | A department changes the BR roster.                                              | Add incoming BRs on **Students** and remove outgoing BRs one at a time. Verify course registration separately.                                                                                                                                                                                                                                                     |
 | A source spreadsheet or portal changes layout.                                   | Review [the converter](../tools/academic-data.py) against saved, sanitised examples. Keep using the admin templates while fixing the reader. A source layout change alone need not change the [import formats](../server/modules/academic/columns.json).                                                                                                           |
 | An academic rule changes permanently.                                            | [Shared term rules](../ui/academic.mjs) define the time zone, default boundaries, regular sessions, exam windows and five year choices. Use a future rollover override for a one-off date. [Semester estimates](../server/config/academic.js) and [programme labels](../client/src/utils/format-branch.js) are display rules. Neither confers registration rights. |
@@ -41,12 +41,14 @@ python3 "$tool" --help
 
 ### Offered courses and exam slots
 
+Use **Semester → Configuration → Course offerings** for all course-to-slot assignments. If only a mapping of course codes and slots is available, copy those values into the full template and leave unverified fields empty. Check the preview against the published offerings before replacing the list.
+
 ```sh
 python3 "$tool" offerings "$term" "$work/Jan27.xlsx" "$work/courses"
 python3 "$tool" slots "$term" "$work/exam_slot_jan_may_2027.pdf" "$work/times"
 ```
 
-The first command produces `offerings.csv` and `titles.csv`. The second produces `slots.csv`. The converter combines repeated scopes and omits disputed names from `titles.csv`. Check those names against the workbook and review warnings before import. A conflict can leave an offering without a usable duration or slot. Check the underlying rows and assign distinct sections and IDs where necessary. Carry those IDs through registrations and exceptions. Do not infer a section from a student's degree.
+Upload `titles.csv` under **Courses → Import CSV**. Use **Semester → Configuration** for `offerings.csv` and `slots.csv`. The converter combines repeated scopes and omits disputed names from `titles.csv`. Check those names against the workbook and review warnings before import. A conflict can leave an offering without a usable duration or slot. Check the underlying rows and assign distinct sections and IDs where necessary. Carry those IDs through registrations and exceptions. Do not infer a section from a student's degree.
 
 The workbook reader uses the first worksheet file, `sheet1.xml`. Check additional sheets separately. Export formulas as values. The slot reader expects 14 labelled slots with two windows each. A scanned PDF, missing time or changed layout needs manual transcription and a second check.
 

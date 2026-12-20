@@ -1,11 +1,36 @@
 import { createHash } from "node:crypto";
 import AppError from "../../utils/app-error.js";
 import { courseCode } from "../../utils/content-fields.js";
-import { indianTime, windows } from "../../config/academic.js";
+import { indianTime, windows, toISTDateString } from "../../config/academic.js";
 import columns from "./columns.json" with { type: "json" };
 export { columns };
 export function check(condition, message, status = 400) {
   if (!condition) throw new AppError(status, message);
+}
+export function checkSource({ source, asOf }) {
+  check(
+    typeof source === "string" &&
+      source.trim() &&
+      source.length <= 160 &&
+      !/[\r\n]/.test(source) &&
+      typeof asOf === "string" &&
+      indianTime(asOf) &&
+      asOf <= toISTDateString(new Date()),
+    "Provide a source and its date",
+  );
+}
+export function importOptions(req) {
+  let options;
+  try {
+    options = JSON.parse(req.body?.options);
+  } catch {
+    check(false, "Invalid import options");
+  }
+  check(
+    options && typeof options === "object" && !Array.isArray(options),
+    "Missing import options",
+  );
+  return options;
 }
 export function fingerprint(value) {
   return createHash("sha256").update(JSON.stringify(value)).digest("hex");
@@ -33,6 +58,7 @@ export function parseRows(kind, rows, term) {
       "Invalid fields on row " + (i + 2),
     );
     const entry = Object.fromEntries(keys.map((k, j) => [k, cells[j].trim()]));
+    if (kind === "offerings" && !entry.term) entry.term = term;
     if ("term" in entry)
       check(entry.term === term, "Wrong semester on row " + (i + 2));
     if ("code" in entry) entry.code = courseCode(entry.code);
@@ -70,19 +96,29 @@ export function checkTime(row, term) {
   );
 }
 export const slotPattern = /^[A-Z0-9][A-Z0-9._+-]{0,23}$/;
-export function validateOfferings(rows) {
-  unique(rows, (r) => r.offeringId);
-  unique(rows, (r) =>
-    JSON.stringify([
-      r.code,
-      r.programme,
-      r.semester,
-      r.department,
-      r.specialization,
-      r.section,
-    ]),
+function offeringScope(r) {
+  return [
+    r.term,
+    r.code,
+    r.programme,
+    r.semester,
+    r.department,
+    r.specialization,
+    r.section,
+  ];
+}
+
+export function validateOfferings(rows, previous) {
+  const scope = (r) => JSON.stringify(offeringScope(r));
+  const published = new Map(
+    (previous ?? []).map((r) => [scope(r), r.offeringId]),
   );
+  unique(rows, scope);
   for (const row of rows) {
+    // Keep assignments and exceptions attached when a slot or duration changes
+    row.offeringId ||=
+      published.get(scope(row)) || fingerprint(offeringScope(row)).slice(0, 16);
+    row.duration ||= "unknown";
     check(
       /^[A-Za-z0-9_-]{1,64}$/.test(row.offeringId) &&
         ["full", "pre", "post", "unknown"].includes(row.duration),
@@ -93,6 +129,7 @@ export function validateOfferings(rows) {
       "Invalid exam slot for " + row.code,
     );
   }
+  unique(rows, (r) => r.offeringId);
 }
 export function validateEvents(rows, offerings, term, slots) {
   const validSlots = new Set(slots.map((s) => s.slot + "/" + s.type));

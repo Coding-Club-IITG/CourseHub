@@ -5,6 +5,5 @@
   "events": "offeringId,window,status,slot,date,start,end",
   "registrations": "term,roll,course,offeringId",
   "corrections": "term,roll,course,action,evidenceRef",
-  "slots": "slot,type,date,start,end",
-  "courses": "course,slot"
+  "slots": "slot,type,date,start,end"
 }

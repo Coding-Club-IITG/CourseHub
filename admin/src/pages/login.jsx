@@ -1,3 +1,5 @@
+import { useLocation } from "react-router-dom";
+import { semesterPath } from "@/apis/reminders";
 import AccessPage from "@/components/access-page";
 import { useState } from "react";
 import { Input } from "@/components/ui/input";
@@ -5,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { adminLogin } from "@/apis/auth";
 
 export default function Login() {
+  const { state } = useLocation();
   const [userId, setUserId] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
@@ -17,7 +20,11 @@ export default function Login() {
     setLoading(true);
     try {
       await adminLogin({ userId, password });
-      window.location.href = "/admin/";
+      window.location.replace(
+        typeof state?.semester === "string"
+          ? semesterPath + "?" + new URLSearchParams(state.semester)
+          : "/admin/",
+      );
     } catch (error) {
       setError(
         [401, 403].includes(error.status)

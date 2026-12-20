@@ -1,24 +1,10 @@
 import { findExamDates, formatDates } from "../event/dates.js";
 import { Schema, model } from "mongoose";
 import { randomUUID } from "node:crypto";
-import {
-  academicTerm,
-  termId,
-  indianTime,
-  toISTDateString,
-} from "../../config/academic.js";
+import { academicTerm, termId } from "../../config/academic.js";
 import { defaultStart } from "../../../ui/academic.mjs";
-import { validTitle } from "../../utils/content-fields.js";
 import { Edition } from "../course/registrations.js";
-import {
-  Catalogue,
-  publication,
-  publish,
-  readTerm,
-  saveTerm,
-  stale,
-  Term,
-} from "./store.js";
+import { readTerm, saveTerm, stale, Term } from "./store.js";
 import {
   calendarDates,
   verifyCutoff,
@@ -27,6 +13,8 @@ import {
 } from "./calendar.js";
 import {
   check,
+  checkSource,
+  importOptions,
   columns,
   parseRows,
   period,
@@ -42,7 +30,6 @@ import { enrollment } from "./enrollment.js";
 
 const kinds = [
   "calendar",
-  "titles",
   "offerings",
   "events",
   "slots",
@@ -109,9 +96,8 @@ export async function overview(req, res) {
   const active = academicTerm(),
     term = req.query.term ?? termId(active),
     scope = period(term);
-  const [saved, catalogue, edition, legacy, undated] = await Promise.all([
+  const [saved, edition, legacy, undated] = await Promise.all([
     readTerm(scope),
-    Catalogue.findById("titles").select("meta version").lean(),
     Edition.findById(scope.session + "/" + scope.year)
       .select("verifiedAt source.count source.asOf source.lastFull version")
       .lean(),
@@ -151,7 +137,10 @@ export async function overview(req, res) {
     cutoff: current.cutoff || "",
     dates: current.dates ?? {},
     calendar: current.calendar ?? [],
-    catalogue,
+    offerings: current.offerings ?? [],
+    mappings: (current.courses ?? []).map(([code, slot]) => ({ code, slot })),
+    exams: current.exams ?? [],
+    events: current.events ?? [],
     edition,
     coverage: {
       offerings: current.offerings?.length ?? 0,
@@ -161,69 +150,9 @@ export async function overview(req, res) {
       events: current.events?.length ?? 0,
       slots: current.exams?.length ?? 0,
     },
-    columns,
+    columns: Object.fromEntries(kinds.map((k) => [k, columns[k]])),
     milestones,
   });
-}
-
-async function references(req, rows, options) {
-  const old = await Catalogue.findById("titles").lean();
-  const next = new Map(old?.current?.names ?? []),
-    conflicts = [],
-    additions = [];
-  unique(rows, (r) => r.code);
-  for (const { code, name } of rows) {
-    check(
-      validTitle(name) && !/^name unavailable$/i.test(name),
-      "Check the title for " + code,
-    );
-    const previous = next.get(code);
-    if (!previous) {
-      additions.push(code);
-      next.set(code, name);
-    } else if (previous !== name) conflicts.push({ code, previous, name });
-  }
-  const revision = fingerprint([
-    String(req.admin._id),
-    options.source,
-    options.asOf,
-    options.term,
-    old?.version,
-    rows,
-  ]);
-  if (!options.revision)
-    return {
-      revision,
-      conflicts,
-      additions,
-      count: rows.length,
-    };
-  if (options.revision !== revision) throw stale();
-  check(
-    !options.approved || Array.isArray(options.approved),
-    "Review the title changes",
-  );
-  const approved = new Set(options.approved ?? []);
-  for (const c of conflicts)
-    if (approved.delete(c.code)) next.set(c.code, c.name);
-  check(!approved.size, "Recheck title choices");
-  if (old && fingerprint([...next]) === fingerprint(old.current.names))
-    return { version: old.version, unchanged: true };
-  const result = await publish(
-    Catalogue,
-    "titles",
-    old,
-    { names: [...next] },
-    publication(req, "titles", {
-      asOf: options.asOf,
-      source: options.source,
-      term: options.term,
-      count: next.size,
-      revision,
-    }),
-  );
-  await refreshAcademicData();
-  return { version: result.version, count: next.size };
 }
 
 function validateSlots(rows, term) {
@@ -251,18 +180,9 @@ function validateSlots(rows, term) {
 async function academicImport(req, options, rows) {
   const { term, kind, source, asOf } = options,
     scope = period(term);
-  check(
-    typeof source === "string" &&
-      source.trim() &&
-      source.length <= 160 &&
-      !/[\r\n]/.test(source) &&
-      indianTime(asOf) &&
-      asOf <= toISTDateString(new Date()),
-    "Provide a source and its date",
-  );
+  checkSource(options);
   if (kind === "registrations" || kind === "corrections")
     return enrollment(req, term, kind, rows, options);
-  if (kind === "titles") return references(req, rows, options);
   const old = await readTerm(scope),
     current = old?.current ?? {};
   let changes = {},
@@ -293,7 +213,7 @@ async function academicImport(req, options, rows) {
     changes = { calendar: rows, dates: { ...current.dates, ...dates } };
     details = rows;
   } else if (kind === "offerings") {
-    validateOfferings(rows);
+    validateOfferings(rows, current.offerings);
     changes = { offerings: rows };
     details = rows.filter((r) => !r.examSlot || r.duration === "unknown");
   } else if (kind === "events") {
@@ -364,7 +284,10 @@ async function academicImport(req, options, rows) {
   const previousCount = current[replaced]?.length ?? 0;
   if (previousCount)
     warnings.push(
-      "Replace the existing " + previousCount + " rows for this dataset.",
+      "This replaces " +
+        previousCount +
+        " published " +
+        (previousCount === 1 ? "row." : "rows."),
     );
   const revision = fingerprint([
     String(req.admin._id),
@@ -401,16 +324,7 @@ export async function upload(req, res, input) {
   const { term, kind } = req.query;
   period(term);
   check(kinds.includes(kind), "Choose an import type");
-  let options;
-  try {
-    options = JSON.parse(req.body?.options);
-  } catch {
-    check(false, "Invalid import options");
-  }
-  check(
-    options && typeof options === "object" && !Array.isArray(options),
-    "Missing import options",
-  );
+  const options = importOptions(req);
   res
     .set("Cache-Control", "private, no-store")
     .json(

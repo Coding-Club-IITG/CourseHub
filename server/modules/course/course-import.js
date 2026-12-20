@@ -1,5 +1,13 @@
 import { aliasesFor } from "./alias.js";
-import { createHash } from "node:crypto";
+import { academicTerm } from "../../config/academic.js";
+import {
+  check,
+  checkSource,
+  fingerprint,
+  importOptions,
+} from "../academic/validate.js";
+import { Catalogue, publication, publish, stale } from "../academic/store.js";
+import { refreshAcademicData } from "../academic/calendar.js";
 import {
   getCourseTitle,
   normalizeCourseCode,
@@ -24,16 +32,11 @@ function csvRows([header, ...rows]) {
   });
 }
 
-export async function importCourses(
-  rows,
-  expected,
-  refreshReferences,
-  approved = "[]",
-) {
+function parseCourses(rows) {
   const source = csvRows(rows);
-  if (!source.length) throw new AppError(400, "Include at least one course.");
+  check(source.length, "Include at least one course.");
   const seen = new Set();
-  const input = source.map(([rawCode, rawName], i) => {
+  return source.map(([rawCode, rawName], i) => {
     const row = i + 2;
     let course;
     try {
@@ -41,100 +44,180 @@ export async function importCourses(
     } catch {
       throw new AppError(400, "Invalid course in row " + row);
     }
-    if (seen.has(course.code))
-      throw new AppError(400, "Duplicate course code in row " + row);
+    check(
+      !/^name unavailable$/i.test(course.name) &&
+        !course.name.includes("\ufffd"),
+      "Check the name in row " + row,
+    );
+    check(!seen.has(course.code), "Duplicate course code in row " + row);
     seen.add(course.code);
     return { ...course, row };
   });
+}
 
-  // Check for duplicate codes in the existing catalogue
+async function liveCourses(codes) {
   const existing = new Map();
   for (const item of await Course.find().select("code name").lean()) {
     const code = normalizeCourseCode(item.code);
-    if (!seen.has(code)) continue;
-    if (existing.has(code))
-      throw new AppError(
-        409,
-        "Resolve ambiguous catalogue entries before importing.",
-      );
+    if (!codes.has(code)) continue;
+    check(
+      !existing.has(code),
+      "Resolve duplicate courses for " + code + " before importing.",
+      409,
+    );
     existing.set(code, item);
   }
+  return existing;
+}
 
-  const aliases = await aliasesFor(seen);
-  const missingCourses = [],
+function planImport(input, options, names, existing, aliases) {
+  const additions = [],
+    referenceConflicts = [],
+    missingCourses = [],
     fills = [],
     nameConflicts = [];
-  let skipped = 0;
-  for (const { row, code, name } of input) {
-    const current = existing.get(code);
-    if (!current && aliases.has(code)) {
-      throw new AppError(
-        409,
-        "Reserved code in row " + row + ". Use the current course code.",
-      );
+  for (const item of input) {
+    const { code, name, row } = item;
+    if (options.references) {
+      const previous = names.get(code);
+      if (!previous) additions.push(item);
+      else if (previous !== name)
+        referenceConflicts.push({ ...item, previous });
     }
-    if (!current) missingCourses.push({ row, code, name });
-    else if (current.name !== name) {
-      const effective = getCourseTitle(code, current.name);
+    const current = existing?.get(code);
+    if (!current) {
+      if (options.create) {
+        check(
+          !aliases.has(code),
+          "Reserved code in row " + row + ". Use the current course code.",
+          409,
+        );
+        missingCourses.push(item);
+      }
+    } else if (options.rename && current.name !== name) {
+      const previous = getCourseTitle(code, current.name, names);
       const change = {
-        row,
-        code,
+        ...item,
+        previous,
         oldName: current.name,
-        displayName: effective,
-        csvName: name,
         id: current._id,
       };
-      if (effective === "Name Unavailable" || effective === name)
+      if (previous === "Name Unavailable" || previous === name)
         fills.push(change);
       else nameConflicts.push(change);
-    } else skipped++;
+    }
   }
+  return {
+    additions,
+    referenceConflicts,
+    missingCourses,
+    fills,
+    nameConflicts,
+    referenceCount: names.size,
+  };
+}
 
-  // Reject a stale preview before writing any courses
-  const plan = { missingCourses, fills, nameConflicts, skipped };
-  const revision = createHash("sha256")
-    .update(JSON.stringify(plan))
-    .digest("hex");
+function approvedChanges(conflicts, selected = []) {
+  check(Array.isArray(selected), "Check the selected names.");
+  const rows = new Set(selected);
+  const changes = conflicts.filter((item) => rows.has(item.row));
+  check(
+    changes.length === selected.length,
+    "Select only names shown in the preview.",
+  );
+  return changes;
+}
+
+export async function importCourses(req, rows, refreshReferences) {
+  const options = importOptions(req);
+  const {
+    references,
+    create,
+    rename,
+    source,
+    asOf,
+    revision: expected,
+  } = options;
+  const modes = [references, create, rename];
+  check(
+    modes.every((value) => typeof value === "boolean") && modes.some(Boolean),
+    "Choose what to import.",
+  );
+  if (references) checkSource(options);
+  const input = parseCourses(rows);
+  const codes = new Set(input.map((item) => item.code));
+  const [old, existing, aliases] = await Promise.all([
+    Catalogue.findById("titles").select("current version meta").lean(),
+    create || rename ? liveCourses(codes) : null,
+    create ? aliasesFor(codes) : null,
+  ]);
+  const names = new Map(old?.current?.names ?? []);
+  const plan = planImport(input, options, names, existing, aliases);
+  const year = create ? academicTerm().currentYear : null;
+  const revision = fingerprint([
+    String(req.admin._id),
+    modes,
+    year,
+    source,
+    asOf,
+    old?.version,
+    input,
+    plan,
+  ]);
   if (expected === undefined) return { ...plan, revision };
-  if (expected !== revision)
-    throw new AppError(409, "Courses changed. Preview the import again.");
+  if (expected !== revision) throw stale();
 
-  let selected;
-  try {
-    selected = JSON.parse(approved);
-  } catch {}
-  if (
-    !Array.isArray(selected) ||
-    !selected.every((code) => nameConflicts.some((c) => c.code === code))
-  )
-    throw new AppError(400, "Select the names to replace");
-  const replacements = nameConflicts.filter((c) => selected.includes(c.code));
-  const result = { created: [], updated: [], errors: [] };
+  // Check both sets of approvals before changing either list
+  const referencesToSave = [
+    ...plan.additions,
+    ...approvedChanges(plan.referenceConflicts, options.approvedReferences),
+  ];
+  const coursesToSave = [
+    ...plan.missingCourses,
+    ...plan.fills,
+    ...approvedChanges(plan.nameConflicts, options.approvedCourses),
+  ];
+  if (referencesToSave.length) {
+    for (const { code, name } of referencesToSave) names.set(code, name);
+    await publish(
+      Catalogue,
+      "titles",
+      old,
+      { names: [...names] },
+      publication(req, "titles", { source, asOf, revision, count: names.size }),
+    );
+    await refreshAcademicData();
+  }
+  const result = {
+    references: referencesToSave.length,
+    referenceCount: names.size,
+    created: 0,
+    updated: 0,
+    errors: [],
+  };
   await forEachBatch(
-    [...missingCourses, ...fills, ...replacements],
-    async (course) => {
+    coursesToSave,
+    async ({ row, code, name, oldName, id }) => {
       try {
-        const { code, csvName, oldName, id } = course;
         if (!id) {
-          const { created } = await provisionCourse(code, course.name);
-          if (!created)
-            throw new AppError(409, "Course was added after preview");
-          result.created.push(course);
+          const { created } = await provisionCourse(code, name, year);
+          if (!created) throw stale();
+          result.created++;
           return;
         }
         const changed = await Course.findOneAndUpdate(
           { _id: id, name: oldName, code: existing.get(code).code },
-          { $set: { name: csvName } },
+          { $set: { name } },
           { returnDocument: "after", runValidators: true },
         );
-        if (!changed) throw new AppError(409, "Course changed after preview");
+        if (!changed) throw stale();
         await refreshReferences(
           getCourseCodeCaseInsensitiveRegex(code),
           changed,
         );
-        result.updated.push(course);
+        result.updated++;
       } catch {
-        result.errors.push({ course });
+        result.errors.push({ row, code });
       }
     },
   );

@@ -4,9 +4,8 @@ import csv from "csv-parser";
 import { stagedFile } from "./staging.js";
 import AppError from "../utils/app-error.js";
 
-const receive = stagedFile(10 * 1024 * 1024);
-
-export function csvUpload(handle) {
+export function csvUpload(handle, options) {
+  const receive = stagedFile(10 * 1024 * 1024, options);
   return (req, res) =>
     receive(req, res, async () => {
       const rows = await readRows(createReadStream(req.file.path));

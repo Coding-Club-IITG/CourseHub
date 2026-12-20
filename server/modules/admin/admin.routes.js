@@ -2,6 +2,7 @@ import { retireCourse, previewRetirement } from "../course/retirement.js";
 import { mountDelivery } from "../file/delivery.js";
 import {
   limited,
+  drafts,
   adminPeer,
   adminAttempts,
   imports,
@@ -25,7 +26,29 @@ import {
 } from "./admin-dashboard.controller.js";
 import { getAllPendingContributions } from "./admin-dashboard.controller.js";
 import { overview, upload, stagePart, action } from "../academic/imports.js";
+import { discordWorker } from "../academic/discord.js";
+import { reminderList, updateReminder } from "../academic/reminders.js";
 const router = express.Router();
+router.get(
+  "/semester/reminders",
+  isAdmin,
+  catchAsync(async (req, res) => {
+    const { counts, current, today, term, tasks } = await reminderList(
+      req.query.term,
+    );
+    const summary = {
+      counts,
+      current,
+      today,
+      term,
+      online: discordWorker.online(),
+    };
+    res
+      .set("Cache-Control", "private, no-store")
+      .json(req.query.summary === "1" ? summary : { ...summary, tasks });
+  }),
+);
+router.post("/semester/reminders", isAdmin, limited(updateReminder, drafts));
 router.get("/semester", isAdmin, catchAsync(overview));
 router.post("/semester", isAdmin, limited(action, imports));
 router.post("/semester/upload", isAdmin, limited(csvUpload(upload), imports));
@@ -66,7 +89,8 @@ router.get(
 router.post(
   "/courses/upload",
   isAdmin,
-  limited(csvUpload(uploadCourses), imports),
+  // Up to two lists of approved row numbers for a 10,000-row CSV
+  limited(csvUpload(uploadCourses, { fieldSize: 128 * 1024 }), imports),
 );
 router.post(
   "/courses/bulk-link",

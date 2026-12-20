@@ -32,7 +32,7 @@ async function sweep() {
   }
 }
 
-export function stagedFile(maxBytes) {
+export function stagedFile(maxBytes, { fieldSize = 4096 } = {}) {
   const upload = multer({
     defParamCharset: "utf8",
     preservePath: true,
@@ -45,7 +45,7 @@ export function stagedFile(maxBytes) {
       parts: 3,
       fields: 2,
       fieldNameSize: 64,
-      fieldSize: 4096,
+      fieldSize,
     },
   }).single("file");
 

@@ -1,14 +1,15 @@
-import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
-import { FiCalendar, FiCheckCircle, FiClock, FiDownload } from "react-icons/fi";
-import { semester } from "@/apis/event";
-import { PageHeading } from "@/components/ui/page";
-import Timetable from "@/components/timetable";
+import { useContext, useEffect, useState } from "react";
+import { Link, useSearchParams } from "react-router-dom";
+import { FiCalendar, FiClock } from "react-icons/fi";
+import CsvFile from "@/components/csv-file";
+import { semester } from "@/apis/semester";
+import { Checklist, SemesterHeading } from "@/components/reminders";
+import { Reminders } from "@/apis/reminders";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Alert } from "@/components/ui/alert";
 import { toast } from "../feedback";
-import { dayInIndia, termId, sessions } from "../../../ui/academic.mjs";
+import { adjacentTerm, dayInIndia, termId } from "../../../ui/academic.mjs";
 
 const modes = {
   settings: "Dates and rollover",
@@ -18,29 +19,65 @@ const modes = {
   events: "Exam exceptions",
   registrations: "Complete registrations",
   corrections: "Registration corrections",
-  titles: "Reference titles · all terms",
   restore: "Restore previous semester revision",
 };
 const descriptions = {
-  settings:
-    "One countdown per exam period for everyone. Leave an exam date empty to hide it.",
-  calendar:
-    "Include registration and drop deadlines. Use all as the scope for common exam periods.",
-  offerings:
-    "Review different programmes, sections and half-semester courses before replacing the list.",
-  slots:
-    "Replace all slot times. Use the two-file timetable below to change simple course mappings too.",
-  events:
-    "Replace the exception list. Use scheduled, none or unknown for each offering and window.",
-  registrations:
-    "Use a complete verified export. Select all parts together. Check totals against the issuing office.",
-  corrections:
-    "Use add or drop with a source reference. An explicit final drop can leave a student with no courses.",
-  titles:
-    "Fill missing reference names and review replacements individually. Use Courses to rename live courses.",
+  settings: "Leave an exam date blank to hide its countdown.",
+  calendar: "Include all semester dates and deadlines.",
+  offerings: "Enter the course code. All other fields are optional.",
+  slots: "Enter a date, start time and end time for each slot.",
+  events: "Include only exams that differ from the slot schedule.",
+  registrations: "Offering ID is optional. Upload all parts together.",
+  corrections: "Include a reference for each course you add or drop.",
   restore:
-    "Restore the previous calendar, offerings and exam times together. Registrations and names are separate.",
+    "This restores the calendar, course offerings and exam times together.",
 };
+
+function CsvHelp({ kind, milestones }) {
+  const tips = {
+    calendar: (
+      <>
+        <p>
+          Use <code>all</code> for exams that apply to everyone.
+        </p>
+        <p>Milestones · {milestones?.join(", ")}</p>
+      </>
+    ),
+    offerings: (
+      <>
+        <p>
+          A blank term uses the selected semester. Missing offering IDs are
+          automatically filled in.
+        </p>
+        <p>
+          For duration, use <code>full</code> for both exams, <code>pre</code>{" "}
+          for mid-sem only or <code>post</code> for end-sem only. Leave it blank
+          if unsure.
+        </p>
+      </>
+    ),
+    events: (
+      <>
+        <p>
+          For <code>scheduled</code>, enter a slot or the date and both times.
+        </p>
+        <p>
+          For <code>none</code> or <code>unknown</code>, leave the slot, date
+          and times blank.
+        </p>
+      </>
+    ),
+  };
+  if (!tips[kind]) return null;
+  return (
+    <details className="text-sm">
+      <summary className="cursor-pointer font-semibold">
+        CSV field guide
+      </summary>
+      <div className="mt-2 grid gap-2 text-muted-foreground">{tips[kind]}</div>
+    </details>
+  );
+}
 const field = "grid gap-1.5 text-sm font-semibold min-w-0";
 const select =
   "min-h-11 w-full rounded-md border bg-background px-3 text-sm font-medium";
@@ -57,13 +94,57 @@ const dateLabel = (d) =>
       })
     : "Pending";
 
+function examplesFor(kind, term) {
+  const [year, session] = term.split("/");
+  const [registration, mid, end] = (
+    session === "Jan-May"
+      ? ["01-04", "02-25", "05-02"]
+      : ["07-25", "09-20", "11-20"]
+  ).map((day) => year + "-" + day);
+  const examples = {
+    calendar: [
+      `${term},all,registration,${registration},${registration}`,
+      `${term},all,midSem,${mid},${mid}`,
+      `${term},all,endSem,${end},${end}`,
+    ],
+    offerings: [`${term},cs101-a,CS101,,,,,A,full,A`, ",,MA102,,,,,,,"],
+    slots: [`A,midSem,${mid},09:00,11:00`, `A,endSem,${end},09:00,12:00`],
+    events: ["cs101-a,midSem,scheduled,A,,,", "cs101-a,endSem,none,,,,"],
+    registrations: [
+      `${term},999000001,CS101,cs101-a`,
+      `${term},999000002,MA102,`,
+    ],
+    corrections: [
+      `${term},999000001,MA102,add,EXAMPLE-01`,
+      `${term},999000002,MA102,drop,EXAMPLE-02`,
+    ],
+  };
+  return examples[kind];
+}
+
 function ReviewRows({ rows, title }) {
   const [page, setPage] = useState(0);
   if (!rows?.length) return null;
-  const keys = Object.keys(rows[0]),
+  const keys =
+      "examSlot" in rows[0]
+        ? [
+            "code",
+            "examSlot",
+            "duration",
+            "section",
+            "offeringId",
+            "programme",
+            "semester",
+            "department",
+            "specialization",
+          ]
+        : Object.keys(rows[0]),
     start = page * 30;
   return (
-    <details className="rounded-lg border p-3 text-sm" open={rows.length <= 8}>
+    <details
+      className="min-w-0 rounded-lg border p-3 text-sm"
+      open={rows.length <= 8}
+    >
       <summary className="cursor-pointer font-bold">
         {title} · {rows.length}
       </summary>
@@ -73,7 +154,7 @@ function ReviewRows({ rows, title }) {
             <tr>
               {keys.map((k) => (
                 <th key={k} className="pr-4 pb-2">
-                  {label(k)}
+                  {k === "offeringId" ? "Offering ID" : label(k)}
                 </th>
               ))}
             </tr>
@@ -129,8 +210,7 @@ function Editor({ data, kind, reload }) {
     [preview, setPreview] = useState(null),
     [busy, setBusy] = useState(false),
     [error, setError] = useState("");
-  const [approved, setApproved] = useState([]),
-    [drops, setDrops] = useState(false);
+  const [drops, setDrops] = useState(false);
   const full = kind === "registrations",
     header = columns[kind];
   function update(key, value) {
@@ -161,7 +241,6 @@ function Editor({ data, kind, reload }) {
       const options = {
         ...input,
         revision: preview?.revision,
-        approved,
         confirmDrops: drops,
         parts,
       };
@@ -182,7 +261,6 @@ function Editor({ data, kind, reload }) {
     } catch (e) {
       setError(e.message);
       setPreview(null);
-      setApproved([]);
       setDrops(false);
     } finally {
       setBusy(false);
@@ -202,47 +280,27 @@ function Editor({ data, kind, reload }) {
               {control("endSem", "End-sem starts", "date")}
             </div>
             <p className="text-muted-foreground text-sm">
-              Default rollover · {dateLabel(data.defaultCutoff)} at midnight
-              IST. Clear a future override to use the default.
+              Leave the rollover date blank to use{" "}
+              {dateLabel(data.defaultCutoff)} at midnight IST.
             </p>
           </>
         )}
         {header && (
           <>
-            <div className="flex flex-wrap items-end gap-3">
-              <label className={field + " grow"}>
-                {full ? "Registration CSV files" : "CSV file"}
-                <Input
-                  type="file"
-                  accept=".csv"
-                  multiple={full}
-                  onChange={(e) => setFiles(Array.from(e.target.files))}
-                />
-              </label>
-              <Button asChild variant="outline">
-                <a
-                  download={kind + ".csv"}
-                  href={
-                    "data:text/csv;charset=utf-8," +
-                    encodeURIComponent(header + "\r\n")
-                  }
-                >
-                  <FiDownload />
-                  Template
-                </a>
-              </Button>
-            </div>
-            {kind === "calendar" && (
-              <p className="text-sm break-words">
-                Milestones · {data.milestones.join(", ")}
-              </p>
-            )}
+            <CsvFile
+              name={kind}
+              header={header}
+              examples={examplesFor(kind, term)}
+              multiple={full}
+              onChange={setFiles}
+            />
+            <CsvHelp kind={kind} milestones={data.milestones} />
           </>
         )}
         <div className="grid gap-3 sm:grid-cols-2">
           {control("source", "Source or notice reference", "text", {
             maxLength: 160,
-            placeholder: "Eg. Academic Affairs circular",
+            placeholder: "E.g. Academic Affairs circular",
           })}
           {control("asOf", "Source date", "date", { max: dayInIndia() })}
         </div>
@@ -260,7 +318,8 @@ function Editor({ data, kind, reload }) {
                 checked={!!input.complete}
                 onChange={(e) => update("complete", e.target.checked)}
               />
-              I verified the term, full population and control totals.
+              I checked the semester and both totals. The list includes all
+              students and all changes due by the source date.
             </label>
           </>
         )}
@@ -273,33 +332,6 @@ function Editor({ data, kind, reload }) {
               {s}
             </Alert>
           ))}
-          {preview.additions && (
-            <p>{preview.additions.length} missing names to fill</p>
-          )}
-          {!!preview.conflicts?.length && (
-            <div className="grid gap-2 max-h-60 overflow-auto">
-              <p className="text-sm font-semibold">
-                Select each replacement to approve it.
-              </p>
-              {preview.conflicts.map((r) => (
-                <label key={r.code} className="flex items-start gap-2 text-sm">
-                  <input
-                    className="mt-1"
-                    type="checkbox"
-                    checked={approved.includes(r.code)}
-                    onChange={(e) =>
-                      setApproved(
-                        e.target.checked
-                          ? [...approved, r.code]
-                          : approved.filter((c) => c !== r.code),
-                      )
-                    }
-                  />
-                  {r.code} · {r.previous} → {r.name}
-                </label>
-              ))}
-            </div>
-          )}
           {preview.entries != null && (
             <p>
               {preview.count} students · {preview.entries} source rows ·{" "}
@@ -318,12 +350,6 @@ function Editor({ data, kind, reload }) {
             <ReviewRows
               rows={preview.changes.offerings}
               title="All offerings"
-            />
-          )}
-          {kind === "titles" && !!preview.additions?.length && (
-            <ReviewRows
-              title="Missing reference names"
-              rows={preview.additions.map((code) => ({ code }))}
             />
           )}
           {kind === "restore" && (
@@ -353,7 +379,6 @@ function Editor({ data, kind, reload }) {
             disabled={busy}
             onClick={() => {
               setPreview(null);
-              setApproved([]);
               setDrops(false);
             }}
           >
@@ -376,17 +401,9 @@ function Editor({ data, kind, reload }) {
   );
 }
 
-function Workspace({ data, reload }) {
-  const [kind, setKind] = useState("settings");
-  const [year, session] = data.term.split("/"),
-    today = dayInIndia();
+function Workspace({ data, reload, initialKind }) {
+  const [kind, setKind] = useState(initialKind);
   const { coverage, edition, calendar, meta } = data;
-  const pending = calendar.filter(
-    (m) =>
-      !["break", "instruction", "midSem", "endSem"].includes(m.milestone) &&
-      m.endDate <= today &&
-      (!edition?.source?.lastFull || m.endDate > edition.source.lastFull),
-  );
   const last = edition?.source?.lastFull;
   const status = [
     ["Calendar", data.cutoff || data.defaultCutoff, "Semester rollover"],
@@ -410,10 +427,12 @@ function Workspace({ data, reload }) {
       </div>
       <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_300px] mt-5 items-start">
         <section className={panel}>
-          <h2 className="font-bold text-xl">Manage semester</h2>
+          <h2 className="font-bold text-xl">
+            <label htmlFor="semester-action">Select an action</label>
+          </h2>
           <select
             className={select}
-            aria-label="Action"
+            id="semester-action"
             value={kind}
             onChange={(e) => setKind(e.target.value)}
           >
@@ -428,18 +447,10 @@ function Workspace({ data, reload }) {
           <Editor key={kind} data={data} kind={kind} reload={reload} />
         </section>
         <aside className={panel + " text-sm"}>
-          <h2 className="font-bold text-lg">Pending checks</h2>
-          {!data.catalogue && <p>Import reference titles from a CSV.</p>}
-          {!calendar.length && <p>Review registration and drop deadlines.</p>}
-          {!last && <p>Verify the registration snapshot.</p>}
+          <h2 className="font-bold text-lg">Import status</h2>
           {edition?.source?.asOf && edition.source.asOf !== last && (
             <p>Latest correction · {dateLabel(edition.source.asOf)}</p>
           )}
-          {pending.map((m, i) => (
-            <p key={i}>
-              {label(m.milestone)} · {dateLabel(m.endDate)}
-            </p>
-          ))}
           {coverage.unknown > 0 && (
             <p>{coverage.unknown} offerings need a duration or slot check.</p>
           )}
@@ -464,24 +475,7 @@ function Workspace({ data, reload }) {
               Review {data.legacy} earlier group timetables before switching.
             </p>
           )}
-          {!!data.catalogue &&
-            !!calendar.length &&
-            !!last &&
-            !pending.length &&
-            !coverage.unknown &&
-            !data.legacy &&
-            !data.legacyDates && (
-              <p className="flex gap-2 items-center">
-                <FiCheckCircle />
-                No pending checks
-              </p>
-            )}
           <div className="border-t pt-4 grid gap-2">
-            <h3 className="font-bold">Import status</h3>
-            <div className="flex justify-between">
-              <span>Reference titles · all terms</span>
-              <strong>{data.catalogue?.meta?.count ?? 0}</strong>
-            </div>
             {Object.entries({
               offerings: coverage.offerings,
               slots: coverage.slots,
@@ -504,37 +498,39 @@ function Workspace({ data, reload }) {
           </div>
         </aside>
       </div>
-      <div className="mt-4 grid gap-3">
+      <div className="mt-4 grid grid-cols-1 gap-3">
         <ReviewRows
           rows={data.legacyGroups}
           title="Earlier timetables by group"
         />
+        <ReviewRows rows={data.offerings} title="Published course offerings" />
+        <ReviewRows rows={data.exams} title="Published exam slots" />
+        <ReviewRows rows={data.events} title="Published exam exceptions" />
+        <ReviewRows
+          rows={data.mappings}
+          title="Earlier mappings for courses without offerings"
+        />
         <ReviewRows rows={calendar} title="Calendar milestones" />
       </div>
-      <Timetable
-        active={{ currentYear: year, session, dates: data.dates }}
-        onPublished={reload}
-      />
     </>
   );
 }
-export default function Semester() {
-  const [term, setTerm] = useState(""),
-    [data, setData] = useState(null),
+function Editors({ term, kind }) {
+  const { refresh } = useContext(Reminders);
+  const [data, setData] = useState(null),
     [attempt, setAttempt] = useState(0),
     [error, setError] = useState("");
   const reload = () => {
     setData(null);
+    setError("");
     setAttempt((n) => n + 1);
+    refresh();
   };
   useEffect(() => {
     let live = true;
     semester({ term })
       .then((value) => {
-        if (live) {
-          setData(value);
-          setError("");
-        }
+        if (live) setData(value);
       })
       .catch((e) => {
         if (live) setError(e.message);
@@ -543,56 +539,90 @@ export default function Semester() {
       live = false;
     };
   }, [term, attempt]);
-  const [year, session] = (term || data?.term || "/").split("/");
-  const years = data
-    ? Array.from(
-        { length: Number(data.active.currentYear) - 1998 },
-        (_, i) => Number(data.active.currentYear) + 1 - i,
-      )
-    : [];
+  if (error)
+    return (
+      <Alert variant="destructive">
+        {error}{" "}
+        <Button onClick={reload} variant="outline">
+          Retry
+        </Button>
+      </Alert>
+    );
+  return data ? (
+    <Workspace data={data} reload={reload} initialKind={kind} />
+  ) : (
+    <p role="status">Loading semester…</p>
+  );
+}
+
+const tabs = {
+  reminders: "Reminders",
+  imports: "Configuration",
+};
+export default function Semester() {
+  const { data, error, refresh } = useContext(Reminders);
+  const [params, setParams] = useSearchParams();
+  const view = params.get("view");
+  const tab = Object.hasOwn(tabs, view) ? view : "reminders";
+  const selected = params.get("editor");
+  const kind =
+    Object.hasOwn(modes, selected) && selected !== "restore"
+      ? selected
+      : "settings";
+  const term = data?.term;
+  function navigate(term, view, editor) {
+    setParams({ term, view, ...(editor && { editor }) });
+  }
+  function edit(destination) {
+    if (destination === "next") {
+      navigate(adjacentTerm(term), "imports", "calendar");
+    } else navigate(term, "imports", destination);
+  }
   return (
     <div className="admin-page">
       <div className="max-w-[1100px]">
-        <PageHeading
-          title="Semester"
-          description="Manage academic dates and verified imports. Times are in IST."
-        >
-          {data && (
-            <div className="grid grid-cols-[100px_134px] gap-2">
-              <select
-                aria-label="Year"
-                className={select}
-                value={year}
-                onChange={(e) => setTerm(e.target.value + "/" + session)}
-              >
-                {years.map((y) => (
-                  <option key={y}>{y}</option>
-                ))}
-              </select>
-              <select
-                aria-label="Term"
-                className={select}
-                value={session}
-                onChange={(e) => setTerm(year + "/" + e.target.value)}
-              >
-                {sessions.map((s) => (
-                  <option key={s}>{s}</option>
-                ))}
-              </select>
-            </div>
-          )}
-        </PageHeading>
-        {error ? (
+        {error && (
           <Alert variant="destructive">
             {error}{" "}
-            <Button onClick={reload} variant="outline">
+            <Button onClick={refresh} variant="outline">
               Retry
             </Button>
+            {!data && (
+              <Button variant="ghost" onClick={() => setParams({})}>
+                Current semester
+              </Button>
+            )}
           </Alert>
-        ) : data && (!term || term === data.term) ? (
-          <Workspace key={data.term + attempt} data={data} reload={reload} />
+        )}
+        {data ? (
+          <>
+            <SemesterHeading term={term} onTerm={(id) => navigate(id, tab)} />
+            <div className="semester-tabs">
+              {Object.entries(tabs).map(([key, label]) => (
+                <button
+                  type="button"
+                  key={key}
+                  aria-pressed={tab === key}
+                  onClick={() => {
+                    if (tab !== key) navigate(term, key);
+                  }}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+            {tab === "reminders" ? (
+              <Checklist
+                key={term}
+                edit={edit}
+                onTerm={(id) => navigate(id, tab)}
+              />
+            ) : (
+              <Editors key={term + tab + kind} term={term} kind={kind} />
+            )}
+          </>
         ) : (
-          <p role="status">Loading semester…</p>
+          !error && <p role="status">Loading semester…</p>
         )}
       </div>
     </div>

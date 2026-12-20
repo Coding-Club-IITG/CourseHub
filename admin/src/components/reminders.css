@@ -1,0 +1,261 @@
+.admin-sidebar a:has(.semester-count)::after {
+  display: none;
+}
+.semester-count {
+  margin-left: auto;
+  background: var(--ch-ink);
+  color: var(--ch-surface);
+  font-size: 13px;
+  font-weight: 700;
+  border-radius: 20px;
+  min-width: 22px;
+  line-height: 22px;
+  text-align: center;
+  padding: 0 6px;
+}
+.semester-heading {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  font-size: 15px;
+}
+.task-group h2 span {
+  font-size: 13px;
+  border-radius: 5px;
+  padding: 2px 8px;
+  line-height: 20px;
+}
+.done .task-icon {
+  background: var(--ch-success-bg);
+  color: var(--ch-success);
+}
+.overdue .task-icon,
+.task-group.overdue h2 span {
+  background: var(--ch-danger-bg);
+  color: var(--ch-danger);
+}
+.semester-tabs {
+  display: flex;
+  gap: 26px;
+  margin: 14px 0 24px;
+  border-bottom: 1px solid var(--ch-rule);
+}
+.semester-tabs button {
+  color: var(--ch-muted);
+  font-weight: 700;
+  min-height: 48px;
+  border-bottom: 3px solid transparent;
+  margin-bottom: -1px;
+}
+.semester-tabs button[aria-pressed="true"] {
+  border-color: var(--ch-gold);
+  color: var(--ch-ink);
+}
+.semester-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(265px, 30%);
+  gap: 24px;
+  align-items: start;
+}
+.semester-ready {
+  grid-column: 2;
+  grid-row: 1;
+  border: 1px solid var(--ch-rule);
+  padding: 18px 20px;
+  border-radius: 12px;
+  background: var(--ch-surface);
+}
+.semester-ready summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  font-size: 17px;
+  font-weight: 700;
+  gap: 10px;
+  cursor: pointer;
+}
+.semester-ready summary::-webkit-details-marker {
+  display: none;
+}
+.semester-ready progress {
+  width: 100%;
+  height: 7px;
+  border: 0;
+  border-radius: 7px;
+  overflow: hidden;
+  background: var(--ch-subtle);
+  margin-bottom: 6px;
+}
+.semester-ready progress::-webkit-progress-bar {
+  background: var(--ch-subtle);
+}
+.semester-ready progress::-webkit-progress-value {
+  background: var(--ch-gold);
+}
+.semester-ready progress::-moz-progress-bar {
+  background: var(--ch-gold);
+}
+.semester-ready button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 32px;
+  font-size: 14px;
+  text-align: left;
+  width: 100%;
+}
+.semester-ready button:hover {
+  text-decoration: underline;
+}
+.semester-ready button > * {
+  flex: none;
+}
+.task-group {
+  margin-top: 22px;
+}
+.task-group h2 {
+  font-weight: 700;
+  font-size: 18px;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin-bottom: 9px;
+}
+.task-group h2 span,
+.task-icon {
+  background: var(--ch-subtle);
+  color: var(--ch-muted);
+}
+.task-group h2 span {
+  border-radius: 14px;
+}
+.task-group.overdue h2,
+.overdue time {
+  color: var(--ch-danger);
+}
+.today .task-icon {
+  background: var(--ch-warning-bg);
+  color: var(--ch-warning);
+}
+.task-row {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  padding: 16px;
+  width: 100%;
+  text-align: left;
+  line-height: 1.35;
+}
+.task-row:hover {
+  background: var(--ch-subtle);
+}
+.task-row:first-child {
+  border-radius: 11px 11px 0 0;
+}
+.task-row:last-child {
+  border-radius: 0 0 11px 11px;
+}
+.task-row:only-child {
+  border-radius: 11px;
+}
+.task-icon {
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  font-size: 20px;
+  border-radius: 9px;
+  flex: none;
+}
+.task-row > svg,
+.task-row time {
+  flex: none;
+  color: var(--ch-muted);
+}
+.task-row time {
+  font-size: 14px;
+  font-weight: 700;
+}
+.overdue .task-row time {
+  color: var(--ch-danger);
+}
+@media (max-width: 1000px) {
+  .semester-grid {
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+  .semester-ready {
+    grid-column: 1;
+    padding: 0 13px;
+  }
+  .semester-ready summary {
+    min-height: 48px;
+    font-size: 15px;
+  }
+  .semester-ready summary:after {
+    content: "";
+    width: 8px;
+    height: 8px;
+    border: solid currentColor;
+    border-width: 0 1.5px 1.5px 0;
+    transform: rotate(45deg);
+  }
+  .semester-ready[open] summary:after {
+    transform: rotate(225deg);
+  }
+  .semester-ready progress {
+    width: 60px;
+    order: 1;
+    margin: 0;
+  }
+  .semester-ready b {
+    order: 2;
+  }
+  .semester-ready summary span {
+    margin-right: auto;
+  }
+  .semester-ready summary:after {
+    order: 3;
+  }
+  .semester-ready button {
+    min-height: 44px;
+  }
+  .task-group {
+    margin-top: 16px;
+  }
+}
+@media (max-width: 640px) {
+  .semester-heading {
+    font-size: 14px;
+  }
+  .semester-tabs {
+    font-size: 14px;
+    gap: 8px;
+    justify-content: space-between;
+    margin: 12px 0 15px;
+  }
+  .task-row {
+    padding: 14px 12px;
+    gap: 9px;
+  }
+  .task-icon {
+    display: none;
+  }
+  .task-row time {
+    align-self: flex-start;
+    font-size: 13px;
+  }
+  .task-group h2 {
+    font-size: 17px;
+  }
+}
+@media (max-width: 370px) {
+  .semester-ready progress {
+    display: none;
+  }
+  .semester-heading,
+  .semester-tabs {
+    font-size: 13px;
+  }
+}

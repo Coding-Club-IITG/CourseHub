@@ -1,9 +1,11 @@
+import { Reminders } from "@/apis/reminders";
 import { toast } from "../feedback";
 import { LogOutButton, ThemeButton } from "../../../ui/navigation";
 import Masthead from "./masthead";
-import { useRef, useState } from "react";
+import { useContext, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Link, useLocation } from "react-router-dom";
+import { FaDiscord } from "react-icons/fa";
 import { FiMenu, FiX } from "react-icons/fi";
 import { adminLogout } from "@/apis/auth";
 
@@ -25,7 +27,23 @@ const groups = [
   ],
 ];
 
+function DiscordStatus({ online }) {
+  return (
+    <div className="mt-auto pt-3">
+      <div role="status" className="webhook">
+        <FaDiscord aria-hidden="true" />
+        Discord
+        <b className={online ? "online" : "offline"}>
+          {online ? "Online" : "Offline"}
+        </b>
+      </div>
+    </div>
+  );
+}
+
 const Sidebar = () => {
+  const { data, error } = useContext(Reminders);
+  const count = data?.counts.reduce((sum, t) => sum + t.count, 0) ?? 0;
   const { pathname } = useLocation();
   const [open, setOpen] = useState(false);
   const toggle = useRef(null);
@@ -100,6 +118,14 @@ const Sidebar = () => {
                     onClick={() => setOpen(false)}
                   >
                     {label}
+                    {path === "semester" && count > 0 && (
+                      <span
+                        className="semester-count"
+                        aria-label={count + " reminders due"}
+                      >
+                        {count}
+                      </span>
+                    )}
                   </Link>
                 );
               })}
@@ -109,6 +135,7 @@ const Sidebar = () => {
             <ThemeButton placement="menu" />
             <LogOutButton onClick={handleLogout} />
           </div>
+          {(data || error) && <DiscordStatus online={!error && data?.online} />}
         </nav>
       </aside>
     </div>

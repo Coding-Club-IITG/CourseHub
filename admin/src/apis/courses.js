@@ -51,13 +51,10 @@ export const updateCourseName = async (code, newName, newCode) => {
   }
 };
 
-export async function importCourses(file, revision, approved = []) {
+export async function importCourses(file, options) {
   const body = new FormData();
   body.set("file", file);
-  if (revision) {
-    body.set("revision", revision);
-    body.set("approved", JSON.stringify(approved));
-  }
+  body.set("options", JSON.stringify(options));
   const response = await fetch(`${API_BASE_URL}api/admin/courses/upload`, {
     method: "POST",
     credentials: "include",

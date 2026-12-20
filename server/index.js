@@ -20,6 +20,7 @@ import {
   lifecycleLogger,
   opsHttpMiddleware,
 } from "./utils/logger.js";
+import { discordWorker } from "./modules/academic/discord.js";
 import { refreshAcademicData } from "./modules/academic/calendar.js";
 import connectDatabase from "./services/connect-db.js";
 import catchAsync from "./utils/catch-async.js";
@@ -122,6 +123,7 @@ export function shutdown({ signal, error, exitCode }) {
     clearInterval(scheduler);
     await closeServer();
     await Promise.all([
+      discordWorker.stop(),
       thumbnailWorker.stop(),
       uploadWorker.stop(),
       removalWorker.stop(),
@@ -173,6 +175,7 @@ export async function start() {
     30000,
   );
   scheduler.unref();
+  discordWorker.start();
   removalWorker.start();
   uploadWorker.start();
   thumbnailWorker.start();
@@ -181,7 +184,8 @@ export async function start() {
   await new Promise((resolve, reject) => {
     server.once("error", reject);
     // Only nginx needs to reach the production API
-    const host = process.env.NODE_ENV === "production" ? "127.0.0.1" : undefined;
+    const host =
+      process.env.NODE_ENV === "production" ? "127.0.0.1" : undefined;
     server.listen(config.port, host, resolve);
   });
   lifecycleLogger.info("Server ready", {

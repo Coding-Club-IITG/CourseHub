@@ -1,3 +1,4 @@
+import { calendarChecks } from "./reminder-rules.js";
 import {
   academicTerm,
   indianTime,
@@ -5,7 +6,7 @@ import {
   termId,
   windows,
 } from "../../config/academic.js";
-import { defaultStart } from "../../../ui/academic.mjs";
+import { adjacentTerm, defaultStart } from "../../../ui/academic.mjs";
 import { Catalogue, Term } from "./store.js";
 import { Edition } from "../course/registrations.js";
 import { installTitles } from "../../utils/course.js";
@@ -44,14 +45,8 @@ export async function refreshAcademicData() {
   return refreshing;
 }
 export const milestones = [
-  "registration",
-  "lateRegistration",
+  ...calendarChecks,
   "instruction",
-  "adjustment",
-  "firstHalfDrop",
-  "halfRegistration",
-  "fullDrop",
-  "secondHalfDrop",
   "break",
   ...windows,
 ];
@@ -61,10 +56,12 @@ export function calendarDates(rows, term) {
   const prepared = term.endsWith("/Jan-May")
     ? Number(term.slice(0, 4)) - 1 + "-12"
     : term.slice(0, 4) + "-06";
+  const previous = adjacentTerm(term, -1);
   for (const { milestone, scope, startDate, endDate } of rows) {
-    // Continuing students may register in the month before the semester starts
+    // Course selection can close during the preceding term
     const validDay = (day) =>
       inSession(day, term) ||
+      (milestone === "courseSelection" && inSession(day, previous)) ||
       (milestone === "registration" &&
         day.startsWith(prepared + "-") &&
         indianTime(day));

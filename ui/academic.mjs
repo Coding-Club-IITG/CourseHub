@@ -2,6 +2,7 @@ export const timeZone = "Asia/Kolkata";
 export const sessions = ["Jan-May", "July-Nov"];
 export const rollovers = ["01-01", "07-24"];
 export const windows = ["midSem", "endSem"];
+
 export const yearChoices = (year) =>
   Array.from({ length: 5 }, (_, index) => String(Number(year) - index));
 const calendar = new Intl.DateTimeFormat("en-CA", {
@@ -10,6 +11,7 @@ const calendar = new Intl.DateTimeFormat("en-CA", {
   month: "2-digit",
   day: "2-digit",
 });
+
 export function dayInIndia(value = new Date()) {
   if (!value) return "";
   const fields = Object.fromEntries(
@@ -17,6 +19,7 @@ export function dayInIndia(value = new Date()) {
   );
   return [fields.year, fields.month, fields.day].join("-");
 }
+
 export function indianTime(day, clock = "00:00") {
   if (
     !/^\d{4}-\d{2}-\d{2}$/.test(day) ||
@@ -28,10 +31,23 @@ export function indianTime(day, clock = "00:00") {
     ? date
     : null;
 }
+
 export const termId = ({ currentYear, year, session }) =>
   [currentYear ?? year, session].join("/");
+
 export const defaultStart = (term) =>
   term.slice(0, 4) + "-" + rollovers[sessions.indexOf(term.split("/")[1])];
+
+// CourseHub tracks the two regular semesters
+export function adjacentTerm(term, step = 1) {
+  const [year, session] = term.split("/");
+  const position = sessions.indexOf(session) + step;
+  return termId({
+    year: Number(year) + Math.floor(position / sessions.length),
+    session: sessions[(position + sessions.length) % sessions.length],
+  });
+}
+
 export function termAt(now, overrides = {}) {
   const day = dayInIndia(now),
     year = Number(day.slice(0, 4));

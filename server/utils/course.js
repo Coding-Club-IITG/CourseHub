@@ -9,10 +9,10 @@ export function installTitles({ names }) {
   titles = new Map(names);
 }
 
-export function getCourseTitle(code, stored) {
+export function getCourseTitle(code, stored, catalogue = titles) {
   const title = typeof stored === "string" ? stored.trim() : "";
   if (title && !/^name unavailable$/i.test(title)) return title;
-  return titles.get(normalizeCourseCode(code)) || "Name Unavailable";
+  return catalogue.get(normalizeCourseCode(code)) || "Name Unavailable";
 }
 
 export function courseLabel(course) {
