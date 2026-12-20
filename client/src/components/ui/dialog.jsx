@@ -4,6 +4,7 @@ import "../../../../ui/dialog.css";
 import "./dialog.scss";
 
 export function Dialog({
+  ignoreBackdrop = false,
   titleId,
   descriptionId,
   onClose,
@@ -36,7 +37,12 @@ export function Dialog({
       }}
       onClick={(event) => {
         event.stopPropagation();
-        if (backdrop.current && event.target === event.currentTarget && !busy)
+        if (
+          !ignoreBackdrop &&
+          backdrop.current &&
+          event.target === event.currentTarget &&
+          !busy
+        )
           onClose();
       }}
     >

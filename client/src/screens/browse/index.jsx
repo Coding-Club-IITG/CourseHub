@@ -2,7 +2,7 @@ import PageTour from "../../tours";
 import { browsePath } from "../../router-utils/destination";
 import "./styles.scss";
 import Container from "../../components/container";
-import { normalizeCode, isReadOnly } from "../../utils/user-courses";
+import { normalizeCode } from "../../utils/user-courses";
 import Dropdown from "../../components/ui/dropdown";
 import Collapsible from "./components/collapsible";
 import FolderInfo from "./components/folder-info";
@@ -399,7 +399,7 @@ const BrowseScreen = ({ isMobile }) => {
         <PageTour
           key={location.key + tourPage}
           page={tourPage}
-          readOnly={!!isReadOnly(user.user, currCourseCode)}
+          course={currCourseCode}
           br={user.user.isBR}
           empty={!folderData?.children?.length}
         />

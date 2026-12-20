@@ -272,6 +272,7 @@ const FolderInfo = ({
                 {!isReadOnlyCourse && isBR && !canDownload && (
                   <button
                     className="btn primary"
+                    data-tour="add-folder"
                     onClick={handleCreateFolder}
                     disabled={isAdding}
                   >

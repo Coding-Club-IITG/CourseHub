@@ -180,7 +180,10 @@ export function FileCard({
     <div className="file-display" data-tour="file">
       <div className="file-preview">
         {thumbnail ?? <div className="img-preview">{type}</div>}
-        <div className="file-tools">
+        <div
+          className="file-tools"
+          data-tour={pending && canManage ? "pending" : undefined}
+        >
           {canManage && (
             <DeleteItem name={stem} onClick={() => setReview?.("delete")} />
           )}

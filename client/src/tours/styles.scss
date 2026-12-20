@@ -200,3 +200,12 @@
     margin: 28px 0 16px;
   }
 }
+
+.tour-offer {
+  justify-content: space-between;
+  button {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+}

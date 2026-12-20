@@ -1,13 +1,60 @@
 export function steps(
   page,
-  { mobile, empty, previous, exams, readOnly, br, rejected },
+  { mobile, empty, previous, exams, readOnly, br, brSection, rejected },
 ) {
+  if (brSection) {
+    if (page === "profile")
+      return [
+        {
+          target: "contribution",
+          title: "Review a contribution",
+          text: "Select the file name to check its contents and make sure it belongs in this course.",
+          sample: empty,
+        },
+        {
+          target: "review",
+          title: "Approve or reject",
+          text: "Approve publishes the file. For a pending file, Delete opens a rejection dialog where you can leave feedback.",
+          sample: empty,
+        },
+      ];
+    if (page === "browse")
+      return [
+        {
+          target: "new-year",
+          title: "Organise a new year",
+          text: "New Year adds a year to this course. Check for an existing year first.",
+          sample: empty,
+        },
+        {
+          target: "add-folder",
+          title: "Add a folder",
+          text: "Choose whether the new folder will hold files or more folders.",
+          sample: empty,
+        },
+      ];
+    return [
+      {
+        target: "contribute",
+        title: "Publish a file",
+        text: "As a BR, you can publish directly with Add File. Check the course and folder before uploading.",
+        sample: empty,
+      },
+      {
+        target: "pending",
+        title: "Check pending files",
+        text: "Review the file before approving it. You can also review contributions in Profile.",
+        sample: empty || !document.querySelector('[data-tour="pending"]'),
+      },
+    ];
+  }
   if (page === "profile") {
     const name = {
       target: "name",
       title: "Your profile",
       text: "Use the pencil to change the name shown on your profile.",
     };
+    if (br) return [name];
     return [
       name,
       {

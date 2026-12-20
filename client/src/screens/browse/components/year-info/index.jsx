@@ -124,7 +124,11 @@ const YearInfo = ({
             )}
             {course && (
               <div className="year-content year add-year">
-                <button type="button" onClick={() => setShowConfirm(true)}>
+                <button
+                  data-tour="new-year"
+                  type="button"
+                  onClick={() => setShowConfirm(true)}
+                >
                   <span className="text">New Year</span>
                 </button>
                 {showConfirm && (

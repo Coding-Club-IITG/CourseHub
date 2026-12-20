@@ -59,6 +59,12 @@ function SampleCourse({ page, readOnly, br, mobile }) {
       <div className="sample-toolbar">
         <strong data-tour="years">2026 ﹀</strong>
         {files && <span>Lecture Notes</span>}
+        {!files && br && !mobile && (
+          <>
+            <button data-tour="new-year">New Year</button>
+            <button data-tour="add-folder">Add Folder</button>
+          </>
+        )}
         {files && !mobile && (
           <button type="button" data-tour="zip">
             Download
@@ -75,6 +81,8 @@ function SampleCourse({ page, readOnly, br, mobile }) {
           ? ["Lecture notes.pdf", "Stacks and queues.pdf"].map((name, i) => (
               <FileCard
                 key={name}
+                canManage={br && !mobile}
+                pending={br && i === 0}
                 file={{
                   name,
                   size: 123000,
@@ -94,8 +102,28 @@ function SampleCourse({ page, readOnly, br, mobile }) {
   );
 }
 
-function SampleProfile({ mobile }) {
+function SampleProfile({ mobile, brSection }) {
   const at = "2026-09-14T12:00:00+05:30";
+  if (brSection)
+    return (
+      <>
+        <h3>Pending contributions</h3>
+        <ContributionRow target="contribution" at={at} courseCode="CS201">
+          <div className="content">
+            <strong className="file-link">Stacks and queues.pdf</strong>
+            <p>By Mira Das</p>
+          </div>
+          <div className="br_btn" data-tour="review">
+            <button type="button" className="ch-action success">
+              Approve
+            </button>
+            <button type="button" className="ch-action danger">
+              Delete
+            </button>
+          </div>
+        </ContributionRow>
+      </>
+    );
   return (
     <div>
       <h2 data-tour="name">

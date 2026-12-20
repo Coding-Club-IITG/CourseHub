@@ -1,3 +1,4 @@
+import { Dialog } from "../components/ui/dialog";
 import { useCallback, useLayoutEffect, useRef, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { toast } from "../feedback";
@@ -28,22 +29,78 @@ function useProgress() {
   };
 }
 
-export default function Guide({ page, mobile, close, ...options }) {
+export default function Guide({
+  page,
+  mobile,
+  common,
+  extra,
+  close,
+  ...options
+}) {
+  const [phase, setPhase] = useState(common ? "common" : "br");
+  const save = useProgress();
+  const end = (skip) => {
+    if (skip === undefined) {
+      close();
+      return;
+    }
+    const section = phase === "common" ? page : "br-" + page;
+    save((mobile ? "mobile:" : "desktop:") + section);
+    if (phase === "common" && extra) setPhase(skip ? "offer" : "br");
+    else close();
+  };
+  if (phase === "offer")
+    return (
+      <Dialog ignoreBackdrop titleId="br-tour-offer" onClose={() => end(true)}>
+        <div className="ch-dialog-form">
+          <h2 id="br-tour-offer">BR tools</h2>
+          <p>
+            {page === "profile"
+              ? "See how to review contributions."
+              : "See how to manage course material."}
+          </p>
+          <div className="ch-dialog-actions tour-offer">
+            <button className="ch-action secondary" onClick={() => end(true)}>
+              <svg
+                aria-hidden="true"
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                stroke="currentColor"
+                strokeWidth="2"
+                fill="none"
+              >
+                <path d="M5 4l12 8-12 8zM20 4v16" />
+              </svg>{" "}
+              Skip
+            </button>
+            <button className="ch-action" onClick={() => setPhase("br")}>
+              Show me <span aria-hidden="true">›</span>
+            </button>
+          </div>
+        </div>
+      </Dialog>
+    );
+  return (
+    <Section
+      key={phase}
+      page={page}
+      mobile={mobile}
+      close={end}
+      {...options}
+      brSection={phase === "br"}
+    />
+  );
+}
+
+function Section({ page, mobile, close, ...options }) {
   const [list] = useState(() => steps(page, { mobile, ...options }));
   const [index, move] = useState(0);
   const step = list[index];
-  const save = useProgress();
   const latest = useRef();
-  latest.current = { close, save };
+  latest.current = close;
   const [paused, pause] = useState(false);
-  const leave = useCallback(
-    (skip) => {
-      const { save, close } = latest.current;
-      if (skip !== undefined) save((mobile ? "mobile:" : "desktop:") + page);
-      close();
-    },
-    [page, mobile],
-  );
+  const leave = useCallback((skip) => latest.current(skip), []);
   useLayoutEffect(() => {
     const x = window.scrollX,
       y = window.scrollY,

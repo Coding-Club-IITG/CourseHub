@@ -48,7 +48,7 @@ export default function ContributionCard(props) {
         <p>By {contributor}</p>
       </div>
       {props.isBR ? (
-        <div className="br_btn">
+        <div className="br_btn" data-tour="review">
           <button
             type="button"
             className="ch-action success"
