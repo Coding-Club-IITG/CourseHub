@@ -1,4 +1,11 @@
-import { forEachBatch } from "../../utils/for-each-batch.js";
+import {
+  atomic,
+  operation,
+  person,
+  record,
+  finish,
+} from "../operations/record.js";
+
 import { validEmail } from "../../utils/email.js";
 import AppError from "../../utils/app-error.js";
 import { registeredCourses } from "../course/entitlement.js";
@@ -72,27 +79,97 @@ const updateBRs = async (req, res, csv) => {
     seen.add(email);
     results.push({ row, email });
   }
-  await forEachBatch(results, async (entry) => {
-    if (entry.status) return;
-    try {
-      entry.status = (await enroll(entry.email)) ? "added" : "existing";
-    } catch {
-      entry.status = "failed";
-    }
-    delete entry.email;
+  const op = operation(person(req.admin), "BR roster updated", "BR roster", {
+    batch: true,
   });
+  const changes = results.filter((row) => !row.status);
+  // Commit small groups and isolate individual failures if a group fails
+  for (let start = 0; start < changes.length; start += 100) {
+    const part = changes.slice(start, start + 100);
+    try {
+      const inserted = await atomic(async (session) => {
+        const result = await BR.bulkWrite(
+          part.map(({ email }) => ({
+            updateOne: {
+              filter: { email },
+              update: { $setOnInsert: { email } },
+              upsert: true,
+              collation: emailCollation,
+            },
+          })),
+          { session },
+        );
+        if (result.upsertedCount)
+          await record(session, op, {
+            counts: { added: result.upsertedCount },
+          });
+        return result.upsertedIds;
+      });
+      part.forEach((row, i) => {
+        row.status = inserted[i] ? "added" : "existing";
+      });
+    } catch {
+      for (const row of part) {
+        try {
+          row.status = (await grant(row.email, op)) ? "added" : "existing";
+        } catch {
+          row.status = "failed";
+        }
+      }
+    }
+    for (const entry of part) delete entry.email;
+  }
 
   const count = (status) =>
     results.filter((row) => row.status === status).length;
   const addedCount = count("added");
+  if (addedCount)
+    await finish(
+      op,
+      {
+        existing: count("existing"),
+        duplicate: count("duplicate"),
+        failed: count("failed"),
+      },
+      !!count("failed"),
+    );
   const message = `Added ${addedCount} BR${addedCount === 1 ? "" : "s"}. Already registered ${count("existing")}. Duplicate rows ${count("duplicate")}.`;
   return res.status(count("failed") ? 207 : 201).json({ message, results });
 };
 
+async function accessChange(session, email, admin, action) {
+  const student = await User.findOne({ email })
+    .collation(emailCollation)
+    .select("name rollNumber")
+    .session(session)
+    .lean();
+  const affected = student ? person(student) : { name: email };
+  await record(
+    session,
+    operation(person(admin), action, affected.name, { affected }),
+  );
+}
+
+async function grant(email, op, admin) {
+  try {
+    return await atomic(async (session) => {
+      const br = await enroll(email, session);
+      if (br) {
+        if (op) await record(session, op, { counts: { added: 1 } });
+        else await accessChange(session, email, admin, "BR access granted");
+      }
+      return br;
+    });
+  } catch (error) {
+    if (error.code === 11000 && error.keyPattern?.email) return null;
+    throw error;
+  }
+}
+
 const createBR = async (req, res) => {
   const email = checkedEmail(req.body?.email);
   if (!email) throw new AppError(400, "Enter a valid email address.");
-  const br = await enroll(email);
+  const br = await grant(email, null, req.admin);
   if (!br) return res.status(409).json({ error: "BR already exists" });
 
   res.status(201).json({ message: "BR added", br });
@@ -110,7 +187,12 @@ const getAll = async (req, res, next) => {
 const deleteBR = async (req, res) => {
   const email = normalizeEmail(req.body?.email);
   if (!email) return res.status(400).json({ error: "email is required" });
-  const result = await revokeBR(email);
+  const result = await atomic(async (session) => {
+    const revoked = await revokeBR(email, session);
+    if (revoked.deletedCount)
+      await accessChange(session, email, req.admin, "BR access revoked");
+    return revoked;
+  });
   if (!result.deletedCount)
     return res.status(404).json({ error: "BR not found" });
   res.status(200).json({ message: "BR deleted successfully" });
