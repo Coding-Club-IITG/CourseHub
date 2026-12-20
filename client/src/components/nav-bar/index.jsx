@@ -1,7 +1,7 @@
 import { toast } from "../../feedback";
 import { takeDestination } from "../../router-utils/destination";
 import { useState, useEffect, useRef, useId } from "react";
-import { Link } from "react-router-dom";
+import { Link, NavLink } from "react-router-dom";
 import { useDispatch } from "react-redux";
 import { LogoutUser } from "../../actions/user-actions";
 import server from "../../api/server";
@@ -53,11 +53,14 @@ export default function NavBar({ onShare }) {
   const links = (mobile = false) => (
     <>
       <Link className="nav-link" to="/dashboard" onClick={close}>
-        Dashboard
+        Dash<span className="dashboard-suffix">board</span>
       </Link>
       <Link className="nav-link" to="/profile" onClick={close}>
         Profile
       </Link>
+      <NavLink className="nav-link" to="/help" onClick={close}>
+        Help
+      </NavLink>
       {mobile && <ThemeButton placement="menu" />}
       <LogOutButton onClick={logout} />
     </>

@@ -124,3 +124,12 @@
     }
   }
 }
+
+.desktop-nav .nav-link[aria-current="page"] {
+  color: var(--ch-gold);
+}
+@media (min-width: 769px) and (max-width: 900px) {
+  .desktop-nav .dashboard-suffix {
+    display: none;
+  }
+}

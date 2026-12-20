@@ -1,3 +1,5 @@
+import { lazy, Suspense } from "react";
+import Loader from "./components/loader";
 import { useEffect, useSyncExternalStore } from "react";
 import BrowseScreen from "./screens/browse";
 import Dashboard from "./screens/dashboard";
@@ -22,6 +24,8 @@ import "react-toastify/dist/ReactToastify.css";
 import "../../ui/feedback.css";
 import ErrorScreen from "./screens/error";
 
+const Help = lazy(() => import("./screens/help"));
+
 const App = () => {
   const mobile = useSyncExternalStore(subscribeToWidth, isPhone);
   useEffect(() => {
@@ -41,6 +45,14 @@ const App = () => {
           <Route element={<PrivateRoutes />}>
             <Route element={<Dashboard />} path="dashboard" exact />
             <Route element={<ProfilePage />} path="profile" exact />
+            <Route
+              path="help"
+              element={
+                <Suspense fallback={<Loader />}>
+                  <Help />
+                </Suspense>
+              }
+            />
             <Route element={<BrowseScreen isMobile={mobile} />} path="browse" />
             <Route
               element={<BrowseScreen isMobile={mobile} />}

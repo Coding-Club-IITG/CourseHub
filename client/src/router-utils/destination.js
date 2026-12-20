@@ -7,7 +7,8 @@ export function browsePath(code, folderId) {
 }
 
 function internalPath(value) {
-  if (value === "/profile" || value === "/browse") return value;
+  if (value === "/help" || value === "/profile" || value === "/browse")
+    return value;
   const match =
     /^\/browse\/([a-z0-9][a-z0-9._+-]*)(?:\/([a-z0-9_-]+))?\/?$/i.exec(value);
   return match ? browsePath(match[1], match[2]) : null;
