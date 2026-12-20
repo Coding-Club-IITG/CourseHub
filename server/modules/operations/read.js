@@ -1,11 +1,10 @@
 import { Types } from "mongoose";
-import { Operation, Detail, words } from "./record.js";
+import { Operation, Detail, words, pageSize } from "./record.js";
 import { indianTime } from "../../config/academic.js";
 import { courseCode } from "../../utils/content-fields.js";
 import { escapeRegex } from "../../utils/course.js";
 import AppError from "../../utils/app-error.js";
 
-export const pageSize = 40;
 const order = { at: -1, _id: -1 };
 const projection =
   "at expires action actor affected target courses term counts completed cleaned fields";
@@ -257,15 +256,15 @@ export async function detail(req, res) {
   const total = row.fields?.pages ?? 0;
   const result = visible(row, true);
   if (total) {
-    const span = row.action.startsWith("Registrations ") ? 10 : 1;
-    let index = page ?? (row.matchPage ?? 0) * span;
-    check(Number.isSafeInteger(index) && index >= 0 && index < total * span);
+    let index = page ?? row.matchPage ?? 0;
+    check(Number.isSafeInteger(index) && index >= 0 && index < total);
     const part = await Detail.findOne({
       operation: row._id,
-      page: Math.floor(index / span),
+      page: { $lte: index },
       expires: { $gt: new Date() },
     })
-      .select("rows")
+      .sort({ page: -1 })
+      .select("page rows")
       .lean();
     if (!part) throw new AppError(404, "Changes unavailable.");
     if (page == null && row.matchPage != null) {
@@ -274,13 +273,12 @@ export async function detail(req, res) {
       );
       if (hit >= 0) index += Math.floor(hit / pageSize);
     }
-    const offset = (index % span) * pageSize;
-    check(offset < part.rows.length);
+    const offset = (index - part.page) * pageSize;
+    if (offset >= part.rows.length)
+      throw new AppError(404, "Changes unavailable.");
     result.rows = part.rows.slice(offset, offset + pageSize);
     result.page = index;
-    result.more =
-      offset + pageSize < part.rows.length ||
-      Math.floor(index / span) + 1 < total;
+    result.more = index + 1 < total;
   }
   if (row.expires <= new Date())
     throw new AppError(404, "Operation unavailable.");

@@ -1,5 +1,7 @@
 import mongoose, { Schema, model, Types } from "mongoose";
 
+export const pageSize = 40;
+
 const identity = new Schema(
   { id: String, name: String, roll: String, role: String },
   { _id: false },

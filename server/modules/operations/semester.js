@@ -3,6 +3,7 @@ import { termId } from "../../config/academic.js";
 import { columns } from "../academic/validate.js";
 import {
   Detail,
+  pageSize,
   operation,
   person,
   record,
@@ -72,17 +73,19 @@ export function semesterEdit(req, term, previous, changes, kind) {
 }
 
 // Bound both the size of a document and the work done per turn
-export async function preparePages(rows, limit = 40) {
+export async function preparePages(rows, limit = pageSize) {
   const pages = [];
-  let page = [],
+  let index = 0,
+    page = [],
     bytes = 0;
   function push() {
     pages.push({
-      page: pages.length,
+      page: index,
       rows: page,
       rolls: [...new Set(page.map((r) => r.roll).filter(Boolean))],
       courses: [...new Set(page.map((r) => r.course).filter(Boolean))],
     });
+    index += Math.ceil(page.length / pageSize);
     page = [];
     bytes = 0;
   }
@@ -106,10 +109,12 @@ export async function publicationRecord(
   counts,
   fields,
 ) {
+  const last = pages.at(-1);
+  const total = last ? last.page + Math.ceil(last.rows.length / pageSize) : 0;
   await record(
     session,
     { ...op, batch: false },
-    { counts, fields: { ...fields, revision: version, pages: pages.length } },
+    { counts, fields: { ...fields, revision: version, pages: total } },
   );
   if (!pages.length) return;
   // Provisioning may have started this operation before the edition was ready

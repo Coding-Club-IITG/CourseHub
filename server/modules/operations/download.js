@@ -1,13 +1,6 @@
 import { once } from "node:events";
-import { Detail } from "./record.js";
-import {
-  check,
-  entries,
-  filters,
-  objectId,
-  pageSize,
-  visible,
-} from "./read.js";
+import { Detail, pageSize } from "./record.js";
+import { check, entries, filters, objectId, visible } from "./read.js";
 import { dayInIndia } from "../../../ui/academic.mjs";
 
 function parameters(body) {
@@ -77,7 +70,7 @@ export async function download(req, res) {
           await send(
             (index ? "," : "") + JSON.stringify(part.rows).slice(1, -1),
           );
-          index++;
+          index += Math.ceil(part.rows.length / pageSize);
         }
       } finally {
         await parts.close();
