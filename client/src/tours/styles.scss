@@ -117,8 +117,12 @@
       width: 6px;
     }
   }
-  @media (max-height: 480px) {
+  @media (max-height: 500px) {
+    width: min(260px, 100vw - 24px);
     padding: 8px 12px;
+    i {
+      width: 6px;
+    }
     .tour-top,
     .driver-popover-footer {
       margin: 0;
@@ -132,6 +136,7 @@
   position: fixed;
   inset: 0;
   overflow: auto;
+  overscroll-behavior: contain;
   background: var(--ch-page);
   color: var(--ch-ink);
   z-index: var(--ch-layer-overlay);

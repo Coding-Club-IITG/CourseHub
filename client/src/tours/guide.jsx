@@ -93,7 +93,7 @@ export default function Guide({
   );
 }
 
-function Section({ page, mobile, close, ...options }) {
+function Section({ page, mobile, close, restorePrevious, ...options }) {
   const [list] = useState(() => {
     const items = steps(page, { mobile, ...options });
     return options.practice && page !== "dashboard"
@@ -126,12 +126,18 @@ function Section({ page, mobile, close, ...options }) {
     const root = step.sample
       ? document.querySelector(".tour-sample")
       : document;
-    const target = root?.querySelector('[data-tour="' + step.target + '"]');
+    let target = root?.querySelector('[data-tour="' + step.target + '"]');
+    if (
+      step.target === "courses" &&
+      target?.offsetHeight > window.innerHeight - 240
+    )
+      target = target.querySelector(".coursecard") || target;
     if (!target?.getClientRects().length) {
       leave();
       return;
     }
-    const previous = step.target === "previous" ? target.ariaExpanded : null;
+    const previous =
+      step.target === "previous" && !step.sample ? target.ariaExpanded : null;
     const cleanup = spotlight({
       target,
       step,
@@ -144,14 +150,10 @@ function Section({ page, mobile, close, ...options }) {
     });
     return () => {
       cleanup();
-      if (
-        previous !== null &&
-        target.isConnected &&
-        target.ariaExpanded !== previous
-      )
-        target.click();
+      if (previous !== null && target.isConnected)
+        restorePrevious?.(previous === "true");
     };
-  }, [index, step, paused, leave, list]);
+  }, [index, step, paused, leave, list, restorePrevious]);
   return step.sample ? (
     <Sample page={page} mobile={mobile} {...options} />
   ) : null;

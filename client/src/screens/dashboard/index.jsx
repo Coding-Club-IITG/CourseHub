@@ -144,6 +144,7 @@ const Dashboard = () => {
                   : undefined
               }
               previous={!!user.user.previousCourses?.length}
+              restorePrevious={setShowPrevious}
               empty={!user.user.courses.length}
               exams={!!schedule}
             />

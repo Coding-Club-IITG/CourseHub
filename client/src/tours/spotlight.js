@@ -80,6 +80,8 @@ export function spotlight({
       if (last) primary.prepend(icon("m4 12 5 5L20 6"));
       else primary.append(icon("m9 5 7 7-7 7"));
       primary.setAttribute("aria-label", last ? "Done" : "Next");
+      if (!step.safe) card.setAttribute("aria-modal", "true");
+      card.removeAttribute("aria-labelledby");
       card.setAttribute(
         "aria-label",
         (step.sample ? "Sample screen. " : "") +
@@ -144,11 +146,16 @@ export function spotlight({
     behavior: "instant",
   });
   tour.drive();
+  // Keep background controls out of the accessibility tree during modal steps
+  const root = document.getElementById("root");
+  const blockPage = !step.safe && root && !root.inert;
+  if (blockPage) root.inert = true;
   const frame = requestAnimationFrame(() =>
     primary?.focus({ preventScroll: true }),
   );
   return () => {
     cancelAnimationFrame(frame);
+    if (blockPage) root.inert = false;
     observer.disconnect();
     for (const type of events) window.removeEventListener(type, guard, true);
     tour.destroy();
