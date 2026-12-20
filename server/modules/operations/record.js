@@ -36,7 +36,7 @@ const summary = new Schema(
     person: [String],
     material: [String],
   },
-  { versionKey: false },
+  { versionKey: false, autoIndex: false },
 );
 const detail = new Schema(
   {
@@ -48,12 +48,18 @@ const detail = new Schema(
     rolls: [String],
     courses: [String],
   },
-  { versionKey: false },
+  { versionKey: false, autoIndex: false },
 );
 for (const schema of [summary, detail])
   schema.index({ expires: 1 }, { expireAfterSeconds: 0 });
 const order = { at: -1, _id: -1 };
 summary.index(order);
+summary.index(
+  { "fields.pages": 1, ...order },
+  {
+    partialFilterExpression: { "fields.pages": { $gt: 0 } },
+  },
+);
 for (const key of [
   "action",
   "courses",
@@ -63,6 +69,8 @@ for (const key of [
   "material",
 ])
   summary.index({ [key]: 1, ...order });
+for (const field of ["action", "term"])
+  summary.index({ [field]: 1, expires: -1 });
 detail.index({ operation: 1, page: 1 }, { unique: true });
 for (const key of ["rolls", "courses"])
   detail.index({ [key]: 1, at: -1, operation: -1 });

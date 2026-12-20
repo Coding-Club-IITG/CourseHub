@@ -210,6 +210,16 @@ export function visible(row, withFiles = false) {
   };
 }
 
+// One index entry per choice, even when several months of changes are visible
+async function choices(field) {
+  const rows = await Operation.aggregate([
+    { $sort: { [field]: 1, expires: -1 } },
+    { $group: { _id: "$" + field, deadline: { $first: "$expires" } } },
+    { $match: { deadline: { $gt: new Date() }, _id: { $ne: null } } },
+  ]);
+  return rows.map(({ _id }) => _id);
+}
+
 export async function search(req, res) {
   const { filters: input, before, until, options } = req.body ?? {};
   const criteria = filters(input);
@@ -217,10 +227,10 @@ export async function search(req, res) {
   check(horizon <= new Date());
   const result = { items: [], until: horizon, next: null };
   if (options === true) {
-    const active = { expires: { $gt: new Date() } };
-    [result.actions, result.terms] = await Promise.all(
-      ["action", "term"].map((field) => Operation.distinct(field, active)),
-    );
+    [result.actions, result.terms] = await Promise.all([
+      choices("action"),
+      choices("term"),
+    ]);
   }
   let last;
   for await (const row of entries(criteria, {
