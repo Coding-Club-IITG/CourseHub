@@ -1,3 +1,4 @@
+import { Bell } from "../notifications";
 import { toast } from "../../feedback";
 import { takeDestination } from "../../router-utils/destination";
 import { useState, useEffect, useRef, useId } from "react";
@@ -73,6 +74,7 @@ export default function NavBar({ onShare }) {
         </Link>
         <ThemeButton />
         <SearchBar />
+        <Bell />
         <div className="navlinks desktop-nav">{links()}</div>
         <div
           className="phone-nav"

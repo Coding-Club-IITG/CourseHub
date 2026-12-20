@@ -1,0 +1,80 @@
+.notice-panel {
+  overflow-wrap: anywhere;
+  --ch-focus: var(--ch-info);
+  button {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    cursor: pointer;
+    color: inherit;
+    font: var(--ch-meta);
+    font-weight: 700;
+    min-height: var(--ch-touch);
+    background: none;
+    border: none;
+    padding: 0;
+  }
+  button:disabled {
+    color: var(--ch-muted);
+    cursor: default;
+  }
+  button:not(:disabled):hover {
+    background: var(--ch-subtle);
+  }
+  button:focus-visible {
+    outline-offset: -3px;
+  }
+  header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    padding: 10px 16px;
+  }
+  h2 {
+    font: var(--ch-section);
+  }
+  .notice-item {
+    width: 100%;
+    align-items: flex-start;
+    text-align: left;
+    padding: 16px 20px;
+    gap: 12px;
+    font: var(--ch-body);
+    border-top: 1px solid var(--ch-rule);
+  }
+  svg,
+  .unread {
+    flex: none;
+  }
+  .notice-item svg {
+    margin-top: 3px;
+  }
+  small,
+  strong {
+    display: block;
+  }
+  small {
+    font: var(--ch-meta);
+    color: var(--ch-muted);
+    margin-top: 5px;
+  }
+  .unread {
+    width: 8px;
+    height: 8px;
+    background: var(--ch-info);
+    margin: 8px 0 0 auto;
+    border-radius: 50%;
+  }
+  > p,
+  .notice-detail {
+    padding: 16px;
+  }
+  .notice-detail p {
+    white-space: pre-wrap;
+    margin-top: 12px;
+  }
+  .more {
+    margin: auto;
+  }
+}
