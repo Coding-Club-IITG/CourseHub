@@ -22,7 +22,7 @@ router.get("/", authenticate("+tours"), catchAsync(getUser));
 router.put(
   "/tours",
   privateResponse,
-  isAuthenticated,
+  authenticate("_id email"),
   sameAccount,
   finishSection,
 );

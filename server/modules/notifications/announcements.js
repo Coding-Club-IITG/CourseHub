@@ -92,7 +92,7 @@ router.post(
 );
 export default router;
 
-export async function unreadNotices(user) {
+export async function unreadNotices(user, countOnly = false) {
   const [filter, seen] = await Promise.all([
     visible(user),
     Receipt.distinct("notice", {
@@ -100,10 +100,12 @@ export async function unreadNotices(user) {
       expires: { $gt: new Date() },
     }),
   ]);
+  const unread = { ...filter, _id: { $nin: seen } };
+  if (countOnly) return Announcement.countDocuments(unread);
   return {
     filter,
     seen,
-    ids: await Announcement.distinct("_id", { ...filter, _id: { $nin: seen } }),
+    ids: await Announcement.distinct("_id", unread),
   };
 }
 

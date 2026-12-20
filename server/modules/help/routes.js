@@ -1,5 +1,5 @@
 import { Router } from "express";
-import isAuthenticated from "../../middleware/is-authenticated.js";
+import { authenticate } from "../../middleware/is-authenticated.js";
 import isAdmin from "../../middleware/is-admin.js";
 import { budget, limited } from "../../middleware/request-limits.js";
 import { privateResponse, requireInput, sameAccount } from "./input.js";
@@ -8,7 +8,7 @@ import { listRequests, detail, pendingCount, submit } from "./requests.js";
 
 function routes(admin) {
   const router = Router();
-  router.use(privateResponse, admin ? isAdmin : isAuthenticated);
+  router.use(privateResponse, admin ? isAdmin : authenticate("_id"));
   if (!admin) router.use(sameAccount);
   const account = (req) => String((req.admin ?? req.user)._id);
   const writes = budget(account, admin ? 90 : 15, 6);

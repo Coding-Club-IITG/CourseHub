@@ -1,5 +1,5 @@
 import { Router } from "express";
-import isAuthenticated from "../../middleware/is-authenticated.js";
+import { authenticate } from "../../middleware/is-authenticated.js";
 import { budget, limited } from "../../middleware/request-limits.js";
 import {
   objectId,
@@ -7,12 +7,15 @@ import {
   requireInput,
   sameAccount,
 } from "../help/input.js";
-import User from "../user/user.model.js";
 import { Summary, Announcement } from "./models.js";
 import { unreadNotices, readNotices } from "./announcements.js";
 
 const router = Router();
-router.use(privateResponse, isAuthenticated, sameAccount);
+router.use(
+  privateResponse,
+  authenticate("_id email inboxRevision"),
+  sameAccount,
+);
 const limit = budget((req) => String(req.user._id), 120, 8);
 const active = (owner) => ({ owner, expires: { $gt: new Date() } });
 const personalCount = (owner) =>
@@ -20,9 +23,9 @@ const personalCount = (owner) =>
 async function count(user) {
   const [n, notices] = await Promise.all([
     personalCount(user._id),
-    unreadNotices(user),
+    unreadNotices(user, true),
   ]);
-  return n + notices.ids.length;
+  return n + notices;
 }
 const pageSize = 20;
 const order = { updated: -1, _id: -1 };
@@ -54,8 +57,7 @@ router.post(
   limited(async (req, res) => {
     const owner = req.user._id;
     const filter = pageFilter(req.body?.cursor);
-    const [user, notices, total, rows] = await Promise.all([
-      User.findById(owner).select("inboxRevision").lean(),
+    const [notices, total, rows] = await Promise.all([
       unreadNotices(req.user),
       personalCount(owner),
       Summary.find({ ...active(owner), ...filter })
@@ -93,7 +95,7 @@ router.post(
     res.json({
       count: total + notices.ids.length,
       items,
-      snapshot: { revision: user?.inboxRevision ?? 0, notices: notices.ids },
+      snapshot: { revision: req.user.inboxRevision ?? 0, notices: notices.ids },
       cursor:
         merged.length > pageSize ? { at: +last.updated, id: last._id } : null,
     });
