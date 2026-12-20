@@ -70,22 +70,20 @@ export async function handleContribution(req, res) {
   const reason =
     action === "reject" ? rejectionReason(req.body.reason) : undefined;
   const ids = files.map((f) => f.id);
-  const [batch, records] = await Promise.all([
+  const paths = new Set();
+  const [batch, records, membership, affected] = await Promise.all([
     Contribution.findOne({ _id: submission, files: { $all: ids } })
       .select("courseCode")
       .lean(),
     FileModel.find({ _id: { $in: ids }, isVerified: { $ne: true } })
       .select("fileId name isVerified contributor")
       .lean(),
+    targetCourses(ids, { files: true, paths }),
+    contributor(ids),
   ]);
   const byId = new Map(records.map((file) => [String(file._id), file]));
   if (!batch || files.some((f) => byId.get(f.id)?.name !== f.name))
     throw changed();
-  const paths = new Set();
-  const [membership, affected] = await Promise.all([
-    targetCourses(ids, { files: true, paths }),
-    contributor(ids),
-  ]);
   const courses = [
     ...new Set([...membership.values()].flatMap((codes) => [...codes])),
   ];
@@ -94,7 +92,7 @@ export async function handleContribution(req, res) {
     action === "approve" ? "Files approved" : "Files rejected",
     batch.courseCode,
     {
-      batch: true,
+      batch: files.length > 1,
       targetId: submission,
       courses,
       affected,
@@ -112,27 +110,29 @@ export async function handleContribution(req, res) {
   });
   const count = files.length - skipped.length;
   if (!count) throw changed();
-  const values = skipped.map((id) => ({
-    id,
-    name: visibleFilename(byId.get(id)),
-    result: "Skipped",
-  }));
-  await Operation.updateOne(
-    { _id: op._id },
-    {
-      $set: {
-        "counts.skipped": skipped.length,
-        ...(!skipped.length && { completed: new Date() }),
-      },
-      ...(values.length && {
-        $push: { files: { $each: values } },
-        $addToSet: {
-          material: { $each: values.flatMap((f) => words(f.name)) },
+  if (op.batch) {
+    const values = skipped.map((id) => ({
+      id,
+      name: visibleFilename(byId.get(id)),
+      result: "Skipped",
+    }));
+    await Operation.updateOne(
+      { _id: op._id, expires: { $gt: new Date() } },
+      {
+        $set: {
+          "counts.skipped": skipped.length,
+          ...(!skipped.length && { completed: new Date() }),
         },
-      }),
-    },
-    { writeConcern: { w: "majority" } },
-  );
+        ...(values.length && {
+          $push: { files: { $each: values } },
+          $addToSet: {
+            material: { $each: values.flatMap((f) => words(f.name)) },
+          },
+        }),
+      },
+      { writeConcern: { w: "majority" } },
+    );
+  }
   const cleanupPending = action === "reject" ? count : 0;
   res
     .status(skipped.length ? 207 : cleanupPending ? 202 : 200)
