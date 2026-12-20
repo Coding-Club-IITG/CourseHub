@@ -37,6 +37,7 @@ const message = new Schema(
     admin: String,
     action: String,
     key: String,
+    referenceCode: String,
     revision: Number,
     at: Date,
     text: String,

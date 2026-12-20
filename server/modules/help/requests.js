@@ -200,7 +200,7 @@ export const submit = (action) => async (req, res) => {
       const saved = thread.reference;
       const same = create
         ? thread.subject === subject &&
-          saved?.code === reference?.code &&
+          previous.referenceCode === reference?.code &&
           String(saved?.path) === String(reference?.path)
         : String(previous.request) === id && previous.revision === revision + 1;
       if (!same || text !== previous.text)
@@ -272,6 +272,7 @@ export const submit = (action) => async (req, res) => {
           admin: req.admin?.userId,
           action,
           key,
+          referenceCode: reference?.code,
           text,
           revision: thread.revision,
           at: now,

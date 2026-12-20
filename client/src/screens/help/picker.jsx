@@ -15,6 +15,7 @@ function cachedLevel(courses, { code, path }) {
     if (!item) return;
     labels.push(item.name);
   }
+  if (item?.hasMore && item.childType !== "File") return;
   const children = item?.childType === "File" ? [] : item?.children;
   if (!Array.isArray(children) || children.some((f) => !f?._id || !f?.name))
     return;
