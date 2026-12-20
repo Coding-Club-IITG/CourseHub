@@ -57,13 +57,13 @@ export default function Announcements() {
   const [error, setError] = useState("");
   const [version, refresh] = useState(0);
   const keep = useRef();
+  const editing = !!draft;
   useEffect(() => {
     if (remove) keep.current?.focus();
   }, [remove]);
   useEffect(() => {
     let active = true;
-    if (!draft) {
-      setItems(null);
+    if (!editing) {
       api("")
         .then((data) => {
           if (active) setItems(data.items);
@@ -75,8 +75,9 @@ export default function Announcements() {
     return () => {
       active = false;
     };
-  }, [version, !!draft]);
+  }, [version, editing]);
   function list() {
+    setItems(null);
     setRemove(null);
     setDraft(null);
     setPreview(false);
