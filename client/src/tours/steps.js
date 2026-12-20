@@ -1,4 +1,31 @@
-export function steps(page, { mobile, empty, previous, exams, readOnly, br }) {
+export function steps(
+  page,
+  { mobile, empty, previous, exams, readOnly, br, rejected },
+) {
+  if (page === "profile") {
+    const name = {
+      target: "name",
+      title: "Your profile",
+      text: "Use the pencil to change the name shown on your profile.",
+    };
+    return [
+      name,
+      {
+        target: "contribution",
+        title: "Your contributions",
+        text: "Pending files are waiting for review. Verified files are available to other students.",
+        sample: empty,
+      },
+      {
+        target: "rejected",
+        title: "Try again",
+        text: mobile
+          ? "Check the feedback on rejected files. Open Profile on desktop to retry an upload."
+          : "Check the feedback on rejected files. When available, Retry takes you to the original folder.",
+        sample: !rejected,
+      },
+    ];
+  }
   if (page === "browse" || page === "files") {
     const share = {
       target: mobile ? "menu" : "share",

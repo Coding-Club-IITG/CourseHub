@@ -47,7 +47,7 @@ const FrontBanner = () => {
     <Container color={"dark"}>
       <div className="front_banner">
         <div className="banner_text">
-          <div className="texts">
+          <div className="texts" data-tour="name">
             <div className="sub_head">
               <span>MY PROFILE</span>
             </div>

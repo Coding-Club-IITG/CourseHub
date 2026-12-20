@@ -8,9 +8,15 @@ import { useState } from "react";
 
 const datePattern = date.compile("DD MMM YYYY   hh:mm A");
 
-export function ContributionRow({ at, courseCode, children, className = "" }) {
+export function ContributionRow({
+  at,
+  courseCode,
+  children,
+  target,
+  className = "",
+}) {
   return (
-    <div className={`main_card ${className}`}>
+    <div data-tour={target} className={`main_card ${className}`}>
       <div className="path">
         <p>{date.format(new Date(at), datePattern)}</p>
         {courseCode && <p>{courseCode}</p>}
@@ -24,7 +30,11 @@ export default function ContributionCard(props) {
   const [review, setReview] = useState(null);
   const { stem, extension, contributor } = fileDetails(props.file);
   return (
-    <ContributionRow at={props.uploadDate} courseCode={props.courseCode}>
+    <ContributionRow
+      target="contribution"
+      at={props.uploadDate}
+      courseCode={props.courseCode}
+    >
       <div className="content">
         <a
           className="file-link"

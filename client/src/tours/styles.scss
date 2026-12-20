@@ -191,3 +191,12 @@
     grid-template-columns: repeat(auto-fit, minmax(min(42%, 180px), 210px));
   }
 }
+.tour-sample.profile {
+  h2 {
+    font: var(--ch-heading);
+  }
+  h3 {
+    font: var(--ch-section);
+    margin: 28px 0 16px;
+  }
+}

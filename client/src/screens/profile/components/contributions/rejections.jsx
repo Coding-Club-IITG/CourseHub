@@ -48,7 +48,12 @@ export function RejectionCard({ row, onClear }) {
     }
   }
   return (
-    <ContributionRow at={at} courseCode={courseCode} className="rejection">
+    <ContributionRow
+      target="rejected"
+      at={at}
+      courseCode={courseCode}
+      className="rejection"
+    >
       <div className="content">
         <div className="file-title">
           <strong>{title}</strong>

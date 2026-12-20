@@ -1,3 +1,4 @@
+import PageTour from "../../../../tours";
 import { ReviewPages } from "../../../../../../ui/review-pages";
 import { useReviewPages } from "../../../../../../ui/use-review-pages";
 import { RejectionCard, useRejections } from "./rejections";
@@ -98,6 +99,17 @@ function ContributionList({ isBR }) {
   return (
     <Container color={"light"}>
       <div className="c_content">
+        {!isBR &&
+          result &&
+          !result.error &&
+          !feedback.loading &&
+          !feedback.failed && (
+            <PageTour
+              page="profile"
+              empty={!items.length}
+              rejected={!!feedback.rows.length}
+            />
+          )}
         {isBR && feedback.rows.length > 0 && (
           <>
             <div className="sub_head">

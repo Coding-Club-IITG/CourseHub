@@ -1,3 +1,5 @@
+import { ContributionRow } from "../screens/profile/components/contributions/contribution-card";
+import { FileStatus } from "../components/ui/file-status";
 import { FileCard } from "../screens/browse/components/file-display";
 import { ItemName } from "../screens/browse/components/item-name";
 import { useState } from "react";
@@ -91,6 +93,61 @@ function SampleCourse({ page, readOnly, br, mobile }) {
     </>
   );
 }
+
+function SampleProfile({ mobile }) {
+  const at = "2026-09-14T12:00:00+05:30";
+  return (
+    <div>
+      <h2 data-tour="name">
+        Mira Das{" "}
+        <svg
+          aria-hidden="true"
+          width="20"
+          height="20"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+        >
+          <path d="m15 5 4 4M3 21l5-1L21 7l-4-4L4 16Z" />
+        </svg>
+      </h2>
+      <h3>Your Contributions</h3>
+      <div data-tour="contribution">
+        {["Stacks and queues.pdf", "Lecture notes.pdf"].map((name, i) => (
+          <ContributionRow key={name} at={at} courseCode="CS201">
+            <div className="content">
+              <strong className="file-link">{name}</strong>
+              <p>By Mira Das</p>
+            </div>
+            <FileStatus verified={i === 1} />
+          </ContributionRow>
+        ))}
+      </div>
+      <ContributionRow
+        className="rejection"
+        target="rejected"
+        at={at}
+        courseCode="CS201"
+      >
+        <div className="content">
+          <div className="file-title">
+            <strong>Week 1.pdf</strong>
+            <span className="state-tag rejected">Rejected</span>
+          </div>
+          <p className="comment">
+            Page 2 is missing. Please upload the complete file.
+          </p>
+        </div>
+        {!mobile && (
+          <button type="button" className="ch-action">
+            Retry
+          </button>
+        )}
+      </ContributionRow>
+    </div>
+  );
+}
 export default function Sample({ page, ...options }) {
   return createPortal(
     <div className={"tour-sample " + page}>
@@ -98,6 +155,8 @@ export default function Sample({ page, ...options }) {
       <div className="sample-content">
         {page === "dashboard" ? (
           <SampleDashboard />
+        ) : page === "profile" ? (
+          <SampleProfile {...options} />
         ) : (
           <SampleCourse page={page} {...options} />
         )}
