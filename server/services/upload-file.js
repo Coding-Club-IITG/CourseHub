@@ -81,6 +81,8 @@ async function send(row, path, signal) {
 }
 
 async function attach(row, checkpoint, signal) {
+  // A committed upload only needs its receipt if the worker restarts
+  if (row.attached) return;
   if (!row.remoteId) {
     const item = await lookup(row, signal);
     // After repeated misses, only the browser can resend the file
