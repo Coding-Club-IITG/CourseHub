@@ -59,7 +59,7 @@ export default function NavBar({ onShare }) {
       <Link className="nav-link" to="/profile" onClick={close}>
         Profile
       </Link>
-      <NavLink className="nav-link" to="/help" onClick={close}>
+      <NavLink data-tour="help" className="nav-link" to="/help" onClick={close}>
         Help
       </NavLink>
       {mobile && <ThemeButton placement="menu" />}
@@ -92,6 +92,7 @@ export default function NavBar({ onShare }) {
           <button
             type="button"
             className="mobile-menu-toggle"
+            data-tour="menu"
             ref={toggle}
             aria-label="Navigation menu"
             aria-controls={id}

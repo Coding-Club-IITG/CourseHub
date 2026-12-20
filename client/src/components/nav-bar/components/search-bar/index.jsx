@@ -93,6 +93,7 @@ export default function SearchBar() {
     <div
       role="search"
       className={`course-search ${open ? "open" : ""}`}
+      data-tour="search"
       onKeyDown={onKeyDown}
       onBlur={(e) => {
         if (!e.currentTarget.contains(e.relatedTarget)) setOpen(false);

@@ -1,3 +1,4 @@
+import PageTour from "../../tours";
 import { daysUntil, examDay, nextDayDelay } from "../../utils/exam-schedule";
 import "./styles.scss";
 import Container from "../../components/container";
@@ -36,7 +37,7 @@ const Dashboard = () => {
   const navigate = useNavigate();
   const user = useSelector((state) => state.user);
 
-  const [examInfo, setExamInfo] = useState(null);
+  const [examInfo, setExamInfo] = useState(undefined);
   const [today, setToday] = useState(examDay);
   const { dates, schedule } = examInfo ?? {};
   const midSem = daysUntil(dates?.midSem, today),
@@ -127,6 +128,16 @@ const Dashboard = () => {
     <div className="App dashboard">
       <div>
         <NavBar />
+        {examInfo !== undefined &&
+          !user.user.refresh?.current &&
+          !user.user.refresh?.history && (
+            <PageTour
+              page="dashboard"
+              previous={!!user.user.previousCourses?.length}
+              empty={!user.user.courses.length}
+              exams={!!schedule}
+            />
+          )}
         <Container color={"dark"}>
           <Space amount={20} />
           <div className="split">
@@ -151,7 +162,7 @@ const Dashboard = () => {
           <Space amount={50} />
           <SubHeading text={"MY COURSES"} color={"light"} type={"bold"} />
           <Space amount={20} />
-          <div className="coursecard-container">
+          <div className="coursecard-container" data-tour="courses">
             {!user.user.courses.length && (
               <p className="courses-empty">
                 No courses for this semester. Add a course below to browse its
@@ -196,6 +207,7 @@ const Dashboard = () => {
               <button
                 type="button"
                 className="course-toggle subheading bold light"
+                data-tour="previous"
                 aria-expanded={showPrevious}
                 onClick={() => setShowPrevious(!showPrevious)}
               >

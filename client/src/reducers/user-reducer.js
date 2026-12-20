@@ -37,7 +37,18 @@ const UserReducer = (
         action.type === "UPDATE_CURRENT_COURSES"
           ? { courses: action.payload.courses }
           : { previousCourses };
-      return { ...state, user: { ...state.user, ...lists } };
+      return {
+        ...state,
+        user: {
+          ...state.user,
+          ...lists,
+          refresh: {
+            ...state.user.refresh,
+            [action.type === "UPDATE_CURRENT_COURSES" ? "current" : "history"]:
+              false,
+          },
+        },
+      };
     }
     case "UPDATE_READONLY_COURSES":
       return {

@@ -100,6 +100,7 @@ export function Bell() {
       <button
         type="button"
         className="notification-bell"
+        data-tour="bell"
         aria-expanded={open}
         aria-label={"Notifications, " + count + " unread"}
         onClick={() => setOpen(!open)}
