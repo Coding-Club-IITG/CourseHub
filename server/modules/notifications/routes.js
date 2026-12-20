@@ -8,21 +8,31 @@ import {
   sameAccount,
 } from "../help/input.js";
 import User from "../user/user.model.js";
-import { Summary } from "./models.js";
+import { Summary, Announcement } from "./models.js";
+import { unreadNotices, readNotices } from "./announcements.js";
 
 const router = Router();
 router.use(privateResponse, isAuthenticated, sameAccount);
 const limit = budget((req) => String(req.user._id), 120, 8);
 const active = (owner) => ({ owner, expires: { $gt: new Date() } });
-const count = (owner) =>
+const personalCount = (owner) =>
   Summary.countDocuments({ ...active(owner), unread: true });
+async function count(user) {
+  const [n, notices] = await Promise.all([
+    personalCount(user._id),
+    unreadNotices(user),
+  ]);
+  return n + notices.ids.length;
+}
 const pageSize = 20;
+const order = { updated: -1, _id: -1 };
 
 router.get(
   "/count",
-  limited(async (req, res) => {
-    res.json({ count: await count(req.user._id) });
-  }, limit),
+  limited(
+    async (req, res) => res.json({ count: await count(req.user) }),
+    limit,
+  ),
 );
 
 function pageFilter(cursor) {
@@ -44,32 +54,48 @@ router.post(
   limited(async (req, res) => {
     const owner = req.user._id;
     const filter = pageFilter(req.body?.cursor);
-    const user = await User.findById(owner).select("inboxRevision").lean();
-    const snapshot = user?.inboxRevision ?? 0;
-    const [total, rows] = await Promise.all([
-      count(owner),
+    const [user, notices, total, rows] = await Promise.all([
+      User.findById(owner).select("inboxRevision").lean(),
+      unreadNotices(req.user),
+      personalCount(owner),
       Summary.find({ ...active(owner), ...filter })
         .select(
           "kind source course status approved rejected updated unread revision",
         )
-        .sort({ updated: -1, _id: -1 })
+        .sort(order)
         .limit(pageSize + 1)
         .lean(),
     ]);
-    const items = rows
-      .slice(0, pageSize)
-      .map((row) => ({
+    const shared = await Announcement.find({ ...notices.filter, ...filter })
+      .select("title updated")
+      .sort(order)
+      .limit(pageSize + 1)
+      .lean();
+    const read = new Set(notices.seen.map(String));
+    const merged = [
+      ...rows.map((row) => ({
         ...row,
         approved: row.approved?.length,
         rejected: row.rejected?.length,
-      }));
+      })),
+      ...shared.map((n) => ({
+        ...n,
+        kind: "notice",
+        unread: !read.has(String(n._id)),
+      })),
+    ];
+    merged.sort(
+      (a, b) =>
+        b.updated - a.updated || String(b._id).localeCompare(String(a._id)),
+    );
+    const items = merged.slice(0, pageSize);
     const last = items.at(-1);
     res.json({
-      count: total,
+      count: total + notices.ids.length,
       items,
-      snapshot,
+      snapshot: { revision: user?.inboxRevision ?? 0, notices: notices.ids },
       cursor:
-        rows.length > pageSize ? { at: +last.updated, id: last._id } : null,
+        merged.length > pageSize ? { at: +last.updated, id: last._id } : null,
     });
   }, limit),
 );
@@ -78,29 +104,34 @@ const mark = [{ $set: { readRevision: "$revision", unread: false } }];
 router.post(
   "/read",
   limited(async (req, res) => {
-    const { id, revision } = req.body ?? {};
-    requireInput(
-      objectId(id) && Number.isSafeInteger(revision) && revision > 0,
-    );
-    const owner = req.user._id;
-    await Summary.updateOne({ ...active(owner), _id: id, revision }, mark, {
-      updatePipeline: true,
-    });
-    res.json({ count: await count(owner) });
+    const { id, revision, kind } = req.body ?? {};
+    requireInput(objectId(id));
+    let notice;
+    if (kind === "notice") notice = await readNotices(req.user, [id], true);
+    else {
+      requireInput(Number.isSafeInteger(revision) && revision > 0);
+      await Summary.updateOne(
+        { ...active(req.user._id), _id: id, revision },
+        mark,
+        { updatePipeline: true },
+      );
+    }
+    res.json({ count: await count(req.user), notice });
   }, limit),
 );
+
 router.post(
   "/read-all",
   limited(async (req, res) => {
-    const { snapshot } = req.body ?? {};
-    requireInput(Number.isSafeInteger(snapshot) && snapshot >= 0);
-    const owner = req.user._id;
+    const { revision, notices } = req.body?.snapshot ?? {};
+    requireInput(Number.isSafeInteger(revision) && revision >= 0);
+    await readNotices(req.user, notices);
     await Summary.updateMany(
-      { ...active(owner), unread: true, revision: { $lte: snapshot } },
+      { ...active(req.user._id), unread: true, revision: { $lte: revision } },
       mark,
       { updatePipeline: true },
     );
-    res.json({ count: await count(owner) });
+    res.json({ count: await count(req.user) });
   }, limit),
 );
 export default router;

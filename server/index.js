@@ -1,4 +1,5 @@
 import "dotenv/config";
+import announcements from "./modules/notifications/announcements.js";
 import notifications from "./modules/notifications/routes.js";
 import { studentHelp, adminHelp } from "./modules/help/routes.js";
 import { prepareInbox, removeThreads } from "./modules/help/models.js";
@@ -72,6 +73,7 @@ app.use("/api/search", searchRoutes);
 app.use("/api/event", eventRoutes);
 app.use("/api/contribution", contributionRoutes);
 app.use("/api/notifications", notifications);
+app.use("/api/admin/announcements", announcements);
 app.use("/api/help", studentHelp);
 app.use("/api/admin/help", adminHelp);
 app.use("/api/admin", adminRoutes);
