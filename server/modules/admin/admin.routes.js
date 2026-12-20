@@ -1,3 +1,4 @@
+import { search, detail } from "../operations/read.js";
 import { retireCourse, previewRetirement } from "../course/retirement.js";
 import { mountDelivery } from "../file/delivery.js";
 import {
@@ -29,6 +30,12 @@ import { overview, upload, stagePart, action } from "../academic/imports.js";
 import { discordWorker } from "../academic/discord.js";
 import { reminderList, updateReminder } from "../academic/reminders.js";
 const router = express.Router();
+router.use("/operations", isAdmin, (_req, res, next) => {
+  res.set("Cache-Control", "private, no-store");
+  next();
+});
+router.post("/operations/search", catchAsync(search));
+router.post("/operations/detail", catchAsync(detail));
 router.get(
   "/semester/reminders",
   isAdmin,
