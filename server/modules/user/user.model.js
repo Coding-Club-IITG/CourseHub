@@ -5,6 +5,7 @@ import { getRandomColor } from "../../utils/generate-random-color.js";
 import { normalizeCourseCode } from "../../utils/course.js";
 
 const userSchema = Schema({
+  inboxRevision: { type: Number, select: false },
   instituteId: { type: String, select: false, unique: true, sparse: true },
   name: { type: String, required: true },
   email: { type: String, required: true, unique: true },
