@@ -72,7 +72,7 @@ export async function handleContribution(req, res) {
   const ids = files.map((f) => f.id);
   const [batch, records] = await Promise.all([
     Contribution.findOne({ _id: submission, files: { $all: ids } })
-      .select("uploadedBy courseCode parentFolder")
+      .select("courseCode")
       .lean(),
     FileModel.find({ _id: { $in: ids }, isVerified: { $ne: true } })
       .select("fileId name isVerified contributor")
@@ -81,9 +81,13 @@ export async function handleContribution(req, res) {
   const byId = new Map(records.map((file) => [String(file._id), file]));
   if (!batch || files.some((f) => byId.get(f.id)?.name !== f.name))
     throw changed();
-  const paths = await targetCourses(ids, { files: true });
+  const paths = new Set();
+  const [membership, affected] = await Promise.all([
+    targetCourses(ids, { files: true, paths }),
+    contributor(ids),
+  ]);
   const courses = [
-    ...new Set([...paths.values()].flatMap((codes) => [...codes])),
+    ...new Set([...membership.values()].flatMap((codes) => [...codes])),
   ];
   const op = operation(
     person(req.admin),
@@ -93,7 +97,8 @@ export async function handleContribution(req, res) {
       batch: true,
       targetId: submission,
       courses,
-      affected: await contributor(ids),
+      affected,
+      paths,
     },
   );
   const skipped = [];

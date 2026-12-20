@@ -56,7 +56,7 @@ function snapshot(parent) {
   };
 }
 
-async function attach(Model, parent, nodes, actor) {
+async function attach(Model, parent, nodes, actor, paths) {
   const root = nodes.at(-1);
   return editSiblings([parent], root.name, null, () =>
     atomic(async (session) => {
@@ -76,9 +76,10 @@ async function attach(Model, parent, nodes, actor) {
         operation(actor, action, root.name, {
           targetId: root._id,
           courses: root.courses,
-          names: [root.name, parent.name],
+          paths,
+          names: [root.name],
         }),
-        { fields: { parent: parent.name }, counts: { folders: nodes.length } },
+        { counts: { folders: nodes.length } },
       );
       return root;
     }),
@@ -89,6 +90,7 @@ export async function addFolder(
   { name, parentFolder, childType },
   courses,
   actor,
+  paths,
 ) {
   if (!["Folder", "File"].includes(childType))
     throw new AppError(400, "Invalid child type");
@@ -108,6 +110,7 @@ export async function addFolder(
       }),
     ],
     actor,
+    paths,
   );
 }
 
@@ -122,7 +125,12 @@ export async function addYear({ course, name }, actor) {
   return attach(CourseModel, parent, buildYear(name, code), actor);
 }
 
-export async function changeFolderName({ folderId, newName }, courses, actor) {
+export async function changeFolderName(
+  { folderId, newName },
+  courses,
+  actor,
+  paths,
+) {
   const name = folderName(newName);
   const parents = await FolderModel.find({
     childType: "Folder",
@@ -157,6 +165,7 @@ export async function changeFolderName({ folderId, newName }, courses, actor) {
           operation(actor, "Folder renamed", name, {
             courses: [...courses],
             targetId: folderId,
+            paths,
             names: [before.name, name],
           }),
           { fields: { previous: before.name, current: name } },

@@ -13,17 +13,18 @@ export async function authorizeDestination(
   parentFolder,
   courseCode,
   impact,
+  paths,
 ) {
-  const [destination, paths, eligible, br] = await Promise.all([
+  const [destination, codes, eligible, br] = await Promise.all([
     FolderModel.exists({ _id: parentFolder, childType: "File" }),
-    coursesForTarget(parentFolder),
+    coursesForTarget(parentFolder, { paths }),
     registeredCourses([user.rollNumber]),
     registeredBR(user.email),
   ]);
-  if (!destination || !paths.has(courseCode) || !overlaps(eligible, paths)) {
+  if (!destination || !codes.has(courseCode) || !overlaps(eligible, codes)) {
     throw new AppError(403, "Not eligible to contribute to this folder");
   }
-  if (impact) impact.push(...paths);
+  if (impact) impact.push(...codes);
   return br;
 }
 

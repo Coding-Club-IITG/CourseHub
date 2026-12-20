@@ -16,7 +16,8 @@ async function plan(req) {
 
   const file = type === "file";
   // A BR can delete a shared item through any course they manage
-  const courses = await coursesForTarget(id, { files: file });
+  const paths = new Set();
+  const courses = await coursesForTarget(id, { files: file, paths });
   if (!req.admin && !overlaps(req.managedCourses, courses))
     throw new AppError(403, "Deletion not permitted");
 
@@ -67,6 +68,7 @@ async function plan(req) {
     ids,
     folders,
     records,
+    paths,
     impact: {
       revision,
       courses: affected,
@@ -88,7 +90,7 @@ export async function deleteNode(req, res) {
   if (typeof revision !== "string")
     throw new AppError(400, "Review the deletion first");
   // Check for new links or files since the preview
-  const { ids, folders, records, impact } = await plan(req);
+  const { ids, folders, records, paths, impact } = await plan(req);
   const keys = [...ids, ...records.map((record) => String(record._id))];
   if (revision !== impact.revision || keys.some((id) => deleting.has(id)))
     throw new AppError(409, "Item changed. Review the deletion again.");
@@ -107,6 +109,7 @@ export async function deleteNode(req, res) {
     folder ? "Folder deleted" : pending ? "File rejected" : "File deleted",
     folders[0]?.name,
     {
+      paths,
       batch: folder,
       bulk: folder,
       single: !folder,

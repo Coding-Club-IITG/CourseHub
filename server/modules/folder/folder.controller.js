@@ -12,7 +12,12 @@ import {
 
 async function createFolder(req, res) {
   return res.json(
-    await addFolder(req.body, req.targetCourses, person(req.user, "BR")),
+    await addFolder(
+      req.body,
+      req.targetCourses,
+      person(req.user, "BR"),
+      req.targetPaths,
+    ),
   );
 }
 
@@ -49,6 +54,7 @@ async function renameFolder(req, res) {
       req.body.data,
       req.targetCourses,
       person(req.user, "BR"),
+      req.targetPaths,
     ),
   );
 }

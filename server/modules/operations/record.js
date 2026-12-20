@@ -175,10 +175,14 @@ export async function record(
     expires,
     performer: keys(op.actor),
   };
+  const folders = [...(op.paths ?? [])].filter(Boolean).sort();
+  if (folders.length) insert["fields.folder"] = folders.join(", ");
   const add = {};
   for (const [key, items] of Object.entries({
     person: [...keys(affected), ...(op.people ?? []).flatMap(words)],
-    material: [...(op.names ?? []), ...names, file?.name].flatMap(words),
+    material: [...folders, ...(op.names ?? []), ...names, file?.name].flatMap(
+      words,
+    ),
     courses: [...(op.courses ?? []), ...courses],
   })) {
     if (items.length) add[key] = { $each: [...new Set(items)] };

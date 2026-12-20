@@ -97,12 +97,14 @@ async function attach(row, checkpoint, signal) {
     .select("name email rollNumber")
     .lean();
   if (!user) throw conflict();
-  const courses = [];
+  const courses = [],
+    paths = new Set();
   const direct = await authorizeDestination(
     user,
     draft.parentFolder,
     draft.courseCode,
     courses,
+    paths,
   );
   const verified = row.verified && direct;
   signal.throwIfAborted();
@@ -182,6 +184,7 @@ async function attach(row, checkpoint, signal) {
         at: first,
         courses,
         names: [folder.name],
+        paths,
       });
       const result = verified ? "Published" : "Pending";
       await record(session, op, {

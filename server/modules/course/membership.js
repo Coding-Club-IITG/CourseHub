@@ -11,32 +11,42 @@ export function belongsToCourse(folder, code) {
 }
 
 // Every folder on the path to the root must include the course code
-function reachableCodes({ courses, parents, roots, _id }) {
+function reachableCodes({ courses, parents, roots, _id, name }, paths) {
   const allowed = new Set();
   for (const root of roots) {
     const code = normalizeCourseCode(root.code);
     if (!belongsToCourse({ courses }, code)) continue;
     const reachable = new Set([String(_id)]);
     const byChild = new Map();
+    const labels = paths && new Map([[String(_id), name]]);
     for (const parent of parents) {
       if (!belongsToCourse(parent, code)) continue;
       for (const child of parent.children) {
         const key = String(child);
         if (!byChild.has(key)) byChild.set(key, []);
-        byChild.get(key).push(String(parent._id));
+        byChild.get(key).push(parent);
       }
     }
     for (const id of reachable) {
-      for (const parent of byChild.get(id) || []) reachable.add(parent);
+      for (const parent of byChild.get(id) || []) {
+        const key = String(parent._id);
+        if (reachable.has(key)) continue;
+        reachable.add(key);
+        labels?.set(key, parent.name + " / " + labels.get(id));
+      }
     }
-    if (root.children.some((id) => reachable.has(String(id))))
+    for (const id of root.children) {
+      if (!reachable.has(String(id))) continue;
       allowed.add(code);
+      if (!paths) break;
+      paths.add(labels.get(String(id)));
+    }
   }
   return allowed;
 }
 
 // Check access in one query per batch by walking up to the course roots
-export async function targetCourses(ids, { files = false } = {}) {
+export async function targetCourses(ids, { files = false, paths } = {}) {
   const targets = [...new Set(ids.map(String))]
     .filter((id) => /^[0-9a-f]{24}$/i.test(id))
     .map((id) => new Types.ObjectId(id));
@@ -51,6 +61,7 @@ export async function targetCourses(ids, { files = false } = {}) {
     {
       $project: {
         courses: 1,
+        ...(paths && { name: 1 }),
         targets: files
           ? { $setIntersection: ["$children", targets] }
           : ["$_id"],
@@ -79,8 +90,10 @@ export async function targetCourses(ids, { files = false } = {}) {
     {
       $project: {
         courses: 1,
+        ...(paths && { name: 1 }),
         targets: 1,
         "parents._id": 1,
+        ...(paths && { "parents.name": 1 }),
         "parents.children": 1,
         "parents.courses": 1,
         roots: 1,
@@ -88,7 +101,7 @@ export async function targetCourses(ids, { files = false } = {}) {
     },
   ]);
   for (const hit of hits) {
-    const codes = reachableCodes(hit);
+    const codes = reachableCodes(hit, paths);
     for (const target of hit.targets) {
       const key = String(target);
       if (!result.has(key)) result.set(key, new Set());

@@ -11,6 +11,7 @@ export async function verifyFile(req, res, next) {
     const id = req.params.id;
     const op = operation(person(req.user, "BR"), "File approved", "", {
       single: true,
+      paths: req.targetPaths,
       targetId: id,
       courses: [...req.targetCourses],
       affected: await contributor([id]),
@@ -43,9 +44,10 @@ export const getAllFiles = async (req, res, next) => {
 
 export const renameFile = async (req, res, next) => {
   try {
-    const file = await FileModel.findById(req.params.id)
-      .select("name contributor")
-      .lean();
+    const [file, affected] = await Promise.all([
+      FileModel.findById(req.params.id).select("name contributor").lean(),
+      contributor([req.params.id]),
+    ]);
     if (!file) throw new AppError(404, "File not found");
     const name = renamedFile(file, req.body?.newName);
     await atomic(async (session) => {
@@ -63,6 +65,8 @@ export const renameFile = async (req, res, next) => {
           session,
           operation(person(req.user, "BR"), "File renamed", current, {
             targetId: file._id,
+            affected,
+            paths: req.targetPaths,
             courses: [...req.targetCourses],
             names: [previous, current],
           }),

@@ -35,13 +35,15 @@ export function manageTarget(
     const id = select(req);
     if (typeof id !== "string" || !/^[a-f0-9]{24}$/i.test(id))
       return res.sendStatus(400);
-    const courses = await coursesForTarget(id, { files });
+    const paths = new Set();
+    const courses = await coursesForTarget(id, { files, paths });
     if (
       !overlaps(req.managedCourses, courses) ||
       (withinCourse && !courses.has(normalizeCourseCode(req.body.course)))
     )
       return denied(res);
     req.targetCourses = courses;
+    req.targetPaths = paths;
     next();
   };
 }
