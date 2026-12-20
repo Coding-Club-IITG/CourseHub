@@ -1,4 +1,66 @@
-export function steps(page, { mobile, empty, previous, exams }) {
+export function steps(page, { mobile, empty, previous, exams, readOnly, br }) {
+  if (page === "browse" || page === "files") {
+    const share = {
+      target: mobile ? "menu" : "share",
+      title: "Share this location",
+      text: mobile
+        ? "Choose Share from the menu to copy a link. Anyone opening it needs to sign in."
+        : "Share a link to this folder or the whole course. Anyone opening it needs to sign in.",
+    };
+    const items =
+      page === "browse"
+        ? [
+            {
+              target: "years",
+              title: "Switch years",
+              text: mobile
+                ? "Use the course and year menus to find older papers."
+                : "The newest year opens first. Choose an earlier year for older papers.",
+            },
+            {
+              target: "folder",
+              title: "Open a folder",
+              text: "The count includes files in subfolders.",
+            },
+            share,
+          ]
+        : [
+            {
+              target: "file",
+              title: "Preview or download",
+              text: "View opens a file in another tab. Use the download icon to save a copy.",
+            },
+            ...(!mobile
+              ? [
+                  {
+                    target: "zip",
+                    title: "Download a folder",
+                    text: "Save this folder as a ZIP file. For large folders, download smaller parts.",
+                  },
+                ]
+              : []),
+            share,
+            ...(!br && !mobile && !readOnly
+              ? [
+                  {
+                    target: "contribute",
+                    title: "Share your notes",
+                    text: "Open Contribute to send files for review. Check Profile for updates.",
+                  },
+                ]
+              : []),
+          ];
+    if (page === "files" && (readOnly || mobile))
+      items[0].text += readOnly
+        ? " Shortcuts under Others are read-only."
+        : " Uploads are available on desktop.";
+    const sample =
+      empty ||
+      !document.querySelector(
+        '[data-tour="' + (page === "files" ? "file" : "folder") + '"]',
+      );
+    return items.map((item) => ({ ...item, sample }));
+  }
   if (page === "dashboard")
     return [
       {

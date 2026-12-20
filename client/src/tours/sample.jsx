@@ -1,3 +1,5 @@
+import { FileCard } from "../screens/browse/components/file-display";
+import { ItemName } from "../screens/browse/components/item-name";
 import { useState } from "react";
 import { createPortal } from "react-dom";
 import CourseCard from "../screens/dashboard/components/course-card";
@@ -36,12 +38,69 @@ function SampleDashboard() {
   );
 }
 
-export default function Sample({ page }) {
+function SampleCourse({ page, readOnly, br, mobile }) {
+  const files = page === "files";
+  return (
+    <>
+      <div className="sample-toolbar">
+        <h2>CS201 · Data Structures</h2>
+        {mobile ? (
+          <button type="button" data-tour="menu" aria-label="Menu">
+            •••
+          </button>
+        ) : (
+          <button type="button" data-tour="share">
+            Share
+          </button>
+        )}
+      </div>
+      <div className="sample-toolbar">
+        <strong data-tour="years">2026 ﹀</strong>
+        {files && <span>Lecture Notes</span>}
+        {files && !mobile && (
+          <button type="button" data-tour="zip">
+            Download
+          </button>
+        )}
+        {files && !mobile && !readOnly && (
+          <button type="button" data-tour="contribute">
+            {br ? "Add File" : "Contribute"}
+          </button>
+        )}
+      </div>
+      <div className="sample-items">
+        {files
+          ? ["Lecture notes.pdf", "Stacks and queues.pdf"].map((name, i) => (
+              <FileCard
+                key={name}
+                file={{
+                  name,
+                  size: 123000,
+                  contributor: "Mira Das",
+                  isVerified: true,
+                }}
+              />
+            ))
+          : ["Lecture Notes", "Past Papers"].map((name, i) => (
+              <div key={name} className="browse-folder" data-tour="folder">
+                <ItemName name={name} kind="folder" />
+                <span className="file-count">{i + 2} files</span>
+              </div>
+            ))}
+      </div>
+    </>
+  );
+}
+export default function Sample({ page, ...options }) {
   return createPortal(
     <div className={"tour-sample " + page}>
       <div className="sample-label">CourseHub · Sample screen</div>
       <div className="sample-content">
-        {page === "dashboard" && <SampleDashboard />}
+        {page === "dashboard" ? (
+          <SampleDashboard />
+        ) : (
+          <SampleCourse page={page} {...options} />
+        )}
       </div>
     </div>,
     document.body,

@@ -1,7 +1,8 @@
+import PageTour from "../../tours";
 import { browsePath } from "../../router-utils/destination";
 import "./styles.scss";
 import Container from "../../components/container";
-import { normalizeCode } from "../../utils/user-courses";
+import { normalizeCode, isReadOnly } from "../../utils/user-courses";
 import Dropdown from "../../components/ui/dropdown";
 import Collapsible from "./components/collapsible";
 import FolderInfo from "./components/folder-info";
@@ -333,6 +334,14 @@ const BrowseScreen = ({ isMobile }) => {
     folderData?.hasMore ||
     (folderId && pendingFolder === folderId && folderData?._id !== folderId);
 
+  const tourReady =
+    ready &&
+    !loadingFolder &&
+    (folderId
+      ? folderData?._id === folderId
+      : !allYears.length ||
+        folderData?._id === allYears[currYear ?? allYears.length - 1]?._id);
+  const tourPage = folderData?.childType === "File" ? "files" : "browse";
   const panel = (
     <>
       {ready && !loadingFolder && (
@@ -386,11 +395,20 @@ const BrowseScreen = ({ isMobile }) => {
   return (
     <Container color={"light"} type={"fluid"}>
       <NavBar onShare={ready ? openShare : undefined} />
+      {tourReady && (
+        <PageTour
+          key={location.key + tourPage}
+          page={tourPage}
+          readOnly={!!isReadOnly(user.user, currCourseCode)}
+          br={user.user.isBR}
+          empty={!folderData?.children?.length}
+        />
+      )}
       <div className="controller">
         {isMobile ? (
           <>
             <div className="mobile-content">
-              <div className="mobile-dropdowns-compact">
+              <div data-tour="years" className="mobile-dropdowns-compact">
                 <div className="dropdown-group-compact">
                   <Dropdown
                     label="Course"

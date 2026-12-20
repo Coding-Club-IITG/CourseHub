@@ -164,3 +164,30 @@
   color: var(--ch-warning);
   border-radius: 4px;
 }
+
+.tour-sample {
+  .sample-toolbar {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+    align-items: center;
+    margin-bottom: 28px;
+  }
+  .sample-toolbar :is(h2, strong) {
+    margin-right: auto;
+    font: var(--ch-section);
+  }
+  .sample-toolbar button {
+    font: var(--ch-label);
+    background: var(--ch-surface);
+    color: var(--ch-ink);
+    border: 1px solid var(--ch-border);
+    border-radius: var(--ch-radius-control);
+    padding: 10px 14px;
+  }
+  .sample-items {
+    display: grid;
+    gap: 16px;
+    grid-template-columns: repeat(auto-fit, minmax(min(42%, 180px), 210px));
+  }
+}

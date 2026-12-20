@@ -71,7 +71,7 @@ const YearInfo = ({
   return (
     <>
       <div>
-        <div className="year-content">
+        <div data-tour="years" className="year-content">
           {course &&
             course.map((year, idx) => {
               const fileCount = getSubtreeFileCount(year, isBR);

@@ -229,13 +229,19 @@ const FolderInfo = ({
 
         {!isMobileView && (
           <div className="main-actions">
-            <button type="button" className="btn" onClick={onShare}>
+            <button
+              type="button"
+              data-tour="share"
+              className="btn"
+              onClick={onShare}
+            >
               <span className="icon share-icon" />
               Share
             </button>
             {folderId && (
               <>
                 <button
+                  data-tour="zip"
                   className="btn download"
                   onClick={() => downloadAndSaveFolder(folderId, name)}
                   title={
@@ -251,7 +257,11 @@ const FolderInfo = ({
                 </button>
 
                 {!isReadOnlyCourse && canDownload && (
-                  <button className="btn primary" onClick={contributionHandler}>
+                  <button
+                    data-tour="contribute"
+                    className="btn primary"
+                    onClick={contributionHandler}
+                  >
                     <span className="icon plus-icon"></span>
                     <span className="text">
                       {isBR ? "Add File" : "Contribute"}

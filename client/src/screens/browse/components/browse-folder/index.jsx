@@ -48,7 +48,7 @@ const BrowseFolder = ({ name, subject, folderData, isMobileView = false }) => {
 
   return (
     <>
-      <div className="browse-folder">
+      <div className="browse-folder" data-tour="folder">
         <ItemName
           name={name}
           id={folderData._id}

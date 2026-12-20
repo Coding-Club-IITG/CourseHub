@@ -90,5 +90,7 @@ export default function Guide({ page, mobile, close, ...options }) {
         target.click();
     };
   }, [index, step, paused, leave, list]);
-  return step.sample ? <Sample page={page} /> : null;
+  return step.sample ? (
+    <Sample page={page} mobile={mobile} {...options} />
+  ) : null;
 }
