@@ -72,7 +72,7 @@ export function semesterEdit(req, term, previous, changes, kind) {
 }
 
 // Bound both the size of a document and the work done per turn
-export async function preparePages(rows) {
+export async function preparePages(rows, limit = 40) {
   const pages = [];
   let page = [],
     bytes = 0;
@@ -89,7 +89,7 @@ export async function preparePages(rows) {
   for (let i = 0; i < rows.length; i++) {
     if (i && i % 2000 === 0) await yieldToRequests();
     const size = Buffer.byteLength(JSON.stringify(rows[i]));
-    if (page.length && (page.length === 40 || bytes + size > 512 * 1024))
+    if (page.length && (page.length === limit || bytes + size > 512 * 1024))
       push();
     bytes += size;
     page.push(rows[i]);
@@ -118,9 +118,9 @@ export async function publicationRecord(
     .session(session)
     .lean();
   const common = { operation: op._id, at, expires: expiry(at) };
-  for (let i = 0; i < pages.length; i += 100) {
+  for (let i = 0; i < pages.length; i += 10) {
     const documents = pages
-      .slice(i, i + 100)
+      .slice(i, i + 10)
       .map((page) => ({ ...common, ...page }));
     await Detail.insertMany(documents, { session, ordered: true });
   }
