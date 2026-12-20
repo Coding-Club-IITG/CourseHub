@@ -70,55 +70,68 @@ const courseReferences = [
   "previousCourses.courses",
 ];
 
-async function renameStudentCourses(codeRegex, course, op) {
-  const students = User.find({
-    $or: courseReferences.map((path) => ({ [path + ".code"]: codeRegex })),
-  })
+// Commit each batch of references with its counts
+async function updateReferences(Model, filter, op, update) {
+  const rows = Model.find(filter)
     .select("_id")
     .sort({ _id: 1 })
     .lean()
     .cursor();
-
-  // Leave concurrent changes to other courses intact
-  const batch = [];
+  const ids = [];
   async function flush() {
-    const ids = batch.map((user) => user._id);
     await atomic(async (session) => {
-      const counts = {};
-      for (const path of courseReferences) {
-        const nested = path === "previousCourses.courses";
-        const entry = nested
-          ? "previousCourses.$[term].courses.$[course]"
-          : path + ".$[course]";
-        const arrayFilters = [{ "course.code": codeRegex }];
-        if (nested) {
-          arrayFilters.push({
-            "term.courses": { $elemMatch: { code: codeRegex } },
-          });
-        }
-        const update = await User.updateMany(
-          { _id: { $in: ids }, [path + ".code"]: codeRegex },
-          {
-            $set: {
-              [entry + ".code"]: course.code,
-              [entry + ".name"]: course.name,
-            },
-          },
-          { session, arrayFilters },
-        );
-        if (update.modifiedCount)
-          counts[path.replace(".", "_")] = update.modifiedCount;
-      }
+      const counts = await update({ _id: { $in: ids } }, session);
       if (Object.keys(counts).length) await record(session, op, { counts });
     });
-    batch.length = 0;
+    ids.length = 0;
   }
+  for await (const row of rows) {
+    ids.push(row._id);
+    if (ids.length === 500) await flush();
+  }
+  if (ids.length) await flush();
+}
 
-  for await (const student of students) {
-    batch.push(student);
-    if (batch.length === 500) await flush();
-  }
-  if (batch.length) await flush();
+async function renameStudentCourses(
+  codeRegex,
+  course,
+  op,
+  codeChanged = false,
+) {
+  const paths = codeChanged
+    ? [...courseReferences, "favourites"]
+    : courseReferences;
+  const filter = {
+    $or: paths.map((path) => ({ [path + ".code"]: codeRegex })),
+  };
+  await updateReferences(User, filter, op, async (batch, session) => {
+    const counts = {};
+    for (const path of paths) {
+      const nested = path === "previousCourses.courses";
+      const entry = nested
+        ? "previousCourses.$[term].courses.$[course]"
+        : path + ".$[course]";
+      const arrayFilters = [{ "course.code": codeRegex }];
+      if (nested) {
+        arrayFilters.push({
+          "term.courses": { $elemMatch: { code: codeRegex } },
+        });
+      }
+      const update = await User.updateMany(
+        { ...batch, [path + ".code"]: codeRegex },
+        {
+          $set: {
+            [entry + ".code"]: course.code,
+            ...(path !== "favourites" && { [entry + ".name"]: course.name }),
+          },
+        },
+        { session, arrayFilters },
+      );
+      if (update.modifiedCount)
+        counts[path.replace(".", "_")] = update.modifiedCount;
+    }
+    return counts;
+  });
 }
 
 export async function renameCourse(req, res, next) {
@@ -180,6 +193,7 @@ export async function renameCourse(req, res, next) {
           fields: {
             previousCode: previous.code,
             currentCode: target,
+            ...(target !== code && { reserved: code }),
             previous: previous.name,
             current: name,
           },
@@ -189,27 +203,17 @@ export async function renameCourse(req, res, next) {
     return changed;
   });
   if (target !== code) {
-    await atomic(async (session) => {
-      const favourites = await User.updateMany(
-        { "favourites.code": codeRegex },
-        { $set: { "favourites.$[f].code": target } },
-        { session, arrayFilters: [{ "f.code": codeRegex }] },
-      );
-      const batches = await Contribution.updateMany(
-        { courseCode: codeRegex },
+    const filter = { courseCode: codeRegex };
+    await updateReferences(Contribution, filter, op, async (batch, session) => {
+      const result = await Contribution.updateMany(
+        { ...batch, ...filter },
         { courseCode: target },
         { session },
       );
-      if (favourites.modifiedCount || batches.modifiedCount)
-        await record(session, op, {
-          counts: {
-            favourites: favourites.modifiedCount,
-            submissions: batches.modifiedCount,
-          },
-        });
+      return result.modifiedCount ? { submissions: result.modifiedCount } : {};
     });
   }
-  await renameStudentCourses(codeRegex, course, op);
+  await renameStudentCourses(codeRegex, course, op, target !== code);
   await finish(op);
   res.json(course);
 }
