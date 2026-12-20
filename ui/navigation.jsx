@@ -6,7 +6,7 @@ const appearance = window.courseHubAppearance;
 export function LogOutButton({ onClick }) {
   return (
     <button type="button" className="nav-link" onClick={onClick}>
-      Log Out
+      Logout
     </button>
   );
 }
