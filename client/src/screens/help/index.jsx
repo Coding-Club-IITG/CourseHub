@@ -1,3 +1,4 @@
+import Tours from "./tours";
 import { useMemo, useState } from "react";
 import { useSelector } from "react-redux";
 import { useLocation } from "react-router-dom";
@@ -102,6 +103,7 @@ function HelpPage({ account, initial }) {
                 </div>
               </header>
               <div className="help-columns">
+                <Tours />
                 <div>
                   <section>
                     <h2>Common questions</h2>

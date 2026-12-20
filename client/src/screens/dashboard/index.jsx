@@ -61,6 +61,7 @@ const Dashboard = () => {
   };
 
   const { state } = useLocation();
+  const practice = state?.practice === performance.timeOrigin;
   const [catalogQuery, setCatalogQuery] = useState(null);
   useEffect(() => {
     if (typeof state?.catalogQuery === "string") {
@@ -133,6 +134,15 @@ const Dashboard = () => {
           !user.user.refresh?.history && (
             <PageTour
               page="dashboard"
+              replay={
+                practice
+                  ? () =>
+                      navigate("/help", {
+                        replace: true,
+                        state: { fromPractice: true },
+                      })
+                  : undefined
+              }
               previous={!!user.user.previousCourses?.length}
               empty={!user.user.courses.length}
               exams={!!schedule}

@@ -15,6 +15,10 @@ export function timeLabel(at) {
 }
 
 const paths = {
+  dashboard: "M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z",
+  file: "M5 2h9l5 5v15H5zM14 2v6h5M8 12h8M8 16h8",
+  profile:
+    "M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M16 7a4 4 0 1 0-8 0 4 4 0 1 0 8 0",
   folder:
     "M2 6a2 2 0 0 1 2-2h5l3 3h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2Z",
   send: "M22 2 2 10l9 3 3 9 8-20Zm0 0L11 13",

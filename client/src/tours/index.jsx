@@ -1,16 +1,18 @@
 import { normalizeCode } from "../utils/user-courses";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import { useSelector } from "react-redux";
 import { isPhone, subscribeToWidth } from "../../../ui/feedback";
 import { toast } from "../feedback";
 
 // Freeze the layout and eligible sections for this visit
-export default function PageTour({ page, course, ...options }) {
+export default function PageTour({ page, course, replay, ...options }) {
   const user = useSelector((s) => s.user.user);
   const { tours = [] } = user;
   const [mobile] = useState(isPhone);
 
   const [visit] = useState(() => {
+    if (replay)
+      return { common: !options.br, extra: !!options.br, readOnly: false };
     const layout = mobile ? "mobile:" : "desktop:";
     const matches = (item) =>
       normalizeCode(item.code) === normalizeCode(course);
@@ -26,11 +28,16 @@ export default function PageTour({ page, course, ...options }) {
     return { common, extra, readOnly };
   });
   const [active, setActive] = useState(visit.common || visit.extra);
+  const finish = useRef();
+  finish.current = () => {
+    setActive(false);
+    replay?.();
+  };
   const [Guide, setGuide] = useState(null);
   useEffect(() => {
     if (!active) return;
     let mounted = true;
-    const unsubscribe = subscribeToWidth(() => setActive(false));
+    const unsubscribe = subscribeToWidth(() => finish.current());
     import("./guide")
       .then((module) => {
         if (
@@ -38,13 +45,17 @@ export default function PageTour({ page, course, ...options }) {
           document.querySelector(
             "dialog[open],.notice-panel,.course-search.open,.exam-schedule-overlay,.nav-menu:not([hidden])",
           )
-        )
+        ) {
+          if (mounted) finish.current();
           return;
+        }
         setGuide(() => module.default);
       })
       .catch(() => {
-        if (mounted)
+        if (mounted) {
+          finish.current();
           toast.warning("Couldn’t load the tour. You can try again in Help.");
+        }
       });
     return () => {
       mounted = false;
@@ -58,7 +69,8 @@ export default function PageTour({ page, course, ...options }) {
       mobile={mobile}
       {...options}
       {...visit}
-      close={() => setActive(false)}
+      practice={!!replay}
+      close={() => finish.current()}
     />
   );
 }

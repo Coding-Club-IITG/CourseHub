@@ -40,7 +40,7 @@ export default function Guide({
   const [phase, setPhase] = useState(common ? "common" : "br");
   const save = useProgress();
   const end = (skip) => {
-    if (skip === undefined) {
+    if (options.practice || skip === undefined) {
       close();
       return;
     }
@@ -94,7 +94,12 @@ export default function Guide({
 }
 
 function Section({ page, mobile, close, ...options }) {
-  const [list] = useState(() => steps(page, { mobile, ...options }));
+  const [list] = useState(() => {
+    const items = steps(page, { mobile, ...options });
+    return options.practice && page !== "dashboard"
+      ? items.map((step) => ({ ...step, sample: true }))
+      : items;
+  });
   const [index, move] = useState(0);
   const step = list[index];
   const latest = useRef();

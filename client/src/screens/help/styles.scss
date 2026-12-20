@@ -175,3 +175,28 @@
     font-size: 1.75rem;
   }
 }
+.tour-link {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  text-align: left;
+  font: var(--ch-label);
+  padding: 18px 0;
+  background: none;
+  border: 0;
+  border-bottom: 1px solid var(--ch-rule);
+  color: inherit;
+  cursor: pointer;
+  strong {
+    flex: 1;
+    font-weight: 900;
+  }
+  svg:first-child {
+    color: var(--ch-muted);
+    margin-right: 2px;
+  }
+  &:hover {
+    background: var(--ch-subtle);
+  }
+}
