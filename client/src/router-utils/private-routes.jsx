@@ -1,3 +1,4 @@
+import Loader from "../../../ui/loader";
 import { Notifications } from "../components/notifications";
 import { useEffect, useState } from "react";
 import { Outlet, useLocation, useNavigate } from "react-router-dom";
@@ -10,7 +11,6 @@ import {
   UpdateCurrentCourses,
   UpdateCourseHistory,
 } from "../actions/user-actions";
-import Loader from "../components/loader";
 import LandingPage from "../screens/landing";
 import { rememberDestination, takeDestination } from "./destination";
 
@@ -21,6 +21,12 @@ export default function PrivateRoutes() {
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const [guest, setGuest] = useState(false);
+  const [hasVisitedPage, setHasVisitedPage] = useState(false);
+  useEffect(() => {
+    // The root route only redirects. Wait for the first actual student page.
+    if (loggedIn && pathname !== "/") setHasVisitedPage(true);
+  }, [loggedIn, pathname]);
+
   useEffect(() => {
     if (loggedIn) return;
     let active = true;
@@ -83,13 +89,13 @@ export default function PrivateRoutes() {
     return guest ? (
       <LandingPage />
     ) : (
-      <div className="session-loading" role="status">
+      <div className="session-loading">
         <Loader />
       </div>
     );
   return (
     <Notifications key={user.sessionTag} account={user._id}>
-      <Outlet />
+      <Outlet context={hasVisitedPage} />
     </Notifications>
   );
 }

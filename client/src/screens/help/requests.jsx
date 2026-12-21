@@ -1,3 +1,4 @@
+import Loader from "../../../../ui/loader";
 import { useState } from "react";
 import {
   HelpStatus,
@@ -114,7 +115,7 @@ export function Requests({ api, open }) {
           </Action>
         </p>
       ) : !result ? (
-        <p role="status">Loading requests…</p>
+        <Loader text="Loading requests…" />
       ) : !result.total ? (
         <p>No requests yet.</p>
       ) : (

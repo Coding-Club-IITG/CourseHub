@@ -1,3 +1,4 @@
+import Loader from "../../../ui/loader";
 import { useEffect, useRef, useState } from "react";
 import {
   FiArrowLeft,
@@ -232,7 +233,7 @@ export default function Announcements() {
                 </Button>
               </>
             ) : (
-              <p role="status">Loading announcements…</p>
+              <Loader text="Loading announcements…" />
             )
           ) : !items.length ? (
             <EmptyState title="No active announcements" />

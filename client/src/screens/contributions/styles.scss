@@ -70,7 +70,7 @@
     border: 1px dashed var(--ch-border);
     border-radius: var(--ch-radius-panel);
     font: var(--ch-label);
-    &:has(.upload-empty-icon) {
+    &:has(.upload-empty-icon, .ch-loader) {
       min-height: 14rem;
       flex-direction: column;
       justify-content: center;

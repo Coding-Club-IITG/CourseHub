@@ -1,10 +1,10 @@
+import Loader from "../../ui/loader";
 import { takeDestination } from "./router-utils/destination";
 import { useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { getUser } from "./api/user";
 import { fetchUserCoursesData } from "./api/course";
 import { toast } from "./feedback";
-import Loader from "./components/loader";
 import { LoginUser, UpdateCourseHistory } from "./actions/user-actions";
 import { useDispatch } from "react-redux";
 
@@ -56,7 +56,7 @@ const LoadingPage = () => {
   }, [dispatch, navigate]);
 
   return (
-    <div className="loading-page session-loading" role="status">
+    <div className="loading-page session-loading">
       <Loader
         text={
           <>

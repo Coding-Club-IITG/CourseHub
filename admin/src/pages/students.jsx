@@ -1,3 +1,4 @@
+import Loader from "../../../ui/loader";
 import {
   PageHeading,
   FilterBar,
@@ -34,7 +35,7 @@ function CurrentCourses({ id }) {
     return () => controller.abort();
   }, [id]);
   if (failed) return <span role="alert">Couldn't load courses.</span>;
-  if (!courses) return <span role="status">Loading courses…</span>;
+  if (!courses) return <Loader text="Loading courses…" />;
   return courses.length
     ? courses.map(({ code }, i) => (
         <Badge
@@ -261,7 +262,7 @@ export default function Students() {
         />
       </FilterBar>
       {isLoading ? (
-        <p role="status">{searching ? "Searching…" : "Loading students…"}</p>
+        <Loader text={searching ? "Searching…" : "Loading students…"} />
       ) : error ? (
         <ListError title="Couldn't load students" onRetry={loadStudents} />
       ) : !students.length ? (

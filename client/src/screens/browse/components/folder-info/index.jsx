@@ -200,6 +200,7 @@ export function FolderHeader({
   onAdd,
   onDownload,
 }) {
+  const empty = totalSubtreeFiles === 0;
   return (
     <div className="folder-info">
       <div className="info">
@@ -263,7 +264,7 @@ export function FolderHeader({
             >
               {totalSubtreeFiles === null
                 ? "…"
-                : totalSubtreeFiles === 0
+                : empty
                   ? "EMPTY"
                   : `${totalSubtreeFiles} ${totalSubtreeFiles === 1 ? "FILE" : "FILES"}`}
             </span>
@@ -287,11 +288,14 @@ export function FolderHeader({
               <button
                 data-tour="zip"
                 className="btn download"
+                disabled={empty && !isDownloading}
                 onClick={onDownload}
                 title={
                   isDownloading
                     ? "Cancel folder download"
-                    : "Download entire folder as ZIP"
+                    : empty
+                      ? "No available files to download"
+                      : "Download entire folder as ZIP"
                 }
               >
                 <span className="icon download-icon"></span>
@@ -332,7 +336,7 @@ export function AddFolderButton({ onClick, busy }) {
       disabled={busy}
     >
       <span className="icon plus-icon"></span>
-      <span className="text">{busy ? "Creating..." : "Add Folder"}</span>
+      <span className="text">{busy ? "Creating…" : "Add Folder"}</span>
     </button>
   );
 }

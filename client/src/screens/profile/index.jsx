@@ -1,24 +1,20 @@
 import FrontBanner from "./components/profile-banner";
-import Contri_section from "./components/contributions";
-import { Fragment } from "react";
+import Contributions from "./components/contributions";
 import NavBar from "../../components/nav-bar";
+import PageContent from "../../components/page-content";
 import Footer from "../../components/footer";
-import "./styles.scss";
 
-const ProfilePage = () => {
+export default function ProfilePage() {
   return (
-    <Fragment>
-      <div className={"main-wrapper"}>
-        <div>
-          <NavBar />
+    <div className="main-wrapper">
+      <div>
+        <NavBar />
+        <PageContent>
           <FrontBanner />
-          <Contri_section />
-        </div>
-        <div>
-          <Footer />
-        </div>
+          <Contributions />
+        </PageContent>
       </div>
-    </Fragment>
+      <Footer />
+    </div>
   );
-};
-export default ProfilePage;
+}

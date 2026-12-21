@@ -1,3 +1,4 @@
+import Loader from "../../../../ui/loader";
 import PageTour from "../../tours";
 import { browsePath } from "../../router-utils/destination";
 import "./styles.scss";
@@ -9,16 +10,9 @@ import FolderInfo from "./components/folder-info";
 import BrowseFolder from "./components/browse-folder";
 import { useSelector, useDispatch, useStore } from "react-redux";
 import NavBar from "../../components/nav-bar";
-import { ActionDialog, Dialog } from "../../components/ui/dialog";
+import Contributions from "../contributions";
 import Share from "../share";
-import {
-  lazy,
-  Suspense,
-  useEffect,
-  useLayoutEffect,
-  useState,
-  useRef,
-} from "react";
+import { useEffect, useLayoutEffect, useState, useRef } from "react";
 import {
   ChangeCurrentCourse,
   InvalidateCourses,
@@ -47,23 +41,6 @@ import YearInfo from "./components/year-info";
 import { findCachedCourse } from "../../utils/course-cache";
 import { fetchCourseTree } from "../../utils/refresh-course";
 import LoadError from "../../components/ui/load-error";
-import SmallLoader from "../../components/small-loader";
-
-const Contributions = lazy(() =>
-  import("../contributions").catch(() => ({ default: UploadUnavailable })),
-);
-
-function UploadUnavailable({ onClose }) {
-  return (
-    <ActionDialog
-      title="Couldn't load the uploader"
-      description="Check your connection and reload the page to try again."
-      confirm="Reload"
-      onConfirm={() => window.location.reload()}
-      onCancel={onClose}
-    />
-  );
-}
 
 const BrowseScreen = ({ isMobile }) => {
   const navigate = useNavigate();
@@ -92,7 +69,6 @@ const BrowseScreen = ({ isMobile }) => {
     activeLocation.current = location;
   }, [location]);
   const [attempt, setAttempt] = useState(0);
-  const [pendingFolder, setPendingFolder] = useState(null);
   const [courseLoad, setCourseLoad] = useState(null);
   const ready =
     code &&
@@ -192,7 +168,8 @@ const BrowseScreen = ({ isMobile }) => {
     // Folder changes and cache updates shouldn't refetch the course
   }, [code, attempt]);
 
-  useEffect(() => {
+  // Resolve cached folders before paint so the previous folder never flashes
+  useLayoutEffect(() => {
     if (
       ready &&
       folderId &&
@@ -233,11 +210,9 @@ const BrowseScreen = ({ isMobile }) => {
         dispatch(ChangeFolder(matched));
       } else {
         let active = true;
-        setPendingFolder(folderId);
         fetchFolder(folderId, code)
           .then((freshFolder) => {
             if (!active) return;
-            setPendingFolder(null);
             if (freshFolder && freshFolder._id) {
               const matchedYearIndex = findYearIndexForFolder(
                 currCourse,
@@ -259,7 +234,6 @@ const BrowseScreen = ({ isMobile }) => {
           })
           .catch(() => {
             if (!active) return;
-            setPendingFolder(null);
             toast.error("Folder not found!");
             navigate(`/browse/${code}`, { replace: true });
           });
@@ -304,7 +278,7 @@ const BrowseScreen = ({ isMobile }) => {
           onRetry={() => setAttempt((v) => v + 1)}
         />
       ) : (
-        <SmallLoader text="Loading course..." />
+        <Loader text="Loading course…" />
       )
     ) : (
       <div className="empty-message">{HeaderText}</div>
@@ -319,7 +293,7 @@ const BrowseScreen = ({ isMobile }) => {
 
   const loadingFolder =
     folderData?.hasMore ||
-    (folderId && pendingFolder === folderId && folderData?._id !== folderId);
+    (folderId && allYears.length > 0 && folderData?._id !== folderId);
 
   const tourReady =
     ready &&
@@ -350,7 +324,7 @@ const BrowseScreen = ({ isMobile }) => {
       )}
       <div className="files" data-tour-slot="items">
         {loadingFolder ? (
-          <SmallLoader text="Loading folder..." />
+          <Loader text="Loading folder…" />
         ) : !folderData ? (
           noFolder
         ) : folderData?.childType === "File" ? (
@@ -428,17 +402,7 @@ const BrowseScreen = ({ isMobile }) => {
         />
       )}
       {showUpload && (
-        <Suspense
-          fallback={
-            <Dialog titleId="upload-loading" onClose={closeUpload}>
-              <div id="upload-loading" role="status">
-                <SmallLoader text="Loading uploader…" />
-              </div>
-            </Dialog>
-          }
-        >
-          <Contributions isBR={user.user.isBR} onClose={closeUpload} />
-        </Suspense>
+        <Contributions isBR={user.user.isBR} onClose={closeUpload} />
       )}
     </Container>
   );

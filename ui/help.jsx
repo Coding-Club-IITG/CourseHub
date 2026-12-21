@@ -1,3 +1,4 @@
+import Loader from "./loader";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ReviewPages } from "./review-pages";
 import "./help.css";
@@ -191,7 +192,7 @@ export function Conversation({ id, api, student, Action, onChange, onNew }) {
       </Action>
     </div>
   );
-  if (!thread) return retry || <p role="status">Loading request…</p>;
+  if (!thread) return retry || <Loader text="Loading request…" />;
   const resolved = thread.status === "resolved";
   const disabled = busy || loading || !!failure;
   function update(action) {

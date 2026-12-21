@@ -21,6 +21,9 @@
   button:not(:disabled):hover {
     background: var(--ch-subtle);
   }
+  [data-theme="dark"] & button:not(:disabled):hover {
+    background: var(--ch-surface);
+  }
   button:focus-visible {
     outline-offset: -3px;
   }
@@ -30,6 +33,10 @@
     align-items: center;
     flex-wrap: wrap;
     padding: 10px 16px;
+    button {
+      padding-inline: var(--ch-space-2);
+      border-radius: var(--ch-radius-control);
+    }
   }
   h2 {
     font: var(--ch-section);
@@ -42,6 +49,7 @@
     gap: 12px;
     font: var(--ch-body);
     border-top: 1px solid var(--ch-rule);
+    transition: background-color var(--ch-fast) var(--ch-ease);
   }
   svg,
   .unread {
@@ -69,6 +77,10 @@
   > p,
   .notice-detail {
     padding: 16px;
+  }
+  .ch-loader {
+    padding: var(--ch-space-4);
+    justify-content: center;
   }
   .notice-detail p {
     white-space: pre-wrap;

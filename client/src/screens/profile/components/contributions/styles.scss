@@ -1,15 +1,16 @@
 .c_content {
-  height: auto;
-  font-weight: 400;
-  padding-top: 0px;
-
   .sub_head {
-    margin: 30px 0px;
-  }
-
-  .contribution-hint {
     text-align: center;
-    margin: 0.3em 0 2.5em 0;
+    margin-bottom: 30px;
+    &:not(:first-child) {
+      margin-top: 30px;
+    }
+  }
+  .contribution-hint {
+    margin: 0.3em 0 2.5em;
+  }
+  > .ch-loader {
+    justify-content: center;
   }
 
   .empty-contributions {
@@ -22,9 +23,5 @@
       width: min(100%, 256px);
       margin: var(--ch-space-6) auto var(--ch-space-10);
     }
-  }
-
-  .main {
-    padding: 10px;
   }
 }

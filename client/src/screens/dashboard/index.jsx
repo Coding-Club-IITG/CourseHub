@@ -3,10 +3,10 @@ import { daysUntil, examDay, nextDayDelay } from "../../utils/exam-schedule";
 import "./styles.scss";
 import Container from "../../components/container";
 import ExamCard from "./components/exam-card";
-import Heading from "../../components/heading";
+import PageContent from "../../components/page-content";
+import PageHeader from "../../components/page-header";
 import Space from "../../components/space";
 import NavBar from "../../components/nav-bar";
-import SubHeading from "../../components/subheading";
 import CourseCard from "./components/course-card";
 import ContributionBanner from "./components/contribution-banner";
 import Footer from "../../components/footer";
@@ -117,7 +117,7 @@ const Dashboard = () => {
   const [showPrevious, setShowPrevious] = useState(false);
 
   return (
-    <div className="App dashboard">
+    <div className="main-wrapper dashboard">
       <div>
         <NavBar />
         {examInfo !== undefined && courseListsReady(user.user) && (
@@ -138,88 +138,76 @@ const Dashboard = () => {
             exams={!!schedule}
           />
         )}
-        <Container color={"dark"}>
-          <Space amount={20} />
-          <div className="split">
-            <div className="welcome-container">
-              <Heading text={"Welcome,"} type={""} color={"light"} />
-              <Heading
-                text={formatName(user?.user?.name)}
-                type={"bold"}
-                color={"light"}
-              />
-              <SubHeading
-                text={formatBranch(user?.user?.degree, user?.user?.department)}
-                color={"light"}
-              />
+        <PageContent>
+          <PageHeader
+            className="dashboard-header"
+            aside={
+              (midSem > 0 || endSem > 0) && (
+                <div className="exam-card-container">
+                  {midSem > 0 && <ExamCard days={midSem} name="Mid-Sem Exam" />}
+                  {endSem > 0 && <ExamCard days={endSem} name="End-Sem Exam" />}
+                </div>
+              )
+            }
+          >
+            <h1>
+              <span>Welcome,</span> {formatName(user.user.name)}
+            </h1>
+            <p>{formatBranch(user.user.degree, user.user.department)}</p>
+          </PageHeader>
+          <Container color="dark">
+            <h2 className="section-title">My Courses</h2>
+            <div className="coursecard-container" data-tour="courses">
+              {!user.user.courses.length && (
+                <p className="courses-empty">
+                  No courses for this semester. Add a course below to browse its
+                  materials.
+                </p>
+              )}
+              {user.user.courses.map((course, index) => (
+                <CourseCard
+                  key={course.name}
+                  code={course?.code?.toUpperCase()}
+                  name={course.name}
+                  color={getColors(index)}
+                  setClicked={() => handleClick(course.code)}
+                  isReadOnly={false}
+                />
+              ))}
+            </div>
+            <h2 className="section-title">Others</h2>
+            <div className="coursecard-container">
+              {(user.user?.readOnly || []).map((course, index) => (
+                <CourseCard
+                  key={course.code || course.name}
+                  code={course?.code?.toUpperCase()}
+                  name={course.name}
+                  color={getColors(index)}
+                  setClicked={() => handleClick(course.code)}
+                  isReadOnly={true}
+                  onCourseRemoved={handleCourseRemoved}
+                />
+              ))}
+
+              <CourseCard type="ADD" setClicked={() => setCatalogQuery("")} />
             </div>
 
-            <div className="exam-card-container">
-              {midSem > 0 && <ExamCard days={midSem} name="Mid-Sem Exam" />}
-              {endSem > 0 && <ExamCard days={endSem} name="End-Sem Exam" />}
-            </div>
-          </div>
-          <Space amount={50} />
-          <SubHeading text={"MY COURSES"} color={"light"} type={"bold"} />
-          <Space amount={20} />
-          <div className="coursecard-container" data-tour="courses">
-            {!user.user.courses.length && (
-              <p className="courses-empty">
-                No courses for this semester. Add a course below to browse its
-                materials.
-              </p>
+            {!user.user.previousCourses?.length && (
+              <div data-tour-slot="previous" />
             )}
-            {user.user.courses.map((course, index) => (
-              <CourseCard
-                key={course.name}
-                code={course?.code?.toUpperCase()}
-                name={course.name}
-                color={getColors(index)}
-                setClicked={() => handleClick(course.code)}
-                isReadOnly={false}
+            {user.user.previousCourses?.length > 0 && (
+              <PreviousCourses
+                groups={user.user.previousCourses}
+                open={showPrevious}
+                setOpen={setShowPrevious}
+                onSelect={handleClick}
               />
-            ))}
-          </div>
-          <Space amount={50} />
-
-          <SubHeading text={"OTHERS"} color={"light"} type={"bold"} />
-          <Space amount={20} />
-          <div className="coursecard-container">
-            {(user.user?.readOnly || []).map((course, index) => (
-              <CourseCard
-                key={course.code || course.name}
-                code={course?.code?.toUpperCase()}
-                name={course.name}
-                color={getColors(index)}
-                setClicked={() => handleClick(course.code)}
-                isReadOnly={true}
-                onCourseRemoved={handleCourseRemoved}
-              />
-            ))}
-
-            <CourseCard type="ADD" setClicked={() => setCatalogQuery("")} />
-          </div>
-
-          <Space amount={50} />
-
-          {!user.user.previousCourses?.length && (
-            <div data-tour-slot="previous" />
-          )}
-          {user.user.previousCourses?.length > 0 && (
-            <PreviousCourses
-              groups={user.user.previousCourses}
-              open={showPrevious}
-              setOpen={setShowPrevious}
-              onSelect={handleClick}
-            />
-          )}
-          <Space amount={50} />
-        </Container>
-        <ContributionBanner />
+            )}
+          </Container>
+          <ContributionBanner />
+        </PageContent>
       </div>
-      <div>
-        <Footer />
-      </div>
+      <Footer />
       {catalogQuery !== null && (
         <AddCourseModal
           initialQuery={catalogQuery}
@@ -254,12 +242,12 @@ export function PreviousCourses({ groups, open, setOpen, onSelect }) {
     <>
       <button
         type="button"
-        className="course-toggle subheading bold light"
+        className="course-toggle"
         data-tour="previous"
         aria-expanded={open}
         onClick={() => setOpen(!open)}
       >
-        {open ? "HIDE" : "SHOW"} PREVIOUS COURSES
+        {open ? "Hide" : "Show"} Previous Courses
       </button>
       {open && (
         <div className="previous-courses-wrapper">
@@ -268,7 +256,7 @@ export function PreviousCourses({ groups, open, setOpen, onSelect }) {
               <Space amount={20} />
               <button
                 type="button"
-                className="course-toggle subheading bold light"
+                className="course-toggle"
                 aria-expanded={!!openSemesters[semIndex]}
                 onClick={() => toggleSemester(semIndex)}
               >

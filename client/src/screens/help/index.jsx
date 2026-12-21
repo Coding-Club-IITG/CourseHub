@@ -1,3 +1,6 @@
+import PageContent from "../../components/page-content";
+import PageHeader from "../../components/page-header";
+import Container from "../../components/container";
 import Tours from "./tours";
 import { useMemo, useState } from "react";
 import { useSelector } from "react-redux";
@@ -49,9 +52,12 @@ function HelpPage({ account, isBR, initial }) {
     () => privateApi(server + "/api/help", account),
     [account],
   );
-  const [current, setCurrent] = useState(initial);
+  const [{ current, enter }, setView] = useState({
+    current: initial,
+    enter: initial ? "forward" : "page",
+  });
   function open(id) {
-    setCurrent(id);
+    setView({ current: id, enter: id ? "forward" : "back" });
     window.scrollTo(0, 0);
   }
 
@@ -59,7 +65,11 @@ function HelpPage({ account, isBR, initial }) {
     <div className="main-wrapper">
       <div>
         <NavBar />
-        <main className="help-page">
+        <PageContent
+          className="help-page"
+          key={current || "help"}
+          enter={enter}
+        >
           {current ? (
             <div className="help-detail">
               <Action icon="back" secondary onClick={() => open(null)}>
@@ -69,7 +79,6 @@ function HelpPage({ account, isBR, initial }) {
                 <RequestForm api={api} open={open} />
               ) : (
                 <Conversation
-                  key={current}
                   api={api}
                   id={current}
                   Action={Action}
@@ -79,57 +88,63 @@ function HelpPage({ account, isBR, initial }) {
             </div>
           ) : (
             <>
-              <header>
-                <h1>Help</h1>
-                <div className="help-actions">
-                  <Action icon="message" onClick={() => open("new")}>
-                    Ask for help
-                  </Action>
-                  <a
-                    href="https://github.com/Coding-Club-IITG/CourseHub/issues/new"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  >
-                    <svg
-                      width="16"
-                      height="16"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="2"
-                      aria-hidden="true"
-                    >
-                      <path d="M9 22v-4c-5 1-5-3-8-3m14 7v-4c0-1-.2-2-1-2.5C20 15 22 12 21 7l-1-2V1l-5 2H9L4 1v4C0 10 3 15 10 15.5c-.8.5-1 1.5-1 2.5" />
-                    </svg>
-                    For a feature request or bug report, use this instead
-                  </a>
-                </div>
-              </header>
-              <div className="help-columns">
-                <Tours />
-                <div>
-                  <section>
-                    <h2>Common questions</h2>
-                    {answers(isBR).map(([title, answer]) => (
-                      <details key={title}>
-                        <summary>{title}</summary>
-                        <p>{answer}</p>
-                      </details>
-                    ))}
+              <PageHeader
+                className="help-header"
+                aside={
+                  <div className="help-actions">
+                    <Action icon="message" onClick={() => open("new")}>
+                      Ask for help
+                    </Action>
                     <a
-                      href="https://codingclub.in/blog/meet-coursehub-find-share-and-organise-course-material"
+                      href="https://github.com/Coding-Club-IITG/CourseHub/issues/new"
                       target="_blank"
                       rel="noopener noreferrer"
                     >
-                      Read the full guide <span aria-hidden="true">↗</span>
+                      <svg
+                        width="16"
+                        height="16"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2"
+                        aria-hidden="true"
+                      >
+                        <path d="M9 22v-4c-5 1-5-3-8-3m14 7v-4c0-1-.2-2-1-2.5C20 15 22 12 21 7l-1-2V1l-5 2H9L4 1v4C0 10 3 15 10 15.5c-.8.5-1 1.5-1 2.5" />
+                      </svg>
+                      Report a bug or request a feature
                     </a>
-                  </section>
-                  <Requests api={api} open={open} />
+                  </div>
+                }
+              >
+                <h1 className="page-label">Help</h1>
+              </PageHeader>
+              <Container color="light">
+                <div className="help-columns">
+                  <Tours />
+                  <div>
+                    <section>
+                      <h2>Common questions</h2>
+                      {answers(isBR).map(([title, answer]) => (
+                        <details key={title}>
+                          <summary>{title}</summary>
+                          <p>{answer}</p>
+                        </details>
+                      ))}
+                      <a
+                        href="https://codingclub.in/blog/meet-coursehub-find-share-and-organise-course-material"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                      >
+                        Read the full guide <span aria-hidden="true">↗</span>
+                      </a>
+                    </section>
+                    <Requests api={api} open={open} />
+                  </div>
                 </div>
-              </div>
+              </Container>
             </>
           )}
-        </main>
+        </PageContent>
       </div>
       <Footer />
     </div>

@@ -1,7 +1,4 @@
 .help-page {
-  margin: auto;
-  max-width: 1024px;
-  padding: 42px 24px;
   color: var(--ch-ink);
   font: var(--ch-body);
   overflow-wrap: anywhere;
@@ -9,26 +6,20 @@
     font: var(--ch-title);
   }
   h2 {
-    font: var(--ch-heading);
+    font: var(--section-title);
     margin-bottom: 16px;
   }
-  header {
-    display: flex;
-    justify-content: space-between;
-    gap: 16px;
-    align-items: flex-start;
-    margin-bottom: 44px;
-  }
   .help-actions {
+    flex: none;
     display: grid;
     justify-items: end;
     gap: 8px;
     font: var(--ch-meta);
-    color: var(--ch-muted);
+    color: var(--ch-muted-on-dark);
   }
   .help-columns {
     display: grid;
-    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 64px;
   }
   section + section {
@@ -72,12 +63,14 @@
     margin-top: -8px;
   }
   @media (max-width: 768px) {
-    padding: 24px 16px;
-    header {
+    .help-header {
       flex-direction: column;
-      margin-bottom: 30px;
+      h1 {
+        font: var(--ch-heading);
+      }
     }
     .help-actions {
+      max-width: 100%;
       justify-items: start;
     }
     .help-columns {
@@ -100,7 +93,8 @@
   flex: none;
 }
 .help-detail {
-  max-width: 720px;
+  max-width: 768px;
+  padding: var(--page-space) var(--ch-space-4);
   margin: auto;
 }
 .help-detail > .help-button {
@@ -117,7 +111,7 @@
   font: var(--ch-body);
   border: 0;
   border-bottom: 1px solid var(--ch-rule);
-  padding: 14px 0;
+  padding: 14px var(--ch-space-3);
   text-align: left;
   cursor: pointer;
   &:hover {
@@ -171,7 +165,7 @@
   .help-thread .help-button {
     padding-inline: 10px;
   }
-  .help-page h1 {
+  .help-detail h1 {
     font-size: 1.75rem;
   }
 }
@@ -182,7 +176,7 @@
   width: 100%;
   text-align: left;
   font: var(--ch-label);
-  padding: 18px 0;
+  padding: 18px var(--ch-space-3);
   background: none;
   border: 0;
   border-bottom: 1px solid var(--ch-rule);

@@ -148,9 +148,15 @@
           }
         }
       }
-      &:disabled {
+      &.primary:disabled {
         cursor: wait;
         opacity: 0.65;
+      }
+      &.download:disabled {
+        background: var(--ch-disabled);
+        color: var(--ch-muted);
+        box-shadow: none;
+        cursor: not-allowed;
       }
       .icon {
         width: 18px;
@@ -162,7 +168,8 @@
         filter: brightness(0) invert(1);
       }
       .download-icon {
-        background-image: url(@/assets/icons/download-folder.svg);
+        background-color: currentColor;
+        mask: url(@/assets/icons/download-folder.svg) center / contain no-repeat;
       }
       .plus-icon {
         background-image: url(@/assets/icons/plus.svg);

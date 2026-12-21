@@ -1,3 +1,4 @@
+import Loader from "../../../ui/loader";
 import { ReviewPages } from "../../../ui/review-pages";
 import { useReviewPages } from "../../../ui/use-review-pages";
 import { useState, useEffect } from "react";
@@ -55,7 +56,7 @@ export default function PendingApprovals() {
         />
       </div>
       {loading ? (
-        <p role="status">Loading pending approvals…</p>
+        <Loader text="Loading pending approvals…" />
       ) : loadError ? (
         <ListError title="Couldn't load pending approvals" onRetry={retry} />
       ) : pending.length === 0 ? (

@@ -1,3 +1,4 @@
+import Loader from "../../../ui/loader";
 import { ConfirmDialog } from "@/components/ui/modal";
 import { toast } from "../feedback";
 import { ListError } from "@/components/ui/list-error";
@@ -145,8 +146,8 @@ function CourseContent({ code }) {
   );
   if (loading)
     return (
-      <div className="admin-page" role="status">
-        Loading course…
+      <div className="admin-page">
+        <Loader text="Loading course…" />
       </div>
     );
   if (result.error)

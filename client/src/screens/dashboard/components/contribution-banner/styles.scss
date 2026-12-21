@@ -6,7 +6,7 @@ $small: 1000px;
 
   .content {
     max-width: 1400px;
-    padding: 0px 32px 0 64px;
+    padding: 0 var(--page-gutter);
     margin: auto;
     display: flex;
     justify-content: space-between;
@@ -40,18 +40,33 @@ $small: 1000px;
 
   @media screen and (max-width: $small) {
     .content {
-      height: 100%;
-      justify-content: center;
+      height: auto;
+
+      .middle {
+        background: url(contribute-mobile.svg) center bottom / contain no-repeat;
+        align-self: flex-end;
+        height: 250px;
+      }
+    }
+  }
+
+  @media (max-width: 768px) {
+    .content {
+      flex-direction: column;
 
       .left {
-        margin: 40px 0;
+        margin: var(--page-space) 0 0;
+
+        .para {
+          font: var(--ch-body);
+          text-wrap: pretty;
+        }
       }
 
       .middle {
-        flex: 1;
-        background-image: url(contribute-mobile.svg), none;
-        height: 250px;
-        background-position: center;
+        flex: none;
+        width: 100%;
+        height: clamp(112px, 32vw, 160px);
       }
     }
   }

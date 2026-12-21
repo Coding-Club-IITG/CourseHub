@@ -3,7 +3,6 @@ import { createPortal } from "react-dom";
 import { getSubtreeFileCount } from "../utils/folder-utils";
 import Container from "../components/container";
 import Dropdown from "../components/ui/dropdown";
-import SubHeading from "../components/subheading";
 import { PreviousCourses } from "../screens/dashboard";
 import CourseCard from "../screens/dashboard/components/course-card";
 import { getColors } from "../utils/colors";
@@ -162,12 +161,9 @@ function PracticeProfile({ br }) {
       <Container color="light">
         <div className="c_content">
           <div className="sub_head">
-            <SubHeading
-              text={br ? "PENDING CONTRIBUTIONS" : "YOUR CONTRIBUTIONS"}
-              type="bold"
-              color="black"
-              algn="center"
-            />
+            <h2 className="page-label">
+              {br ? "Pending Contributions" : "Your Contributions"}
+            </h2>
           </div>
           <Submission br={br} />
           {!br && (

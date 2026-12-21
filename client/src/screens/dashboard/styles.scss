@@ -1,36 +1,22 @@
-.App {
-  min-height: 100vh;
-  min-height: 100dvh;
-  flex-direction: column;
-  display: flex;
-  justify-content: space-between;
-}
-
-.dashboard .container.dark .container-content {
-  padding-top: var(--ch-space-4);
-}
-.split {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: var(--ch-space-4);
-}
-.welcome-container {
-  min-width: 0;
-  overflow-wrap: anywhere;
-  .heading {
-    font-size: 2rem;
-    line-height: 1.1875;
+.dashboard-header h1 {
+  font: var(--ch-title);
+  span {
+    display: block;
+    font-weight: 400;
   }
-}
-.dashboard .subheading {
-  font-size: 1.125rem;
-  line-height: 1.5rem;
+  @media (max-width: 768px) {
+    font: var(--ch-heading);
+    line-height: 1.75rem;
+  }
 }
 .exam-card-container {
   display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
+  gap: var(--ch-space-4);
+  flex: none;
+}
+.dashboard .coursecard-container + .section-title,
+.dashboard .coursecard-container + .course-toggle {
+  margin-top: var(--page-space);
 }
 .coursecard-container {
   display: grid;
@@ -59,32 +45,18 @@
   color: #ddd;
 }
 @media (max-width: 768px) {
-  .dashboard .container.dark .container-content {
-    padding: 4px var(--ch-space-4);
-  }
-  .split {
-    align-items: flex-start;
-    gap: 8px;
-  }
-  .welcome-container .heading {
-    font-size: 1.5rem;
-    line-height: 1.75rem;
-  }
-  .welcome-container .subheading {
-    font-size: 1rem;
-    line-height: 1.25rem;
-  }
   .coursecard-container {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: var(--ch-space-3);
   }
-  .exam-card-container {
-    justify-content: space-between;
-  }
 }
-@media (max-width: 680px) {
-  .split {
+@media (max-width: 900px) {
+  .dashboard-header {
     flex-direction: column;
+  }
+  .exam-card-container {
+    width: 100%;
+    gap: var(--ch-space-3);
   }
 }
 .previous-courses-wrapper {
@@ -104,6 +76,8 @@
 
 .course-toggle {
   --ch-focus: var(--ch-gold);
+  font: var(--ch-section);
+  color: var(--ch-on-hero);
   display: inline-flex;
   align-items: center;
   text-align: left;

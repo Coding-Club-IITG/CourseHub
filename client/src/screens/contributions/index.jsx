@@ -1,5 +1,5 @@
-import { Dialog } from "../../components/ui/dialog";
-import { createFilePondEntryTree } from "filepond";
+import { ActionDialog, Dialog } from "../../components/ui/dialog";
+import Loader from "../../../../ui/loader";
 import { useEffect, useMemo, useRef, useState } from "react";
 import "./styles.scss";
 import {
@@ -87,13 +87,28 @@ const Contributions = ({ isBR, onClose }) => {
   const [isDragging, setIsDragging] = useState(false);
   const [fileFeedback, setFileFeedback] = useState("");
   const [fileProgress, setFileProgress] = useState({});
-  const [pond] = useState(() => createFilePondEntryTree());
+  const [pond, setPond] = useState(null);
+  const [unavailable, setUnavailable] = useState(false);
 
-  useEffect(() => pond.on("updateEntries", setFileItems), [pond]);
+  // Open the real dialog immediately
+  useEffect(() => {
+    let active = true;
+    import("filepond")
+      .then(({ createFilePondEntryTree }) => {
+        if (active) setPond(createFilePondEntryTree());
+      })
+      .catch(() => {
+        if (active) setUnavailable(true);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+  useEffect(() => pond?.on("updateEntries", setFileItems), [pond]);
   useEffect(() => () => activeUpload.current?.abort(), []);
 
   function addFiles(files) {
-    if (!files?.length || activeUpload.current) return;
+    if (!pond || !files?.length || activeUpload.current) return;
     if (pond.entries.length + files.length > MAX_FILES) {
       setFileFeedback(`You can select a maximum of ${MAX_FILES} files.`);
       return;
@@ -221,6 +236,17 @@ const Contributions = ({ isBR, onClose }) => {
     }
   }
 
+  if (unavailable)
+    return (
+      <ActionDialog
+        title="Couldn't load the uploader"
+        description="Check your connection and reload the page to try again."
+        confirm="Reload"
+        onConfirm={() => window.location.reload()}
+        onCancel={onClose}
+      />
+    );
+
   return (
     <Dialog
       className="upload-modal"
@@ -263,7 +289,7 @@ const Contributions = ({ isBR, onClose }) => {
             className={`upload-dropzone${isDragging ? " is-dragging" : ""}`}
             onDragOver={(event) => {
               event.preventDefault();
-              if (!isUploading) setIsDragging(true);
+              if (pond && !isUploading) setIsDragging(true);
             }}
             onDragLeave={(event) => {
               if (!event.currentTarget.contains(event.relatedTarget))
@@ -271,33 +297,39 @@ const Contributions = ({ isBR, onClose }) => {
             }}
             onDrop={handleDrop}
           >
-            {totalFiles === 0 && (
-              <svg
-                className="upload-empty-icon"
-                viewBox="0 0 32 32"
-                aria-hidden="true"
-              >
-                <path d="M16 22V4m-7 7 7-7 7 7M4 22v6h24v-6" />
-              </svg>
-            )}
-            <div>
-              <p>Drag &amp; drop files here</p>
-              {totalFiles === 0 ? (
-                <p className="upload-or">or</p>
-              ) : (
-                <p className="upload-limit">Max 50 MB per file</p>
-              )}
-            </div>
-            <button
-              type="button"
-              className="ch-action secondary upload-browse"
-              disabled={isUploading}
-              onClick={() => picker.current?.click()}
-            >
-              Browse files
-            </button>
-            {totalFiles === 0 && (
-              <p className="upload-limit">Max 50 MB per file</p>
+            {!pond ? (
+              <Loader text="Loading uploader…" />
+            ) : (
+              <>
+                {totalFiles === 0 && (
+                  <svg
+                    className="upload-empty-icon"
+                    viewBox="0 0 32 32"
+                    aria-hidden="true"
+                  >
+                    <path d="M16 22V4m-7 7 7-7 7 7M4 22v6h24v-6" />
+                  </svg>
+                )}
+                <div>
+                  <p>Drag &amp; drop files here</p>
+                  {totalFiles === 0 ? (
+                    <p className="upload-or">or</p>
+                  ) : (
+                    <p className="upload-limit">Max 50 MB per file</p>
+                  )}
+                </div>
+                <button
+                  type="button"
+                  className="ch-action secondary upload-browse"
+                  disabled={isUploading}
+                  onClick={() => picker.current?.click()}
+                >
+                  Browse files
+                </button>
+                {totalFiles === 0 && (
+                  <p className="upload-limit">Max 50 MB per file</p>
+                )}
+              </>
             )}
           </div>
           {totalFiles > 0 && (

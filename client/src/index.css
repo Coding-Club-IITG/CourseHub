@@ -10,7 +10,66 @@
   box-sizing: border-box;
 }
 
-:where(nav, .front_banner, .controller .right) {
+:root {
+  --page-space: var(--ch-space-10);
+  --page-gutter: clamp(24px, 4.7vw, 64px);
+  --section-title: var(--ch-heading);
+}
+
+@media (max-width: 768px) {
+  :root {
+    --page-space: var(--ch-space-6);
+    --page-gutter: var(--ch-space-4);
+    --section-title: var(--ch-section);
+  }
+}
+
+.App,
+.main-wrapper {
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.section-title {
+  font: var(--section-title);
+  margin-bottom: var(--ch-space-4);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  main[data-enter="page"] {
+    --enter-from: translateY(6px);
+  }
+  main[data-enter="forward"],
+  main[data-enter="back"] {
+    --enter-from: translateX(14px);
+    --enter-duration: 220ms;
+    overflow-x: clip;
+  }
+  main[data-enter="back"] {
+    --enter-from: translateX(-14px);
+  }
+
+  /* Keep the navbar and full-width background bands stationary */
+  main[data-enter] > .container > .container-content,
+  main[data-enter] > .contributionbanner > .content,
+  main[data-enter] > .help-detail {
+    animation: page-enter var(--enter-duration, var(--ch-transition))
+      var(--ch-ease);
+  }
+}
+
+@keyframes page-enter {
+  from {
+    /* Show the destination immediately */
+    opacity: 0.4;
+    transform: var(--enter-from);
+  }
+}
+
+:where(nav, .controller .right) {
   --ch-focus: var(--ch-gold);
 }
 
@@ -25,7 +84,7 @@
   *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
+    transition-duration: 0s !important;
     scroll-behavior: auto !important;
   }
 }
@@ -46,12 +105,22 @@ html:has(.dashboard, .landing, .session-loading) {
 .session-loading {
   display: grid;
   place-items: center;
-  :root:not([data-theme="dark"]) & .loader-text p {
-    color: var(--ch-inverse);
+  .ch-loader {
+    flex-direction: column;
+    gap: var(--ch-space-4);
+    color: var(--ch-on-hero);
+    text-align: center;
+    font: var(--ch-body);
+  }
+  .ch-loader::before {
+    width: 3rem;
+    height: 3rem;
+    border-width: 3px;
   }
 }
 
 .stat-card {
+  border-radius: var(--ch-radius-badge);
   background: var(--ch-selected);
   color: var(--ch-on-selected);
   box-shadow: var(--ch-banner-edge);

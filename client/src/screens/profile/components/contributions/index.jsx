@@ -1,3 +1,4 @@
+import Loader from "../../../../../../ui/loader";
 import PageTour from "../../../../tours";
 import { ReviewPages } from "../../../../../../ui/review-pages";
 import { useReviewPages } from "../../../../../../ui/use-review-pages";
@@ -5,14 +6,12 @@ import { RejectionCard, useRejections } from "./rejections";
 import Container from "../../../../components/container";
 import ContributionCard from "./contribution-card";
 import "./styles.scss";
-import SubHeading from "../../../../components/subheading";
 import {
   GetMyContributions,
   GetBrContribution,
 } from "../../../../api/contribution";
 import { useSelector } from "react-redux";
 import LoadError from "../../../../components/ui/load-error";
-import Loader from "../../../../components/loader";
 
 import { useEffect, useState } from "react";
 import emptyContributions from "./empty-contributions.svg";
@@ -89,9 +88,9 @@ function ContributionList({ isBR }) {
   );
   const heading = isBR
     ? isEmpty
-      ? "NO PENDING CONTRIBUTIONS"
-      : "PENDING CONTRIBUTIONS"
-    : "YOUR CONTRIBUTIONS";
+      ? "No pending contributions"
+      : "Pending Contributions"
+    : "Your Contributions";
   const reviewHint = isEmpty
     ? "When someone contributes a file, it will appear here for verification."
     : "You can view a file by clicking on its name.";
@@ -110,23 +109,13 @@ function ContributionList({ isBR }) {
         {isBR && feedback.rows.length > 0 && (
           <>
             <div className="sub_head">
-              <SubHeading
-                text="YOUR FEEDBACK"
-                type="bold"
-                color="black"
-                algn="center"
-              />
+              <h2 className="page-label">Your Feedback</h2>
             </div>
             {feedback.rows.map(rejection)}
           </>
         )}
         <div className="sub_head" ref={headingRef} tabIndex={-1}>
-          <SubHeading
-            text={heading}
-            type={"bold"}
-            color={"black"}
-            algn={"center"}
-          />
+          <h2 className="page-label">{heading}</h2>
           {!isLoading && !result.error && (isBR || isEmpty) && (
             <p className="contribution-hint">
               {isBR
@@ -146,8 +135,8 @@ function ContributionList({ isBR }) {
           <Loader
             text={
               isBR
-                ? "Loading pending contributions"
-                : "Loading your contributions..."
+                ? "Loading pending contributions…"
+                : "Loading your contributions…"
             }
           />
         )}

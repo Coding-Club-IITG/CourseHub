@@ -4,39 +4,25 @@
   .container-content {
     max-width: 1400px;
     margin: auto;
-    padding: 10px 64px;
+    padding: var(--page-space) var(--page-gutter);
   }
 
   &.dark {
     background-color: var(--ch-hero);
+    color: var(--ch-on-hero);
   }
 
   &.light {
     background-color: var(--ch-page);
+    color: var(--ch-ink);
   }
 
-  &.fluid {
-    .container-content {
-      max-width: 100%;
-      padding: 0px;
-    }
-  }
-  @media screen and (max-width: 768px) {
-    .container-content {
-      padding: 10px 16px;
-      overflow-x: hidden;
-    }
+  &.fluid .container-content {
+    max-width: none;
+    padding: 0;
   }
 
-  @media screen and (max-width: 480px) {
-    .container-content {
-      padding: 10px 12px;
-    }
-  }
-
-  @media screen and (max-width: 360px) {
-    .container-content {
-      padding: 10px 8px;
-    }
+  &.page-banner .container-content {
+    padding-bottom: var(--ch-space-6);
   }
 }

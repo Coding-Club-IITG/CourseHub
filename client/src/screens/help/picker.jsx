@@ -1,3 +1,4 @@
+import Loader from "../../../../ui/loader";
 import { useEffect, useId, useRef, useState } from "react";
 import { useSelector } from "react-redux";
 import { Dialog } from "../../components/ui/dialog";
@@ -139,8 +140,8 @@ export default function Picker({ api, onClose, choose }) {
             {error}
           </p>
         )}
-        {busy && <p role="status">Loading…</p>}
-        {items?.length === 0 && (
+        {busy && <Loader />}
+        {!busy && items?.length === 0 && (
           <p role="status">
             {!location
               ? "No matching courses."

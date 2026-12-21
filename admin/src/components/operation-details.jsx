@@ -1,3 +1,4 @@
+import Loader from "../../../ui/loader";
 import { useEffect, useState, useRef } from "react";
 import { Badge } from "./ui/badge";
 import { Button } from "./ui/button";
@@ -270,7 +271,7 @@ export default function OperationDetails({ id, filters }) {
           )}
         </>
       ) : (
-        <span role="status">Loading changes…</span>
+        <Loader text="Loading changes…" />
       )}
     </section>
   );

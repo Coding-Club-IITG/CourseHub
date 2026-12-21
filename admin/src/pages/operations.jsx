@@ -1,3 +1,4 @@
+import Loader from "../../../ui/loader";
 import { useEffect, useRef, useState } from "react";
 import {
   FiChevronDown,
@@ -371,7 +372,7 @@ export default function Operations() {
         {error ? (
           <ListError title={error.message} onRetry={() => update(filters)} />
         ) : !data ? (
-          <p role="status">Loading operations…</p>
+          <Loader text="Loading operations…" />
         ) : !data.items.length ? (
           <EmptyState
             title={

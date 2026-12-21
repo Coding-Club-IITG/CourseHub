@@ -9,6 +9,9 @@
   border: 0;
   color: var(--ch-inverse);
   border-radius: var(--ch-radius-control);
+  transition:
+    color var(--ch-fast) var(--ch-ease),
+    background-color var(--ch-fast) var(--ch-ease);
   &[aria-expanded="true"],
   &:hover {
     background: var(--ch-quiet-on-dark);
@@ -42,6 +45,29 @@
   border-radius: var(--ch-radius-panel);
   box-shadow: var(--ch-shadow-menu);
   font: var(--ch-body);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .notification-bell[aria-expanded="true"] svg {
+    transform-origin: 50% 15%;
+    animation: bell-ring var(--ch-drawer) var(--ch-ease);
+  }
+  .notice-panel {
+    animation: notice-open var(--ch-transition) var(--ch-ease);
+  }
+}
+@keyframes notice-open {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+}
+@keyframes bell-ring {
+  30% {
+    transform: rotate(12deg);
+  }
+  65% {
+    transform: rotate(-8deg);
+  }
 }
 @media (max-width: 768px) {
   .navbar .notice-slot {

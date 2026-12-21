@@ -53,12 +53,12 @@ export default function NavBar({ onShare }) {
   };
   const links = (mobile = false) => (
     <>
-      <Link className="nav-link" to="/dashboard" onClick={close}>
+      <NavLink className="nav-link" to="/dashboard" onClick={close}>
         Dash<span className="dashboard-suffix">board</span>
-      </Link>
-      <Link className="nav-link" to="/profile" onClick={close}>
+      </NavLink>
+      <NavLink className="nav-link" to="/profile" onClick={close}>
         Profile
-      </Link>
+      </NavLink>
       <NavLink data-tour="help" className="nav-link" to="/help" onClick={close}>
         Help
       </NavLink>

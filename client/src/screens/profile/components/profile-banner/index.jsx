@@ -3,7 +3,7 @@ import { useSelector, useDispatch } from "react-redux";
 import { updateUser } from "../../../../api/user";
 import { UpdateUserAction } from "../../../../actions/user-actions";
 import { useState } from "react";
-import Container from "../../../../components/container";
+import PageHeader from "../../../../components/page-header";
 import formatName from "../../../../utils/format-name";
 import formatBranch from "../../../../utils/format-branch";
 import SemCard from "./semester-card/index";
@@ -45,60 +45,55 @@ const FrontBanner = ({ sample }) => {
     }
   }
   return (
-    <Container color={"dark"}>
-      <div className="front_banner">
-        <div className="banner_text">
-          <div className="texts" data-tour="name">
-            <div className="sub_head">
-              <span>MY PROFILE</span>
-            </div>
-            <header>
-              {isNameEdit ? (
-                <input
-                  autoFocus
-                  aria-label="Student name"
-                  readOnly={saving}
-                  onKeyDown={(event) => {
-                    if (event.key === "Enter" && !event.nativeEvent.isComposing)
-                      submitNameHandler();
-                  }}
-                  id="nameField"
-                  className="inputName"
-                  value={userName}
-                  onChange={(event) => {
-                    setUserName(event.target.value);
-                  }}
-                  type="text"
-                />
-              ) : (
-                formatName(profile?.name)
-              )}
-              {isNameEdit ? (
-                <button
-                  type="button"
-                  aria-label={saving ? "Saving name" : "Save name"}
-                  disabled={saving}
-                  className="tickDiv"
-                  onClick={submitNameHandler}
-                />
-              ) : (
-                <button
-                  type="button"
-                  aria-label="Edit name"
-                  className="editDiv"
-                  onClick={sample ? undefined : editNameHandler}
-                />
-              )}
-            </header>
-            <div className="branch">
-              {formatBranch(profile?.degree, profile?.department)}
-            </div>
-          </div>
-
-          <SemCard sem={profile.semester} />
+    <PageHeader
+      className="front_banner"
+      aside={<SemCard sem={profile.semester} />}
+    >
+      <h1 className="page-label">My profile</h1>
+      <div data-tour="name">
+        <div className="profile-name">
+          {isNameEdit ? (
+            <input
+              autoFocus
+              aria-label="Student name"
+              readOnly={saving}
+              onKeyDown={(event) => {
+                if (event.key === "Enter" && !event.nativeEvent.isComposing)
+                  submitNameHandler();
+              }}
+              id="nameField"
+              className="inputName"
+              value={userName}
+              onChange={(event) => {
+                setUserName(event.target.value);
+              }}
+              type="text"
+            />
+          ) : (
+            <span>{formatName(profile.name)}</span>
+          )}
+          {isNameEdit ? (
+            <button
+              type="button"
+              aria-label={saving ? "Saving name" : "Save name"}
+              disabled={saving}
+              className="tickDiv"
+              onClick={submitNameHandler}
+            />
+          ) : (
+            <button
+              type="button"
+              aria-label="Edit name"
+              className="editDiv"
+              onClick={sample ? undefined : editNameHandler}
+            />
+          )}
         </div>
+        <p className="branch">
+          {formatBranch(profile.degree, profile.department)}
+        </p>
       </div>
-    </Container>
+    </PageHeader>
   );
 };
 export default FrontBanner;

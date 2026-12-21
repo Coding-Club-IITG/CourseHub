@@ -1,0 +1,40 @@
+.ch-loader {
+  display: flex;
+  align-items: center;
+  gap: var(--ch-space-2);
+  min-height: var(--ch-touch);
+  color: var(--ch-muted);
+  font: var(--ch-meta);
+}
+
+.ch-loader::before {
+  content: "";
+  flex: none;
+  width: 1.25rem;
+  height: 1.25rem;
+  border: 2px solid #d4af37;
+  border-top-color: transparent;
+  border-radius: 50%;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* Keep quick responses from flashing a spinner */
+  .ch-loader {
+    animation: ch-reveal var(--ch-fast) var(--ch-ease) var(--ch-fast) backwards;
+  }
+  .ch-loader::before {
+    animation: ch-spin 1s linear infinite;
+  }
+}
+
+@keyframes ch-reveal {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes ch-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}

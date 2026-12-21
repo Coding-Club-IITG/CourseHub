@@ -2,7 +2,6 @@ import { useEffect, useState } from "react";
 import { useSelector } from "react-redux";
 import { useNavigate, useParams } from "react-router-dom";
 import FolderController from "./components/folder-controller";
-import { capitalise } from "../../../../utils/capitalise";
 import "./styles.scss";
 
 const Collapsible = ({ course, color }) => {
@@ -48,9 +47,7 @@ const Collapsible = ({ course, color }) => {
             <p className="code">
               {course.code ? course.code.toUpperCase() : "CL 301"}
             </p>
-            <p className="name">
-              {course.name ? capitalise(course.name) : "Name Unavailable"}
-            </p>
+            <p className="name">{course.name || "Name unavailable"}</p>
           </div>
           <div className="arrow"></div>
         </div>

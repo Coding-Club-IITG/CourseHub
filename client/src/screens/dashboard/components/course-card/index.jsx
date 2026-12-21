@@ -1,4 +1,3 @@
-import { capitalise } from "../../../../utils/capitalise";
 import "./styles.scss";
 import { useState } from "react";
 import { DeleteCourseAPI } from "../../../../api/user";
@@ -51,9 +50,7 @@ const CourseCard = ({
       <div className="coursecard" style={{ "--course": color }}>
         <button type="button" className="card-content" onClick={setClicked}>
           <span className="course-code">{code}</span>
-          <span className="name">
-            {name ? capitalise(name) : "Name unavailable"}
-          </span>
+          <span className="name">{name || "Name unavailable"}</span>
         </button>
         {isReadOnly && (
           <button

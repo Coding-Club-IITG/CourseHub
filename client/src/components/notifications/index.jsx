@@ -1,7 +1,5 @@
 import {
   createContext,
-  lazy,
-  Suspense,
   useCallback,
   useContext,
   useEffect,
@@ -12,9 +10,9 @@ import {
 import { useLocation } from "react-router-dom";
 import { privateApi } from "../../../../ui/private-api";
 import server from "../../api/server";
+import Panel from "./panel";
 import "./styles.scss";
 
-const Panel = lazy(() => import("./panel"));
 const Inbox = createContext(null);
 
 export function Notifications({ account, children }) {
@@ -23,6 +21,8 @@ export function Notifications({ account, children }) {
     [account],
   );
   const [count, setCount] = useState(0);
+  // PrivateRoutes remounts this provider whenever the session changes.
+  const [firstPage, setFirstPage] = useState(null);
   const [open, setOpen] = useState(false);
   const { pathname, key } = useLocation();
   const visited = useRef(null);
@@ -60,43 +60,48 @@ export function Notifications({ account, children }) {
     return () => document.removeEventListener("visibilitychange", visible);
   }, [refresh, close]);
   return (
-    <Inbox.Provider value={{ count, open, setOpen, close, api, accept }}>
+    <Inbox.Provider
+      value={{
+        count,
+        open,
+        setOpen,
+        close,
+        panel: { api, accept, firstPage, setFirstPage },
+      }}
+    >
       {children}
     </Inbox.Provider>
   );
 }
 
 export function Bell() {
-  const { count, open, setOpen, close, api, accept } = useContext(Inbox);
+  const { count, open, setOpen, close, panel } = useContext(Inbox);
   const trigger = useRef();
   const container = useRef();
-  function dismiss() {
+  const dismiss = useCallback(() => {
     close();
     trigger.current?.focus({ preventScroll: true });
-  }
+  }, [close]);
   useEffect(() => {
     if (!open) return;
     const outside = (e) => {
       if (!container.current?.contains(e.target)) close();
     };
+    // A pending action can disable or replace the focused button.
+    const escape = (e) => {
+      if (e.key === "Escape") dismiss();
+    };
     document.addEventListener("pointerdown", outside);
     document.addEventListener("focusin", outside);
+    document.addEventListener("keydown", escape);
     return () => {
       document.removeEventListener("pointerdown", outside);
       document.removeEventListener("focusin", outside);
+      document.removeEventListener("keydown", escape);
     };
-  }, [open, close]);
+  }, [open, close, dismiss]);
   return (
-    <div
-      className="notice-slot"
-      ref={container}
-      onKeyDown={(e) => {
-        if (e.key === "Escape" && open) {
-          e.stopPropagation();
-          dismiss();
-        }
-      }}
-    >
+    <div className="notice-slot" ref={container}>
       <button
         type="button"
         className="notification-bell"
@@ -121,17 +126,7 @@ export function Bell() {
         </svg>
         {count > 0 && <span>{count > 99 ? "99+" : count}</span>}
       </button>
-      {open && (
-        <Suspense
-          fallback={
-            <span role="status" className="notice-panel">
-              Loading…
-            </span>
-          }
-        >
-          <Panel api={api} accept={accept} dismiss={dismiss} />
-        </Suspense>
-      )}
+      {open && <Panel {...panel} dismiss={dismiss} />}
     </div>
   );
 }

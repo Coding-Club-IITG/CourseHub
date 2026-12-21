@@ -1,3 +1,4 @@
+import Loader from "../../../ui/loader";
 import { useContext, useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { FiCalendar, FiClock } from "react-icons/fi";
@@ -551,7 +552,7 @@ function Editors({ term, kind }) {
   return data ? (
     <Workspace data={data} reload={reload} initialKind={kind} />
   ) : (
-    <p role="status">Loading semester…</p>
+    <Loader text="Loading semester…" />
   );
 }
 
@@ -622,7 +623,7 @@ export default function Semester() {
             )}
           </>
         ) : (
-          !error && <p role="status">Loading semester…</p>
+          !error && <Loader text="Loading semester…" />
         )}
       </div>
     </div>

@@ -82,7 +82,7 @@ export default function Login() {
           />
         </div>
         <Button type="submit" className="w-full" disabled={loading}>
-          {loading ? "Signing in..." : "Sign in"}
+          {loading ? "Signing in…" : "Sign in"}
         </Button>
       </form>
     </AccessPage>

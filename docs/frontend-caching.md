@@ -25,7 +25,7 @@ The client clears the old `AllCourses`, `LocalCourses` and `profile` entries fro
 
 The private `/api/user` response includes completed tour sections, including when it supplies `initialCourse`. The client loads the guide only when a section starts. The [Help picker](../client/src/screens/help/picker.jsx) reuses complete folder levels. If a level is missing or truncated, it requests the folder names and IDs without opening a course or replacing the cached tree.
 
-The bell checks the unread count on sign-in, on visits to Help or Profile and when the tab becomes visible. Opening the panel fetches the list and its count. Switching courses and folders should trigger neither request.
+The bell checks the unread count on sign-in, on visits to Help or Profile and when the tab becomes visible. Opening the panel fetches the list and its count. On later opens the first page appears immediately while that request runs. The [notification provider](../client/src/components/notifications/index.jsx) keeps only the first page in memory for the current session. Reading a notification updates the saved list. Older pages and announcement bodies are discarded on close. Switching courses and folders should trigger neither request.
 
 ## Check a regression
 

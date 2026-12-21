@@ -1,3 +1,4 @@
+import Loader from "../../../ui/loader";
 import { toast } from "../feedback";
 import { useEffect, useState, useMemo } from "react";
 import { FiEdit2, FiUpload, FiTrash2, FiX, FiCheck } from "react-icons/fi";
@@ -214,7 +215,7 @@ function Courses() {
         </Button>
       </PageHeading>
       {loading ? (
-        <p role="status">Loading courses…</p>
+        <Loader text="Loading courses…" />
       ) : listStatus === "error" ? (
         <ListError
           title="Couldn't load courses"

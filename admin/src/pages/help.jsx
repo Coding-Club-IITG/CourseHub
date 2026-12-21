@@ -1,3 +1,4 @@
+import Loader from "../../../ui/loader";
 import { Fragment, useState } from "react";
 import { FiChevronDown, FiX, FiRefreshCw } from "react-icons/fi";
 import {
@@ -75,7 +76,7 @@ export default function HelpQueue() {
           </Button>
         </EmptyState>
       ) : !result ? (
-        <p role="status">Loading requests…</p>
+        <Loader text="Loading requests…" />
       ) : !result.total ? (
         <EmptyState
           title={search ? "No matching requests" : "No requests here"}
