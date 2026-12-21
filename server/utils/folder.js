@@ -64,8 +64,15 @@ export function browseChildren(depth = 5) {
 export function computePopulatedFolderSubtreeCount(
   folderObj,
   courseCodeFilter = null,
+  reachable,
 ) {
   if (!folderObj) return 0;
+
+  // A linked code must also reach this folder through its ancestors
+  if (reachable && folderObj.courses?.length > 1)
+    folderObj.courses = folderObj.courses.filter((code) =>
+      reachable.has(normalizeCourseCode(code)),
+    );
 
   // Children at the depth limit are IDs
   if (folderObj.children?.some((child) => child instanceof Types.ObjectId)) {
@@ -107,9 +114,14 @@ export function computePopulatedFolderSubtreeCount(
         );
       }
 
+      const shared = new Set(folderObj.courses?.map(normalizeCourseCode));
       for (const child of folderObj.children) {
         if (child && typeof child === "object") {
-          total += computePopulatedFolderSubtreeCount(child, courseCodeFilter);
+          total += computePopulatedFolderSubtreeCount(
+            child,
+            courseCodeFilter,
+            shared,
+          );
         }
       }
     }

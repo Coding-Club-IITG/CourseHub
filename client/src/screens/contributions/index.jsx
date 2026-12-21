@@ -68,6 +68,8 @@ function uploadError(error) {
     return "Two files are uploading. Retry when one finishes.";
   if (message.includes("Unsupported or invalid file format"))
     return "Check the file type and contents. Encrypted archives are unsupported.";
+  if (message.includes("Upload needs manual review"))
+    return "This upload needs review. Contact an admin before sending it again.";
   if (message.includes("Invalid filename"))
     return "Choose a shorter filename without reserved or special characters.";
 }
@@ -177,19 +179,26 @@ const Contributions = ({ isBR, onClose }) => {
     setFileFeedback("");
     setFileProgress({});
     try {
-      const { data } = await CreateNewContribution(
-        {
-          parentFolder: currentFolder._id,
-          courseCode:
-            currentCourseCode ||
-            currentFolder.courses?.[0] ||
-            currentFolder.course,
-          description: "default",
-          count: pending.length,
-        },
-        signal,
-      );
-      if (!data.contributionId) throw new Error("Missing contribution");
+      const fresh = pending.filter(({ state }) => !state.contributionId);
+      let contributionId;
+      if (fresh.length) {
+        const { data } = await CreateNewContribution(
+          {
+            parentFolder: currentFolder._id,
+            courseCode:
+              currentCourseCode ||
+              currentFolder.courses?.[0] ||
+              currentFolder.course,
+            description: "default",
+            count: fresh.length,
+          },
+          signal,
+        );
+        if (!data.contributionId) throw new Error("Missing contribution");
+        contributionId = data.contributionId;
+        for (const { id } of fresh)
+          pond.updateEntry(id, { state: { contributionId } });
+      }
       // Two workers share the queue
       // Retries reuse upload IDs and skip completed files
       const queue = pending.values();
@@ -200,7 +209,7 @@ const Contributions = ({ isBR, onClose }) => {
           pond.updateEntry(id, { state: { status: "uploading" } });
           try {
             await uploadContributionFile({
-              contributionId: data.contributionId,
+              contributionId: state.contributionId ?? contributionId,
               file,
               name,
               operationId: state.operationId,
@@ -453,7 +462,7 @@ const Contributions = ({ isBR, onClose }) => {
               Remove invalid files to continue.
             </p>
           )}
-          {!isUploading && failed && (
+          {!isUploading && failed && !fileFeedback && (
             <p className="upload-feedback" role="alert">
               Some files failed. Retry or remove them.
             </p>

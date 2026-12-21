@@ -47,7 +47,7 @@ userSchema.pre("save", function () {
     const courseCodes = new Set([
       ...user.courses.map((c) => normalizeCourseCode(c.code)),
       ...(user.previousCourses?.flatMap((sem) =>
-        sem.courses.map((c) => normalizeCourseCode(c.code)),
+        (sem.courses ?? [sem]).map((c) => normalizeCourseCode(c.code)),
       ) || []),
     ]);
     user.readOnly = user.readOnly.filter(
@@ -115,7 +115,7 @@ export function AddReadOnlyCourse(userid, code, name) {
     if (
       user.readOnly.some(same) ||
       user.courses.some(same) ||
-      user.previousCourses.some((term) => term.courses.some(same))
+      user.previousCourses.some((term) => (term.courses ?? [term]).some(same))
     )
       return;
     user.readOnly.push({ code: normalized, name, color: getRandomColor() });

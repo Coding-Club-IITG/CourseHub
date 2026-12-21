@@ -144,7 +144,8 @@ def offerings(data, args, warnings):
         scope = [row[k] for k in ("programme", "semester", "department", "specializationdiscipline")]
         if scope[0].lower() == "btech" and scope[1].isdigit() and int(scope[1]):
             parity.add(int(scope[1]) % 2)
-        ident = hashlib.sha256(json.dumps([args.term, key, *scope]).encode()).hexdigest()[:16]
+        serialized = json.dumps([args.term, key, *scope, ""], ensure_ascii=False, separators=(",", ":"))
+        ident = hashlib.sha256(serialized.encode()).hexdigest()[:16]
         item = [args.term, ident, key, *scope, "", duration, slot]
         if ident in result and result[ident] == item:
             warnings.append(f"Row {i} repeats an existing scope.")

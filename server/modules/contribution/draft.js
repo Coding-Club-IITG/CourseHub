@@ -56,6 +56,7 @@ export async function createDraft(req, res) {
     description: description.trim(),
     expectedFiles: count,
     remaining: count,
+    draftExpires: new Date(Date.now() + 86400000),
   });
   activity.contributed();
   res.json({ created: true, contributionId });
@@ -69,10 +70,8 @@ async function authorizeUpload(req) {
   const draft = await Contribution.findOne({
     contributionId,
     uploadedBy: String(req.user._id),
-    remaining: { $gt: 0 },
-  })
-    .select("+remaining")
-    .lean();
+    remaining: { $gte: 0 },
+  }).lean();
   if (!draft) throw new AppError(403, "Contribution unavailable");
   // Check BR access again in case it changed during the batch
   const verified = await authorizeDestination(
@@ -80,11 +79,6 @@ async function authorizeUpload(req) {
     draft.parentFolder,
     draft.courseCode,
   );
-  const result = await Contribution.updateOne(
-    { _id: draft._id, remaining: { $gt: 0 } },
-    { $inc: { remaining: -1 } },
-  );
-  if (!result.modifiedCount) throw new AppError(409, "Contribution closed");
   return { draft, verified };
 }
 

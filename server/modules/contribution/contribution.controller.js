@@ -1,3 +1,5 @@
+import { beforeId, pageOf, pageSize, sendPage } from "../../utils/cursor.js";
+import { personalHistory } from "./history.js";
 import { reviewPage } from "./queue.js";
 import Contribution from "./contribution.model.js";
 import AppError from "../../utils/app-error.js";
@@ -7,8 +9,11 @@ import { uploadName } from "../../utils/file-name.js";
 import { normalizeCourseCode } from "../../utils/course.js";
 
 async function GetAllContributions(req, res, next) {
-  const allContributions = await Contribution.find({});
-  res.json(allContributions);
+  const rows = await Contribution.find(beforeId(req.query.before))
+    .sort({ _id: -1 })
+    .limit(pageSize + 1)
+    .lean();
+  sendPage(res, rows);
 }
 
 async function HandleFileUpload(req, res) {
@@ -27,25 +32,25 @@ async function HandleFileUpload(req, res) {
 }
 
 async function GetMyContributions(req, res, next) {
-  const myContributions = await Contribution.find({
-    uploadedBy: req.user._id,
-  }).populate({
-    path: "files",
-    select: "name size contributor isVerified",
-  });
-  res.json(myContributions);
+  sendPage(res, await personalHistory(req.user, req.query.before));
 }
 
 async function GetContributionsUpdatedSince(req, res, next) {
-  const { date } = req.body;
-  if (!date) return next(new AppError(400, "Invalid date"));
-  const d = new Date(date);
-  const contributions = await Contribution.find({ updatedAt: { $gte: d } });
-  let codeSet = new Set();
-  contributions.map((c) => codeSet.add(normalizeCourseCode(c.courseCode)));
-  let codes = [];
-  codeSet.forEach((c) => codes.push(c));
-  return res.json({ codes, contributions });
+  const date = new Date(req.body?.date);
+  if (!req.body?.date || !Number.isFinite(date.getTime()))
+    return next(new AppError(400, "Invalid date"));
+  const rows = await Contribution.find({
+    updatedAt: { $gte: date },
+    ...beforeId(req.query.before),
+  })
+    .sort({ _id: -1 })
+    .limit(pageSize + 1)
+    .lean();
+  const { items: contributions, next: cursor } = pageOf(rows);
+  const codes = [
+    ...new Set(contributions.map((c) => normalizeCourseCode(c.courseCode))),
+  ];
+  return res.json({ codes, contributions, next: cursor });
 }
 
 async function GetBrContribution(req, res) {

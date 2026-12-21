@@ -40,7 +40,7 @@ async function getFolderContent(req, res) {
       return res.status(404).json({ message: "Folder not found" });
     }
     await filterPending([folderObj], req.user);
-    computePopulatedFolderSubtreeCount(folderObj, courseCode);
+    computePopulatedFolderSubtreeCount(folderObj, courseCode, codes);
 
     return res.set("Cache-Control", "private, no-store").json(folderObj);
   } catch (err) {

@@ -47,12 +47,40 @@ export function matchCourses(options, query) {
   return ranked.flat();
 }
 
-export function isReadOnly(user, code) {
-  const matches = (course) =>
-    normalizeCode(course.code) === normalizeCode(code);
-  return (
-    user?.readOnly?.some(matches) &&
-    !user.courses?.some(matches) &&
-    !user.previousCourses?.some((semester) => semester.courses?.some(matches))
-  );
+// Redux replaces the profile when either list changes. Share one lookup
+// across every file and folder rendered for that profile.
+const registrations = new WeakMap();
+function registered(user) {
+  if (!registrations.has(user)) {
+    const codes = new Set();
+    if (!user.refresh?.current)
+      for (const course of user.courses ?? [])
+        codes.add(normalizeCode(course.code));
+    if (!user.refresh?.history)
+      for (const term of user.previousCourses ?? [])
+        for (const course of term.courses ?? [term])
+          codes.add(normalizeCode(course.code));
+    registrations.set(user, codes);
+  }
+  return registrations.get(user);
+}
+
+export function isReadOnly(user, code, linked) {
+  if (!user || !code) return true;
+  const codes = registered(user);
+  if (linked?.length)
+    return !linked.some((value) => codes.has(normalizeCode(value)));
+  return !codes.has(normalizeCode(code));
+}
+
+export function withoutDuplicateShortcuts(user) {
+  if (!user.readOnly?.length) return user;
+  const seen = new Set(registered(user));
+  const readOnly = user.readOnly.filter((course) => {
+    const code = normalizeCode(course.code);
+    if (!code || seen.has(code)) return false;
+    seen.add(code);
+    return true;
+  });
+  return { ...user, readOnly };
 }

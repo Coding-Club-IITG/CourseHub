@@ -35,7 +35,7 @@ const CourseLinking = () => {
 
     const formData = new FormData();
     formData.append("file", file);
-    if (results?.preview) formData.append("apply", "true");
+    if (results?.preview) formData.append("revision", results.revision);
 
     try {
       const response = await fetch(
@@ -47,10 +47,15 @@ const CourseLinking = () => {
         },
       );
 
+      if (response.status === 409) {
+        setError("The CSV or course data changed. Preview the links again.");
+        return;
+      }
       if (!response.ok) throw Error();
       const { summary } = await response.json();
       if (
         !Number.isInteger(summary?.success) ||
+        (summary.preview && !summary.revision) ||
         !Number.isInteger(summary?.failed) ||
         !Array.isArray(summary.errors)
       )
@@ -268,18 +273,26 @@ const CourseLinking = () => {
                       ),
                     )}
                   </ul>
-                  {results.failed > 0
-                    ? "Check the following pairs. Invalid rows will be skipped."
-                    : !results.success
-                      ? "No course pairs were found. Check the column order."
-                      : null}
-                  <ul>
-                    {results.errors.map(({ oldCode, newCode }, i) => (
-                      <li key={i}>
-                        {oldCode} → {newCode}
-                      </li>
-                    ))}
-                  </ul>
+                  {results.failed > 0 ? (
+                    <>
+                      <p className="mt-2 font-bold">
+                        {results.preview
+                          ? "These pairs will be skipped."
+                          : "These pairs were skipped. Review them before retrying."}
+                      </p>
+                      <ul>
+                        {results.errors.map(
+                          ({ oldCode, newCode, error }, i) => (
+                            <li key={i}>
+                              {oldCode} → {newCode} · {error}
+                            </li>
+                          ),
+                        )}
+                      </ul>
+                    </>
+                  ) : !results.success ? (
+                    <p>No course pairs were found. Check the column order.</p>
+                  ) : null}
                 </AlertDescription>
               </Alert>
             )}

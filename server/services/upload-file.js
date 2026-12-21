@@ -14,6 +14,7 @@ import { FileModel, FolderModel } from "../modules/course/course.model.js";
 import { authorizeDestination } from "../modules/contribution/draft.js";
 import Contribution from "../modules/contribution/contribution.model.js";
 import User from "../modules/user/user.model.js";
+import logger from "../utils/logger.js";
 import AppError from "../utils/app-error.js";
 import { queueImages } from "./thumbnail-repair.js";
 
@@ -35,6 +36,9 @@ const Upload = model(
       attached: Boolean,
       created: Boolean,
       done: Boolean,
+      released: Boolean,
+      blockedAt: Date,
+      reason: String,
       identity: String,
       expires: { type: Date, expires: 0 },
     },
@@ -205,9 +209,32 @@ async function attach(row, checkpoint, signal) {
 
 async function finish(key, row) {
   if (!row.remoteId) {
-    await Upload.updateOne(key, {
-      $set: { due: null, expires: new Date(Date.now() + 86400000) },
-      $unset: { claim: 1 },
+    // A confirmed miss releases exactly one reservation, even after a restart.
+    await atomic(async (session) => {
+      const expires = new Date(Date.now() + 86400000);
+      const result = await Upload.updateOne(
+        { ...key, released: { $ne: true }, remoteId: null },
+        { $set: { due: null, released: true, expires }, $unset: { claim: 1 } },
+        { session },
+      );
+      if (!result.modifiedCount) return;
+      const draft = await Contribution.findOneAndUpdate(
+        { _id: row.draft, remaining: { $lt: 40 } },
+        { $inc: { remaining: 1 } },
+        { session, returnDocument: "after" },
+      )
+        .select("+remaining +expectedFiles files")
+        .lean();
+      if (
+        draft &&
+        !draft.files.length &&
+        draft.remaining === draft.expectedFiles
+      )
+        await Contribution.updateOne(
+          { _id: row.draft },
+          { $set: { draftExpires: expires } },
+          { session },
+        );
     });
     return;
   }
@@ -229,7 +256,32 @@ async function finish(key, row) {
   if (row.verified) void queueImages([row.file]);
 }
 
-export const uploadWorker = createWorker(Upload, attach, finish);
+// Preserve the provider ID and destination for manual reconciliation
+async function quarantine(key, row, error) {
+  const rejected =
+    row.remoteId &&
+    error instanceof AppError &&
+    [403, 409].includes(error.status);
+  if (!rejected && row.attempts < 12) return false;
+  const result = await Upload.updateOne(
+    { ...key, attached: { $ne: true } },
+    {
+      $set: {
+        due: null,
+        blockedAt: new Date(),
+        reason: rejected ? "destination" : "retry-limit",
+      },
+      $unset: { claim: 1, expires: 1 },
+    },
+  );
+  if (result.modifiedCount)
+    logger.warn("Upload needs manual reconciliation", {
+      attributes: { operation: "upload", outcome: "failure", retryable: false },
+    });
+  return !!result.modifiedCount;
+}
+
+export const uploadWorker = createWorker(Upload, attach, finish, quarantine);
 
 export default async function UploadFile(
   path,
@@ -250,37 +302,58 @@ export default async function UploadFile(
   const claim = randomUUID(),
     due = new Date(Date.now() + 5 * 60000);
   const key = { _id, claim };
-  let row = await Upload.findOneAndUpdate(
-    { _id },
-    {
-      $setOnInsert: {
-        identity,
-        claim,
-        due,
-        draft: draft._id,
-        folder: draft.parentFolder,
-        verified,
-        name,
-        size,
-        file: new Types.ObjectId(),
-        remoteName: randomUUID() + extension,
+  // Only a new, validated operation spends a slot
+  const { row, resume } = await atomic(async (session) => {
+    let row = await Upload.findOneAndUpdate(
+      { _id },
+      {
+        $setOnInsert: {
+          identity,
+          claim,
+          due,
+          draft: draft._id,
+          folder: draft.parentFolder,
+          verified,
+          name,
+          size,
+          file: new Types.ObjectId(),
+          remoteName: randomUUID() + extension,
+        },
       },
-    },
-    { upsert: true, returnDocument: "after" },
-  ).lean();
-  if (row.identity !== identity) throw conflict();
+      { session, upsert: true, returnDocument: "after" },
+    ).lean();
+    if (row.identity !== identity) throw conflict();
+    if (row.done) return { row };
+    if (row.blockedAt) throw new AppError(409, "Upload needs manual review");
+    const resume = row.claim !== claim;
+    if (!resume || row.released) {
+      const result = await Contribution.updateOne(
+        { _id: draft._id, remaining: { $gt: 0 } },
+        { $inc: { remaining: -1 }, $unset: { draftExpires: 1 } },
+        { session },
+      );
+      if (!result.modifiedCount) throw new AppError(409, "Contribution closed");
+    }
+    if (resume) {
+      row = await Upload.findOneAndUpdate(
+        { _id, done: { $ne: true }, claim: { $exists: false } },
+        {
+          $set: {
+            claim,
+            due,
+            ...(row.released && { draft: draft._id, attempts: 0 }),
+          },
+          $unset: { expires: 1, released: 1 },
+        },
+        { session, returnDocument: "after" },
+      ).lean();
+      if (!row) throw conflict();
+    }
+    return { row, resume };
+  });
   if (row.done) {
     if (!(await FileModel.exists({ _id: row.file }))) throw conflict();
     return row.file;
-  }
-  const resume = row.claim !== claim;
-  if (resume) {
-    row = await Upload.findOneAndUpdate(
-      { _id, done: { $ne: true }, claim: { $exists: false } },
-      { $set: { claim, due }, $unset: { expires: 1 } },
-      { returnDocument: "after" },
-    ).lean();
-    if (!row) throw conflict();
   }
   const signal = AbortSignal.timeout(240000);
   const checkpoint = async (fields) => {
@@ -300,10 +373,11 @@ export default async function UploadFile(
     await finish(key, row);
     return row.file;
   } catch (error) {
-    await Upload.updateOne(key, {
-      $set: { due: new Date(Date.now() + 5000) },
-      $unset: { claim: 1 },
-    });
+    if (!(await quarantine(key, row, error)))
+      await Upload.updateOne(key, {
+        $set: { due: new Date(Date.now() + 5000) },
+        $unset: { claim: 1 },
+      });
     if (error instanceof AppError) throw error;
     throw missing();
   }

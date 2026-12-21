@@ -25,7 +25,7 @@ const BrowseFolder = ({ name, subject, folderData, isMobileView = false }) => {
     subject ||
     (folderData?.courses ? folderData.courses[0] : folderData?.course);
   const fileCount = getSubtreeFileCount(folderData, isBR);
-  const isReadOnlyCourse = isReadOnly(user, courseCode);
+  const isReadOnlyCourse = isReadOnly(user, courseCode, folderData?.courses);
 
   const canManage = !isMobileView && isBR && !isReadOnlyCourse;
 

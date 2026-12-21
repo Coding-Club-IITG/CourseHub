@@ -50,11 +50,14 @@ export async function aliasTarget(code) {
   return (await Alias.findById(code).lean())?.course;
 }
 
-export async function aliasesFor(codes) {
+export async function aliasesFor(codes, session = null) {
   const filter = codes
     ? { _id: { $in: [...codes].map(normalizeCourseCode) } }
     : {};
-  const rows = await Alias.find(filter).populate("course", "code name").lean();
+  const rows = await Alias.find(filter)
+    .session(session)
+    .populate("course", "code name")
+    .lean();
   return new Map(rows.map((row) => [row._id, row.course]));
 }
 
@@ -70,6 +73,6 @@ export function canonicalCodes(raw, aliases) {
   return codes;
 }
 
-export function previousNames(course) {
-  return Alias.distinct("_id", { course });
+export function previousNames(course, session = null) {
+  return Alias.distinct("_id", { course }).session(session);
 }

@@ -1,16 +1,10 @@
-import {
-  atomic,
-  operation,
-  person,
-  finish,
-  record,
-} from "../operations/record.js";
+import { operation, person, record } from "../operations/record.js";
 import { createHash } from "node:crypto";
 import { previousNames, reserveCode } from "./alias.js";
 import Course, { FolderModel, FileModel } from "./course.model.js";
 import { readBranch } from "../folder/branch.js";
 import { targetCourses } from "./membership.js";
-import { removeFile } from "../file/removal.js";
+import { commitRemoval, removalFields, removeFiles } from "../file/removal.js";
 import User from "../user/user.model.js";
 import Contribution from "../contribution/contribution.model.js";
 import {
@@ -23,13 +17,13 @@ import AppError from "../../utils/app-error.js";
 const conflict = () =>
   new AppError(409, "Check course references and review the retirement again.");
 const idOf = (entry) => String(entry._id);
-const retiring = new Set();
 
-async function plan(rawCode) {
+async function plan(rawCode, session = null) {
   const code = courseCode(rawCode);
   const matches = await Course.find({
     code: getCourseCodeCaseInsensitiveRegex(code),
   })
+    .session(session)
     .limit(2)
     .lean();
   if (!matches.length) throw new AppError(404, "Course not found");
@@ -38,7 +32,7 @@ async function plan(rawCode) {
     folders = [],
     fileIds = new Set();
   for (const root of course.children) {
-    const tree = await readBranch(root);
+    const tree = await readBranch(root, session);
     folders.push(...tree.folders);
     for (const id of tree.files) fileIds.add(id);
   }
@@ -46,24 +40,28 @@ async function plan(rawCode) {
     files = [...fileIds];
   if (new Set(ids).size !== ids.length) throw conflict();
   const names = [
-    ...new Set([code, ...(await previousNames(course._id))]),
+    ...new Set([code, ...(await previousNames(course._id, session))]),
   ].sort();
   const filter = { $in: names.map(getCourseCodeCaseInsensitiveRegex) };
-  const [paths, containers, records, batches] = await Promise.all([
-    targetCourses(ids),
-    FolderModel.find({ childType: "File", children: { $in: files } })
-      .select("children")
-      .sort({ _id: 1 })
-      .lean(),
-    FileModel.find({ _id: { $in: files } })
-      .select("name fileId isVerified")
-      .sort({ _id: 1 })
-      .lean(),
-    Contribution.find({ courseCode: filter })
-      .select("parentFolder files")
-      .sort({ _id: 1 })
-      .lean(),
-  ]);
+  const paths = await targetCourses(ids, { session });
+  const containers = await FolderModel.find({
+    childType: "File",
+    children: { $in: files },
+  })
+    .session(session)
+    .select("children")
+    .sort({ _id: 1 })
+    .lean();
+  const records = await FileModel.find({ _id: { $in: files } })
+    .session(session)
+    .select(removalFields)
+    .sort({ _id: 1 })
+    .lean();
+  const batches = await Contribution.find({ courseCode: filter })
+    .session(session)
+    .select("parentFolder files")
+    .sort({ _id: 1 })
+    .lean();
   if (records.length !== files.length) throw conflict();
   const shared = new Set(),
     exclusive = [],
@@ -86,16 +84,17 @@ async function plan(rawCode) {
     ((await Course.exists({
       _id: { $ne: course._id },
       children: { $in: exclusive },
-    })) ||
+    }).session(session)) ||
       (await FolderModel.exists({
         childType: "Folder",
         _id: { $nin: ids },
         children: { $in: exclusive },
-      })))
+      }).session(session)))
   )
     throw conflict();
   const other = await targetCourses(
     containers.map(idOf).filter((id) => !paths.has(id)),
+    { session },
   );
   for (const folder of containers) {
     const id = idOf(folder),
@@ -134,6 +133,8 @@ async function plan(rawCode) {
       JSON.stringify({
         course,
         folders,
+        exclusive,
+        shared: [...shared],
         records,
         containers,
         batches,
@@ -144,7 +145,6 @@ async function plan(rawCode) {
     .digest("hex");
   return {
     course,
-    folders,
     code,
     filter,
     keep,
@@ -167,7 +167,7 @@ export async function previewRetirement(req, res) {
   res.set("Cache-Control", "private, no-store").json(impact);
 }
 
-async function removeReferences(filter, op) {
+async function removeReferences(filter, session) {
   const match = { code: filter };
   const paths = [
     "courses",
@@ -176,66 +176,41 @@ async function removeReferences(filter, op) {
     "previousCourses.courses",
     "favourites",
   ];
-  let affected = 0,
-    last;
-  const either = paths.map((path) => ({ [path + ".code"]: filter }));
-  while (true) {
-    const ids = await User.find({
-      $or: either,
-      ...(last && { _id: { $gt: last } }),
-    })
-      .sort({ _id: 1 })
-      .limit(500)
-      .select("_id")
-      .lean();
-    if (!ids.length) break;
-    last = ids.at(-1)._id;
-    affected += await atomic(async (session) => {
-      const batch = { _id: { $in: ids.map((r) => r._id) } };
-      const count = await User.countDocuments({
-        ...batch,
-        $or: either,
-      }).session(session);
-      if (!count) return 0;
-      await User.updateMany(
-        { ...batch, "previousCourses.courses.code": filter },
-        { $pull: { "previousCourses.$[term].courses": match } },
-        { session, arrayFilters: [{ "term.courses": { $elemMatch: match } }] },
-      );
-      await User.updateMany(
-        {
-          ...batch,
-          $or: paths
-            .filter((p) => !p.includes("."))
-            .map((p) => ({ [p + ".code"]: filter })),
-        },
-        {
-          $pull: {
-            courses: match,
-            readOnly: match,
-            previousCourses: match,
-            favourites: match,
-          },
-        },
-        { session },
-      );
-      await record(session, op, { counts: { students: count } });
-      return count;
-    });
-  }
-  return affected;
+  const count = await User.countDocuments({
+    $or: paths.map((path) => ({ [path + ".code"]: filter })),
+  }).session(session);
+  if (!count) return 0;
+  await User.updateMany(
+    { "previousCourses.courses.code": filter },
+    { $pull: { "previousCourses.$[term].courses": match } },
+    { session, arrayFilters: [{ "term.courses": { $elemMatch: match } }] },
+  );
+  await User.updateMany(
+    {
+      $or: paths
+        .filter((p) => !p.includes("."))
+        .map((p) => ({ [p + ".code"]: filter })),
+    },
+    {
+      $pull: {
+        courses: match,
+        readOnly: match,
+        previousCourses: match,
+        favourites: match,
+      },
+    },
+    { session },
+  );
+  return count;
 }
 
 export async function retireCourse(req, res) {
   const key = courseCode(req.params.code);
   if (typeof req.body?.revision !== "string")
     throw new AppError(400, "Preview this retirement first");
-  if (retiring.has(key)) throw conflict();
-  retiring.add(key);
-  try {
+  const result = await commitRemoval(async (session) => {
     const {
       course,
-      folders,
       code,
       filter,
       keep,
@@ -244,104 +219,69 @@ export async function retireCourse(req, res) {
       remove,
       batches,
       impact,
-    } = await plan(key);
+    } = await plan(key, session);
     if (impact.revision !== req.body.revision) throw conflict();
     const op = operation(person(req.admin), "Course retirement", code, {
-      batch: true,
       bulk: true,
       courses: [code],
     });
-    await atomic(async (session) => {
-      if (
-        !(await Course.exists({
-          _id: course._id,
-          code: course.code,
-          children: course.children,
-        }).session(session))
-      )
-        throw conflict();
-      if (await reserveCode(code, course._id, session))
-        await record(session, op, { fields: { reserved: code } });
-    });
-    for (const file of remove) await removeFile(file, undefined, op);
-    await atomic(async (session) => {
-      const deletedFiles = new Set(remove.map(idOf));
-      const current = await FolderModel.find({
-        _id: { $in: folders.map(idOf) },
-      })
-        .select("courses children")
-        .session(session)
-        .lean();
-      const prior = new Map(folders.map((f) => [idOf(f), f]));
-      if (
-        current.length !== folders.length ||
-        current.some((f) => {
-          const old = prior.get(idOf(f));
-          return (
-            String(f.courses) !== String(old.courses) ||
-            String(f.children) !==
-              String(old.children.filter((id) => !deletedFiles.has(String(id))))
-          );
-        })
-      )
-        throw conflict();
-      for (const { _id, files, parentFolder, courseCode } of keep) {
-        const update = await Contribution.updateOne(
-          { _id, files, courseCode: filter },
-          { $set: { courseCode, parentFolder, remaining: 0 } },
-          { session },
-        );
-        if (!update.matchedCount) throw conflict();
-      }
-      const dropped = await Contribution.deleteMany(
-        {
-          _id: { $in: batches.map((b) => b._id) },
-          courseCode: filter,
-          files: { $size: 0 },
-        },
+    const reserved = await reserveCode(code, course._id, session);
+    await removeFiles(remove, op, session);
+    for (const { _id, files, parentFolder, courseCode } of keep) {
+      const update = await Contribution.updateOne(
+        { _id, files, courseCode: filter },
+        { $set: { courseCode, parentFolder, remaining: 0 } },
         { session },
       );
-      if (dropped.deletedCount + keep.length !== batches.length)
-        throw conflict();
-      const result = await Course.deleteOne(
-        {
-          _id: course._id,
-          code: course.code,
-          children: course.children,
-        },
-        { session },
-      );
-      if (!result.deletedCount) throw conflict();
+      if (!update.matchedCount) throw conflict();
+    }
+    const dropped = await Contribution.deleteMany(
+      {
+        _id: { $in: batches.map((b) => b._id) },
+        courseCode: filter,
+        files: { $size: 0 },
+      },
+      { session },
+    );
+    if (dropped.deletedCount + keep.length !== batches.length) throw conflict();
+    const result = await Course.deleteOne(
+      {
+        _id: course._id,
+        code: course.code,
+        children: course.children,
+      },
+      { session },
+    );
+    if (!result.deletedCount) throw conflict();
 
-      await FolderModel.updateMany(
-        { _id: { $in: shared } },
-        { $pull: { courses: filter } },
-        { session },
-      );
-      const deleted = await FolderModel.deleteMany(
-        { _id: { $in: exclusive } },
-        { session },
-      );
-      if (deleted.deletedCount !== exclusive.length) throw conflict();
-      await record(session, op, {
-        fields: { course: "Retired" },
-        counts: {
-          preserved: impact.preserved,
-          folders: deleted.deletedCount,
-          shared: shared.length,
-          reassigned: keep.length,
-          dropped: dropped.deletedCount,
-        },
-      });
+    await FolderModel.updateMany(
+      { _id: { $in: shared } },
+      { $pull: { courses: filter } },
+      { session },
+    );
+    const deleted = await FolderModel.deleteMany(
+      { _id: { $in: exclusive } },
+      { session },
+    );
+    if (deleted.deletedCount !== exclusive.length) throw conflict();
+    const affectedUsers = await removeReferences(filter, session);
+    await record(session, op, {
+      fields: { course: "Retired", ...(reserved && { reserved: code }) },
+      counts: {
+        students: affectedUsers,
+        removed: remove.length,
+        preserved: impact.preserved,
+        folders: deleted.deletedCount,
+        shared: shared.length,
+        reassigned: keep.length,
+        dropped: dropped.deletedCount,
+      },
     });
-    const affectedUsers = await removeReferences(filter, op);
-    await finish(op);
-    res.status(remove.length ? 202 : 200).json({
+    return {
       affectedUsers,
       cleanupPending: remove.length,
       preserved: impact.preserved,
-    });
-  } finally {
-    retiring.delete(key);
-  }
+    };
+  });
+  res.status(result.cleanupPending ? 202 : 200).json(result);
 }

@@ -20,7 +20,11 @@ Use the optional `courseSelection` milestone for online course selection, even w
 
 ## Publish exam times
 
-Keep stable offering IDs across revisions. Calendar, offering, slot and exception uploads replace their respective lists. Include entries you want to retain, even when correcting a single row.
+Keep stable offering IDs across revisions. The converter and server generate IDs from the same term, code, programme, semester, department, specialization and section. For an existing scope, a blank or generated ID retains the published ID. Use the IDs in the preview for assignments and exceptions.
+
+To clear the last exam exception, upload the events template with just the header. Review the listed removals, confirm the count and publish. This leaves slots, offerings and registrations intact.
+
+Calendar, offering, slot and exception uploads replace their respective lists. Include entries you want to retain, even when correcting a single row.
 
 In **Course offerings**, keep all ten columns. Only `code` is required. A blank term uses the selected semester. For a course that uses slot A in both exam periods, enter `full` and `A`. Leave the duration or slot empty if you cannot verify it.
 
@@ -60,9 +64,9 @@ section-a,midSem,scheduled,,2027-02-24,14:00,16:00
 
 1. Check the source, date, term, coverage and totals. The two controls are distinct students and registration pairs. A partial list supplied by a representative needs independent verification before use as a correction.
 2. Upload all registration parts at once. Each multipart CSV can contain 9,999 data rows plus its header, up to 10 MiB and 16 KiB per row. The server accepts up to 16 parts and 150,000 entries, subject to a 12 MiB snapshot limit. Staged parts expire after 30 minutes. The import budget is 20 requests per minute per admin per server process. Allow room for the preview and publish requests.
-3. Review additions and removals. The preview shows whether a dropped course remains available through another term. A missing whole student blocks the snapshot. Verify a final withdrawal separately and record an explicit `drop`. An empty verified record prevents older data from restoring access.
+3. Review additions, removals and offering reassignments. Check the previous and new offering IDs and any changes to exam times. A blank assignment may remove a confirmed time if sections disagree. The preview shows whether a dropped course remains available through another term.
 4. Confirm every removal and publish. If the preview is stale, reload and review the latest changes. Check import status before retrying a timed-out request. Verify the current list, history, an affected BR and a student with a shortcut.
-5. Use `add` or `drop` with an evidence reference for an individual correction. A correction does not advance the last complete export date. Keep private evidence outside the CSV, using a case or notice reference.
+5. Use `add` or `drop` with an evidence reference for an individual correction. A missing whole student blocks a snapshot. Verify a final withdrawal separately and publish a `drop` using the exact registered code, even if it has since been retired. Then preview the complete snapshot again. An empty verified record prevents older data from restoring access. A correction does not advance the last complete export date. Keep private evidence outside the CSV, using a case or notice reference.
 
 ## During the term
 

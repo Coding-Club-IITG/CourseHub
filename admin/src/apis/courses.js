@@ -105,11 +105,12 @@ export const deleteCourse = async (code, revision) => {
   }
 };
 
-export const fetchCourseDashboardData = async (code) => {
+export const fetchCourseDashboardData = async (code, params) => {
   try {
     const safeCode = code.toLowerCase().trim();
     const response = await fetch(
-      `${API_BASE_URL}api/admin/course/${safeCode}/dashboard`,
+      `${API_BASE_URL}api/admin/course/${safeCode}/dashboard` +
+        (params ? "?" + new URLSearchParams(params) : ""),
       {
         credentials: "include",
       },

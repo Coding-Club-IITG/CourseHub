@@ -3,9 +3,8 @@ import { takeDestination } from "./router-utils/destination";
 import { useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { getUser } from "./api/user";
-import { fetchUserCoursesData } from "./api/course";
 import { toast } from "./feedback";
-import { LoginUser, UpdateCourseHistory } from "./actions/user-actions";
+import { LoginUser, refreshCourses } from "./actions/user-actions";
 import { useDispatch } from "react-redux";
 
 const LoadingPage = () => {
@@ -32,20 +31,8 @@ const LoadingPage = () => {
         return navigate("/", { replace: true });
       }
 
-      const { current, history } = fetchUserCoursesData(user.refresh);
-      const courses = await current;
-      if (!active) return;
-      dispatch(
-        LoginUser({
-          ...user,
-          courses: courses ?? user.courses ?? [],
-          refresh: courses ? { ...user.refresh, current: false } : user.refresh,
-        }),
-      );
-      // The reducer checks the session if history arrives after navigation
-      history.then((previous) => {
-        if (previous) dispatch(UpdateCourseHistory(user.sessionTag, previous));
-      });
+      dispatch(LoginUser(user));
+      refreshCourses(dispatch, user);
       navigate(takeDestination() || "/dashboard", { replace: true });
     }
 

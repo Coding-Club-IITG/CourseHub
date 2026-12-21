@@ -1,12 +1,13 @@
 import { aliasesFor, canonicalCodes } from "./alias.js";
-import { provisionCourse } from "./course.service.js";
-import Course from "./course.model.js";
+import { buildYear } from "./course.service.js";
+import Course, { FolderModel } from "./course.model.js";
 import {
   getCourseTitle,
   normalizeCourseCode,
   getCourseCodeCaseInsensitiveRegex,
 } from "../../utils/course.js";
-import { forEachBatch } from "../../utils/for-each-batch.js";
+import { record } from "../operations/record.js";
+import { stale } from "../academic/store.js";
 
 function indexTitles(courses, aliases) {
   const titles = new Map();
@@ -27,30 +28,37 @@ export function resolveCourseNames(codes, { titles, aliases }) {
   }));
 }
 
-export async function registeredCatalogue(codes, year, op) {
-  const aliases = await aliasesFor(codes);
+export async function registeredCatalogue(codes, session = null) {
+  const aliases = await aliasesFor(codes, session);
   const keys = codes ? [...canonicalCodes(codes, aliases)] : [];
   const filter =
     !codes || keys.length > 100
       ? {}
       : { code: { $in: keys.map(getCourseCodeCaseInsensitiveRegex) } };
-  const index = indexTitles(
-    await Course.find(filter).select("code name").lean(),
+  return indexTitles(
+    await Course.find(filter).session(session).select("code name").lean(),
     aliases,
   );
-  if (year) {
-    await forEachBatch(
-      keys.filter((code) => !index.titles.has(code)),
-      async (code) => {
-        const { course } = await provisionCourse(
-          code,
-          getCourseTitle(code),
-          op,
-          year,
-        );
-        index.titles.set(code, course.name);
-      },
-    );
+}
+
+// Provision only after winning the edition write
+export async function provisionRegistrations(codes, year, op, session) {
+  const { titles, aliases } = await registeredCatalogue(codes, session);
+  const missing = [];
+  for (const code of codes) {
+    if (aliases.has(code) && aliases.get(code)?.code !== code) throw stale();
+    if (!titles.has(code)) missing.push(code);
   }
-  return index;
+  for (let i = 0; i < missing.length; i += 100) {
+    const folders = [];
+    const courses = missing.slice(i, i + 100).map((code) => {
+      const nodes = buildYear(String(year), code);
+      folders.push(...nodes);
+      return { code, name: getCourseTitle(code), children: [nodes.at(-1)._id] };
+    });
+    await FolderModel.insertMany(folders, { session });
+    await Course.insertMany(courses, { session });
+  }
+  if (missing.length)
+    await record(session, op, { counts: { created: missing.length } });
 }

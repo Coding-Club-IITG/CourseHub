@@ -76,12 +76,14 @@ const YearInfo = ({
             course={course}
             currYear={currYear}
             isBR={isBR}
-            canManage={isBR && !isReadOnlyCourse}
+            canManage={(year) =>
+              isBR && !isReadOnly(user, courseCode, year.courses)
+            }
             onSelect={onSelect}
             onDelete={setDeleteTarget}
           />
         </div>
-        {isBR && !isReadOnlyCourse ? (
+        {isBR ? (
           <>
             {deleteTarget && (
               <RemoveDialog
@@ -92,7 +94,7 @@ const YearInfo = ({
                 onCancel={() => setDeleteTarget(null)}
               />
             )}
-            {course && (
+            {course && !isReadOnlyCourse && (
               <div className="year-content year add-year">
                 <NewYearButton onClick={() => setShowConfirm(true)} />
                 {showConfirm && (
@@ -149,7 +151,7 @@ export function YearRows({
               </span>
             )}
           </button>
-          {canManage ? (
+          {(typeof canManage === "function" ? canManage(year) : canManage) ? (
             <button
               type="button"
               className="delete"

@@ -24,8 +24,10 @@ export function uploadContributionFile({
   });
 }
 
-export const GetMyContributions = async () => {
-  const resp = await axios.get(`${root}/api/contribution/`);
+export const GetMyContributions = async (before) => {
+  const resp = await axios.get(`${root}/api/contribution/`, {
+    params: { before },
+  });
   return resp;
 };
 

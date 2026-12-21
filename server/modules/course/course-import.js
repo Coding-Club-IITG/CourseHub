@@ -228,23 +228,22 @@ export async function importCourses(req, rows, refreshReferences) {
           result.created++;
           return;
         }
-        const changed = await atomic(async (session) => {
+        await atomic(async (session) => {
           const course = await Course.findOneAndUpdate(
             { _id: id, name: oldName, code: existing.get(code).code },
             { $set: { name } },
             { session, returnDocument: "after", runValidators: true },
           );
           if (!course) throw stale();
+          const counts = await refreshReferences(
+            getCourseCodeCaseInsensitiveRegex(code),
+            course,
+            session,
+          );
           await record(session, op, {
-            counts: { [fills.has(row) ? "filled" : "renamed"]: 1 },
+            counts: { ...counts, [fills.has(row) ? "filled" : "renamed"]: 1 },
           });
-          return course;
         });
-        await refreshReferences(
-          getCourseCodeCaseInsensitiveRegex(code),
-          changed,
-          op,
-        );
         result.updated++;
       } catch {
         result.errors.push({ row, code });

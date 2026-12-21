@@ -1,3 +1,4 @@
+import { fingerprint } from "../academic/validate.js";
 import { atomic, record } from "../operations/record.js";
 import { availableCode } from "./alias.js";
 import { courseCode } from "../../utils/content-fields.js";
@@ -44,10 +45,10 @@ async function replaceable(year, target, session) {
     )
   )
     return null;
-  return ids;
+  return { ids, revision: fingerprint(folders) };
 }
 
-async function link(targetCode, sourceCode, preview, op, session) {
+async function link(targetCode, sourceCode, preview, op, session, reviewed) {
   const [target, source] = session
     ? [await find(targetCode, session), await find(sourceCode, session)]
     : await Promise.all([find(targetCode), find(sourceCode)]);
@@ -60,11 +61,16 @@ async function link(targetCode, sourceCode, preview, op, session) {
   const removed = new Set();
   const included = new Set();
   const years = [];
+  const branches = [],
+    replacements = [];
   if (additions.length) {
-    const oldYears = await FolderModel.find({ _id: { $in: existing } })
-      .session(session ?? null)
-      .select("name")
-      .lean();
+    const oldYears = existing.length
+      ? await FolderModel.find({ _id: { $in: existing } })
+          .session(session ?? null)
+          .select("name")
+          .sort({ _id: 1 })
+          .lean()
+      : [];
     for (const root of additions) {
       const branch = await readBranch(root, session);
       if (branch.folders.some((node) => !belongsToCourse(node, sourceCode)))
@@ -72,6 +78,16 @@ async function link(targetCode, sourceCode, preview, op, session) {
           409,
           "Check legacy folder membership before linking",
         );
+      branches.push(
+        fingerprint(
+          branch.folders.map(({ _id, name, children, childType }) => [
+            _id,
+            name,
+            children,
+            childType,
+          ]),
+        ),
+      );
       const year = branch.folders[0];
       years.push(year.name);
       for (const id of branch.ids) included.add(id);
@@ -82,8 +98,10 @@ async function link(targetCode, sourceCode, preview, op, session) {
         )
           continue;
         const empty = await replaceable(prior, target, session);
-        if (empty) for (const id of empty) removed.add(id);
-        else conflicts.add(prior.name);
+        if (empty) {
+          replacements.push(empty.revision);
+          for (const id of empty.ids) removed.add(id);
+        } else conflicts.add(prior.name);
       }
     }
   }
@@ -92,8 +110,21 @@ async function link(targetCode, sourceCode, preview, op, session) {
     conflicts: [...conflicts],
     emptyFolders: removed.size,
   };
-  if (preview || (target && !additions.length))
-    return { course: target, impact };
+  // A later CSV row can see changes committed by an earlier one
+  if (preview || reviewed) {
+    const revision = fingerprint([
+      source,
+      target,
+      branches,
+      replacements,
+      impact,
+    ]);
+    if (preview)
+      return { impact, revision, changed: !target || additions.length > 0 };
+    if (reviewed !== revision)
+      throw new AppError(409, "Link changed. Preview this pair again.");
+  }
+  if (target && !additions.length) return { course: target, impact };
 
   // Sharing a folder keeps the two course rosters separate
   if (included.size) {
@@ -164,7 +195,7 @@ async function link(targetCode, sourceCode, preview, op, session) {
   return { course, impact, changed: true };
 }
 
-export async function linkCourses(target, source, preview, op) {
+export async function linkCourses(target, source, preview, op, reviewed) {
   const code = courseCode(target);
   const legacy = courseCode(source);
   if (!code || !legacy || code === legacy)
@@ -180,7 +211,9 @@ export async function linkCourses(target, source, preview, op) {
     }),
   );
   try {
-    return await atomic((session) => link(code, legacy, false, op, session));
+    return await atomic((session) =>
+      link(code, legacy, false, op, session, reviewed),
+    );
   } finally {
     linking.delete(code);
     release();

@@ -77,7 +77,7 @@ export const bootstrapCourseFolders = async (courseCode) => {
   const currentYear = Number(academicTerm().currentYear);
   const targetYears = yearChoices(currentYear);
   const course = await CourseModel.findOne({
-    code: new RegExp("^" + courseCode + "$", "i"),
+    code: getCourseCodeCaseInsensitiveRegex(courseCode),
   }).populate("children", "name");
   if (!course) return [];
 

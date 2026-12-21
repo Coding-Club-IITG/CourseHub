@@ -46,8 +46,8 @@ export function parseRows(kind, rows, term) {
   const keys = columns[kind].split(",");
   const [header, ...data] = rows;
   check(
-    data.length &&
-      header.length === keys.length &&
+    (data.length || kind === "events") &&
+      header?.length === keys.length &&
       header.every((x, i) => x.trim() === keys[i]),
     "Use the " + kind + " template and include data",
   );
@@ -116,8 +116,9 @@ export function validateOfferings(rows, previous) {
   unique(rows, scope);
   for (const row of rows) {
     // Keep assignments and exceptions attached when a slot or duration changes
-    row.offeringId ||=
-      published.get(scope(row)) || fingerprint(offeringScope(row)).slice(0, 16);
+    const generated = fingerprint(offeringScope(row)).slice(0, 16);
+    if (!row.offeringId || row.offeringId === generated)
+      row.offeringId = published.get(scope(row)) || generated;
     row.duration ||= "unknown";
     check(
       /^[A-Za-z0-9_-]{1,64}$/.test(row.offeringId) &&

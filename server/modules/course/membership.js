@@ -46,7 +46,10 @@ function reachableCodes({ courses, parents, roots, _id, name }, paths) {
 }
 
 // Check access in one query per batch by walking up to the course roots
-export async function targetCourses(ids, { files = false, paths } = {}) {
+export async function targetCourses(
+  ids,
+  { files = false, paths, session = null } = {},
+) {
   const targets = [...new Set(ids.map(String))]
     .filter((id) => /^[0-9a-f]{24}$/i.test(id))
     .map((id) => new Types.ObjectId(id));
@@ -99,7 +102,7 @@ export async function targetCourses(ids, { files = false, paths } = {}) {
         roots: 1,
       },
     },
-  ]);
+  ]).session(session);
   for (const hit of hits) {
     const codes = reachableCodes(hit, paths);
     for (const target of hit.targets) {

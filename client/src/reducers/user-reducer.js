@@ -1,3 +1,4 @@
+import { withoutDuplicateShortcuts } from "../utils/user-courses";
 const UserReducer = (
   state = {
     loggedIn: false,
@@ -22,41 +23,33 @@ const UserReducer = (
       return {
         ...state,
         loggedIn: true,
-        user: { ...state.user, ...action.payload.user },
+        user: withoutDuplicateShortcuts(action.payload.user),
       };
-    case "UPDATE_CURRENT_COURSES":
-    case "UPDATE_COURSE_HISTORY": {
-      const { sessionTag, previousCourses } = action.payload;
+    case "COURSE_REFRESH": {
+      const { sessionTag, list, status, rows } = action.payload;
       if (
         !state.loggedIn ||
         !sessionTag ||
         sessionTag !== state.user.sessionTag
       )
         return state;
-      const lists =
-        action.type === "UPDATE_CURRENT_COURSES"
-          ? { courses: action.payload.courses }
-          : { previousCourses };
+      const field = list === "current" ? "courses" : "previousCourses";
       return {
         ...state,
-        user: {
+        user: withoutDuplicateShortcuts({
           ...state.user,
-          ...lists,
-          refresh: {
-            ...state.user.refresh,
-            [action.type === "UPDATE_CURRENT_COURSES" ? "current" : "history"]:
-              false,
-          },
-        },
+          ...(rows && { [field]: rows }),
+          refresh: { ...state.user.refresh, [list]: status },
+        }),
       };
     }
     case "UPDATE_READONLY_COURSES":
       return {
         ...state,
-        user: {
+        user: withoutDuplicateShortcuts({
           ...state.user,
           readOnly: action.payload.readOnly,
-        },
+        }),
       };
     case "LOG_OUT":
       return { ...state, loggedIn: false };

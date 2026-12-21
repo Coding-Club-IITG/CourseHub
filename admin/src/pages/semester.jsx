@@ -9,6 +9,7 @@ import { Reminders } from "@/apis/reminders";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Alert } from "@/components/ui/alert";
+import { count } from "@/lib/utils";
 import { toast } from "../feedback";
 import { adjacentTerm, dayInIndia, termId } from "../../../ui/academic.mjs";
 
@@ -27,9 +28,11 @@ const descriptions = {
   calendar: "Include all semester dates and deadlines.",
   offerings: "Enter the course code. All other fields are optional.",
   slots: "Enter a date, start time and end time for each slot.",
-  events: "Include only exams that differ from the slot schedule.",
+  events:
+    "Include only exams that differ from the slot schedule. To remove all exceptions, upload just the template header and confirm the removals.",
   registrations: "Offering ID is optional. Upload all parts together.",
-  corrections: "Include a reference for each course you add or drop.",
+  corrections:
+    "Include a reference for each course you add or drop. To drop a retired course, use the code on the original registration.",
   restore:
     "This restores the calendar, course offerings and exam times together.",
 };
@@ -123,23 +126,42 @@ function examplesFor(kind, term) {
   return examples[kind];
 }
 
+const columnLabels = {
+  offeringId: "Offering ID",
+  previous: "Previous offering",
+  current: "New offering",
+  midSem: "Mid-sem exam",
+  endSem: "End-sem exam",
+};
+
 function ReviewRows({ rows, title }) {
   const [page, setPage] = useState(0);
   if (!rows?.length) return null;
   const keys =
-      "examSlot" in rows[0]
+      "action" in rows[0]
         ? [
-            "code",
-            "examSlot",
-            "duration",
-            "section",
-            "offeringId",
-            "programme",
-            "semester",
-            "department",
-            "specialization",
-          ]
-        : Object.keys(rows[0]),
+            "roll",
+            "course",
+            "action",
+            "previous",
+            "current",
+            "midSem",
+            "endSem",
+            "access",
+          ].filter((key) => rows.some((row) => key in row))
+        : "examSlot" in rows[0]
+          ? [
+              "code",
+              "examSlot",
+              "duration",
+              "section",
+              "offeringId",
+              "programme",
+              "semester",
+              "department",
+              "specialization",
+            ]
+          : Object.keys(rows[0]),
     start = page * 30;
   return (
     <details
@@ -155,7 +177,7 @@ function ReviewRows({ rows, title }) {
             <tr>
               {keys.map((k) => (
                 <th key={k} className="pr-4 pb-2">
-                  {k === "offeringId" ? "Offering ID" : label(k)}
+                  {columnLabels[k] ?? label(k)}
                 </th>
               ))}
             </tr>
@@ -211,6 +233,7 @@ function Editor({ data, kind, reload }) {
     [preview, setPreview] = useState(null),
     [busy, setBusy] = useState(false),
     [error, setError] = useState("");
+  const [clear, setClear] = useState(false);
   const [drops, setDrops] = useState(false);
   const full = kind === "registrations",
     header = columns[kind];
@@ -243,6 +266,7 @@ function Editor({ data, kind, reload }) {
         ...input,
         revision: preview?.revision,
         confirmDrops: drops,
+        confirmClear: clear,
         parts,
       };
       const result = await semester({
@@ -263,6 +287,7 @@ function Editor({ data, kind, reload }) {
       setError(e.message);
       setPreview(null);
       setDrops(false);
+      setClear(false);
     } finally {
       setBusy(false);
     }
@@ -335,8 +360,10 @@ function Editor({ data, kind, reload }) {
           ))}
           {preview.entries != null && (
             <p>
-              {preview.count} students · {preview.entries} source rows ·{" "}
-              {preview.drops} removals
+              {count(preview.count, "student")} ·{" "}
+              {count(preview.entries, "source row")} ·{" "}
+              {count(preview.drops, "removal")} ·{" "}
+              {count(preview.reassigned, "reassignment")}
             </p>
           )}
           <ReviewRows
@@ -359,6 +386,19 @@ function Editor({ data, kind, reload }) {
               {preview.changes.exams?.length ?? 0} exam times.
             </p>
           )}
+          {preview.clearEvents && (
+            <label className="flex gap-2 text-sm font-bold">
+              <input
+                type="checkbox"
+                checked={clear}
+                onChange={(e) => setClear(e.target.checked)}
+              />
+              {preview.previousCount === 1
+                ? "Remove the only published exam exception"
+                : `Remove all ${preview.previousCount} published exam exceptions`}{" "}
+              for {term}.
+            </label>
+          )}
           {!!preview.drops && (
             <label className="flex gap-2 text-sm font-bold">
               <input
@@ -366,8 +406,9 @@ function Editor({ data, kind, reload }) {
                 checked={drops}
                 onChange={(e) => setDrops(e.target.checked)}
               />
-              I reviewed all {preview.drops} removals and their effect on
-              access.
+              {preview.drops === 1
+                ? "I reviewed the removal and its effect on access."
+                : `I reviewed all ${preview.drops} removals and their effect on access.`}
             </label>
           )}
         </div>
@@ -381,6 +422,7 @@ function Editor({ data, kind, reload }) {
             onClick={() => {
               setPreview(null);
               setDrops(false);
+              setClear(false);
             }}
           >
             Edit
@@ -391,6 +433,7 @@ function Editor({ data, kind, reload }) {
             busy ||
             !input.source.trim() ||
             (!!header && !files.length) ||
+            (preview?.clearEvents && !clear) ||
             (!!preview?.drops && !drops)
           }
           onClick={submit}

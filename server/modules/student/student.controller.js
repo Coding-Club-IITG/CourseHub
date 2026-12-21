@@ -1,3 +1,4 @@
+import { currentCodes } from "../course/registrations.js";
 import { deleteInbox } from "../help/models.js";
 import { atomic, operation, person, record } from "../operations/record.js";
 import { revokeBR } from "../br/registry.js";
@@ -16,9 +17,9 @@ const listStudents = async (req, res) => {
 
 const studentCourses = async (req, res) => {
   if (!/^[a-f0-9]{24}$/i.test(req.params.id)) return res.sendStatus(400);
-  const user = await User.findById(req.params.id).select("courses.code").lean();
+  const user = await User.findById(req.params.id).select("rollNumber").lean();
   if (!user) return res.sendStatus(404);
-  res.json({ courses: user.courses || [] });
+  res.json({ courses: await currentCodes(user.rollNumber) });
 };
 
 // Keep each course list until its replacement is ready

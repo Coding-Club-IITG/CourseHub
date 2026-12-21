@@ -28,6 +28,12 @@ CourseAllotmentSchema.index(
   { unique: true },
 );
 
+export const rosterCollation = { locale: "en", strength: 2 };
+CourseAllotmentSchema.index(
+  { year: 1, session: 1, courses: 1, rollNumber: 1 },
+  { collation: rosterCollation },
+);
+
 const CourseAllotment = mongoose.model(
   "CourseAllotment",
   CourseAllotmentSchema,

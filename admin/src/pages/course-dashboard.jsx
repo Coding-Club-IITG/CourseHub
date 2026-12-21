@@ -1,3 +1,5 @@
+import { ReviewPages } from "../../../ui/review-pages";
+import { useReviewPages } from "../../../ui/use-review-pages";
 import Loader from "../../../ui/loader";
 import { ConfirmDialog } from "@/components/ui/modal";
 import { toast } from "../feedback";
@@ -17,13 +19,66 @@ import {
 } from "react-icons/fi";
 import { PageHeading, EmptyState } from "@/components/ui/page";
 import { Button } from "@/components/ui/button";
+import { count } from "@/lib/utils";
 import { visibleFilename } from "../../../ui/filename";
 
-function count(n, label) {
-  return `${n} ${label}${n === 1 ? "" : "s"}`;
+function treeIndent(depth) {
+  return { paddingLeft: `min(16%, ${14 + depth * 16}px)` };
+}
+
+function Branch({ code, folder, ...props }) {
+  const [loaded, setLoaded] = useState(null);
+  const { headingRef, page } = useReviewPages(loaded);
+  const { cursor } = page;
+  const [attempt, setAttempt] = useState(0);
+  useEffect(() => {
+    let active = true;
+    fetchCourseDashboardData(code, { folder, ...(cursor && { after: cursor }) })
+      .then(({ children, next }) => {
+        if (!Array.isArray(children)) throw new Error("Invalid folder");
+        if (active) setLoaded({ children, next, cursor });
+      })
+      .catch(() => {
+        if (active) setLoaded({ error: true, cursor });
+      });
+    return () => {
+      active = false;
+    };
+  }, [code, folder, cursor, attempt]);
+  const loading = loaded?.cursor !== cursor;
+  if (loading || loaded.error)
+    return (
+      <div
+        className="border-t py-3 pr-4 sm:pr-5"
+        style={treeIndent(props.depth)}
+      >
+        {loading ? (
+          <Loader text="Loading folder…" />
+        ) : (
+          <ListError
+            title="Couldn't load folder"
+            onRetry={() => {
+              setLoaded(null);
+              setAttempt((n) => n + 1);
+            }}
+          />
+        )}
+      </div>
+    );
+  return (
+    <div
+      ref={headingRef}
+      tabIndex={-1}
+      className="scroll-mt-20 md:scroll-mt-24"
+    >
+      <CourseTree {...props} code={code} nodes={loaded.children} />
+      <ReviewPages page={page} next={loaded.next} label="Folder pages" />
+    </div>
+  );
 }
 
 function CourseTree({
+  code,
   nodes,
   expanded,
   toggle,
@@ -35,8 +90,9 @@ function CourseTree({
   return (
     <ul>
       {nodes.map((node) => {
-        const folder = Array.isArray(node.children);
-        const size = node.children?.length;
+        if (!node?._id || !["folder", "file"].includes(node.type)) return null;
+        const folder = node.type === "folder";
+        const size = node.childCount;
         const label = folder ? node.name : visibleFilename(node);
         const key = branch + node._id;
         const fullPath = path + " / " + label;
@@ -46,7 +102,7 @@ function CourseTree({
           <li key={key}>
             <div
               className="flex items-center gap-2 border-t pr-2 sm:pr-4 py-1 hover:bg-muted"
-              style={{ paddingLeft: `min(16%, ${14 + depth * 16}px)` }}
+              style={treeIndent(depth)}
             >
               {size > 0 ? (
                 <button
@@ -92,8 +148,9 @@ function CourseTree({
               </Button>
             </div>
             {!!size && open && (
-              <CourseTree
-                nodes={node.children}
+              <Branch
+                code={code}
+                folder={node._id}
                 expanded={expanded}
                 toggle={toggle}
                 onDelete={onDelete}
@@ -106,6 +163,56 @@ function CourseTree({
         );
       })}
     </ul>
+  );
+}
+
+function PendingSubmissions({ code, first, onReviewed }) {
+  const [loaded, setLoaded] = useState(null);
+  const { headingRef, page } = useReviewPages(loaded);
+  const { cursor } = page;
+  const [attempt, setAttempt] = useState(0);
+  useEffect(() => {
+    if (!cursor) return;
+    let active = true;
+    fetchCourseDashboardData(code, { before: cursor })
+      .then((data) => {
+        if (active) setLoaded({ ...data, cursor });
+      })
+      .catch(() => {
+        if (active) setLoaded({ cursor, error: true });
+      });
+    return () => {
+      active = false;
+    };
+  }, [code, cursor, attempt]);
+  const result = cursor ? (loaded?.cursor === cursor ? loaded : null) : first;
+  if (!result) return <Loader text="Loading submissions…" />;
+  if (result.error)
+    return (
+      <ListError
+        title="Couldn't load submissions"
+        onRetry={() => {
+          setLoaded(null);
+          setAttempt((n) => n + 1);
+        }}
+      />
+    );
+  return (
+    <div
+      tabIndex={-1}
+      ref={headingRef}
+      className="scroll-mt-20 md:scroll-mt-24"
+    >
+      {result.contributions.length ? (
+        <ContributionReviews
+          contributions={result.contributions}
+          onReviewed={onReviewed}
+        />
+      ) : (
+        <EmptyState title="No more submissions" />
+      )}
+      <ReviewPages page={page} next={result.next} />
+    </div>
   );
 }
 
@@ -160,30 +267,18 @@ function CourseContent({ code }) {
       </div>
     );
   const { data } = result;
-  const { studentCount, contributions: allContributions } = data;
-  const verifiedFilesCount = allContributions.reduce(
-    (total, contribution) =>
-      total +
-      (contribution.files || []).filter((file) => file.isVerified).length,
-    0,
-  );
-
-  const pendingContributions = allContributions.filter((contribution) =>
-    (contribution.files || []).some((file) => !file.isVerified),
-  );
-
+  const { studentCount, published: verifiedFilesCount, pending } = data;
   const years = [...(data.course.children ?? [])].sort((a, b) =>
     b.name.localeCompare(a.name, undefined, { numeric: true }),
   );
   const expanded =
-    opened ?? new Set(years[0]?.children?.length ? [years[0]._id] : []);
+    opened ?? new Set(years[0]?.childCount ? [years[0]._id] : []);
   function toggle(key) {
     const next = new Set(expanded);
     if (next.has(key)) next.delete(key);
     else next.add(key);
     setOpened(next);
   }
-  const pending = pendingContributions.length;
   return (
     <div className="admin-page wrap-anywhere">
       <Link
@@ -223,6 +318,7 @@ function CourseContent({ code }) {
         </header>
         {years.length ? (
           <CourseTree
+            code={code}
             nodes={years}
             expanded={expanded}
             toggle={toggle}
@@ -235,10 +331,7 @@ function CourseContent({ code }) {
       </section>
       <section id="reviews" className="mt-6 scroll-mt-24" tabIndex={-1}>
         {pending ? (
-          <ContributionReviews
-            contributions={pendingContributions}
-            onReviewed={loadData}
-          />
+          <PendingSubmissions code={code} first={data} onReviewed={loadData} />
         ) : (
           <EmptyState title="All caught up">
             New submissions will appear here for review.

@@ -1,3 +1,5 @@
+import Loader from "../../../../ui/loader";
+import LoadError from "../../components/ui/load-error";
 import PageTour from "../../tours";
 import { daysUntil, examDay, nextDayDelay } from "../../utils/exam-schedule";
 import "./styles.scss";
@@ -25,6 +27,7 @@ import { useEffect, useState } from "react";
 import { getColors } from "../../utils/colors";
 import {
   ClearLocalCourses,
+  refreshCourses,
   UpdateReadOnlyCourses,
 } from "../../actions/user-actions";
 import AddCourseModal from "./components/add-course-modal";
@@ -36,6 +39,27 @@ const Dashboard = () => {
   const dispatch = useDispatch();
   const navigate = useNavigate();
   const user = useSelector((state) => state.user);
+
+  const current = user.user.refresh?.current;
+  const listStatus = (list, label) => {
+    const status = user.user.refresh?.[list];
+    if (!status) return null;
+    const stale = list === "history" && user.user.previousCourses?.length > 0;
+    return (
+      <div className="course-refresh">
+        {status === "failed" ? (
+          <LoadError
+            message={`Couldn't refresh ${label}.${stale ? " Showing your saved list." : ""}`}
+            onRetry={() =>
+              refreshCourses(dispatch, user.user, { [list]: true })
+            }
+          />
+        ) : (
+          <Loader text={`Refreshing ${label}…`} />
+        )}
+      </div>
+    );
+  };
 
   const [examInfo, setExamInfo] = useState(undefined);
   const [today, setToday] = useState(examDay);
@@ -88,6 +112,7 @@ const Dashboard = () => {
   }, [dispatch]);
 
   useEffect(() => {
+    if (current === true) return;
     let active = true;
     async function run() {
       try {
@@ -102,7 +127,7 @@ const Dashboard = () => {
     return () => {
       active = false;
     };
-  }, [user.user?.courses, today]);
+  }, [user.user?.courses, today, current]);
 
   const handleClick = (code) => {
     let Code = code.replaceAll(" ", "");
@@ -158,7 +183,8 @@ const Dashboard = () => {
           <Container color="dark">
             <h2 className="section-title">My Courses</h2>
             <div className="coursecard-container" data-tour="courses">
-              {!user.user.courses.length && (
+              {listStatus("current", "current courses")}
+              {!current && !user.user.courses.length && (
                 <p className="courses-empty">
                   No courses for this semester. Add a course below to browse its
                   materials.
@@ -166,7 +192,7 @@ const Dashboard = () => {
               )}
               {user.user.courses.map((course, index) => (
                 <CourseCard
-                  key={course.name}
+                  key={course.code}
                   code={course?.code?.toUpperCase()}
                   name={course.name}
                   color={getColors(index)}
@@ -192,6 +218,7 @@ const Dashboard = () => {
               <CourseCard type="ADD" setClicked={() => setCatalogQuery("")} />
             </div>
 
+            {listStatus("history", "previous courses")}
             {!user.user.previousCourses?.length && (
               <div data-tour-slot="previous" />
             )}
@@ -268,7 +295,7 @@ export function PreviousCourses({ groups, open, setOpen, onSelect }) {
                   <div className="coursecard-container">
                     {semesterGroup.courses.map((course, index) => (
                       <CourseCard
-                        key={course.name}
+                        key={course.code}
                         code={course?.code?.toUpperCase()}
                         name={course.name}
                         color={getColors(index)}

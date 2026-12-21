@@ -337,7 +337,6 @@ npm --prefix admin run build
 - [Academic sources and CSV tools](./docs/academic-data.md)
 - [Course linking and shared-folder model](./docs/course-link-logic.md)
 - [Frontend caching](./docs/frontend-caching.md)
-- [Page tours, Help requests and notifications](./docs/help.md)
 
 ---
 

@@ -25,7 +25,7 @@ function ContributionList({ isBR }) {
   const feedback = useRejections();
   const [loaded, setResult] = useState(null);
   const { headingRef, page } = useReviewPages(loaded);
-  const cursor = isBR ? page.cursor : null;
+  const cursor = page.cursor;
   const result =
     loaded?.cursor === cursor && loaded.isBR === isBR ? loaded : null;
   const [attempt, setAttempt] = useState(0);
@@ -35,7 +35,7 @@ function ContributionList({ isBR }) {
       try {
         const response = isBR
           ? await GetBrContribution(cursor)
-          : await GetMyContributions();
+          : await GetMyContributions(cursor);
         const entries = isBR
           ? response.data?.unverifiedContributions
           : response.data;
@@ -58,7 +58,9 @@ function ContributionList({ isBR }) {
             isBR,
             items,
             cursor,
-            next: response.data?.next,
+            next: isBR
+              ? response.data?.next
+              : response.headers["x-next-cursor"],
           });
       } catch {
         if (active) setResult({ isBR, error: true, cursor });
@@ -77,7 +79,7 @@ function ContributionList({ isBR }) {
   const items = result?.items ?? [];
   const rows = isBR
     ? items
-    : [...items, ...feedback.rows].sort(
+    : [...items, ...(cursor ? [] : feedback.rows)].sort(
         (a, b) => Date.parse(b.at) - Date.parse(a.at),
       );
   const isLoading = !result || (!isBR && feedback.loading && !items.length);
@@ -174,8 +176,12 @@ function ContributionList({ isBR }) {
             rejection(row)
           );
         })}
-        {isBR && !isLoading && !result.error && (
-          <ReviewPages page={page} next={result.next} />
+        {!isLoading && !result.error && (
+          <ReviewPages
+            page={page}
+            next={result.next}
+            label={isBR ? "Review pages" : "Contribution pages"}
+          />
         )}
       </div>
     </Container>

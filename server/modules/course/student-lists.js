@@ -13,7 +13,10 @@ import {
   resolveCourseNames,
 } from "./registered-catalogue.js";
 import User from "../user/user.model.js";
-import { normalizeCourseCode } from "../../utils/course.js";
+import {
+  normalizeCourseCode,
+  getCourseCodeCaseInsensitiveRegex,
+} from "../../utils/course.js";
 import AppError from "../../utils/app-error.js";
 
 async function refresh(roll, history) {
@@ -74,12 +77,21 @@ async function refresh(roll, history) {
         refreshCoursesRequested: false,
       };
   const stamp = history ? "previousCoursesSyncedAt" : "currentCoursesSyncedAt";
+  const registered = history
+    ? courses.flatMap((term) => term.courses)
+    : courses;
+  const codes = [...new Set(registered.map((c) => c.code))].map(
+    getCourseCodeCaseInsensitiveRegex,
+  );
   const result = await User.updateOne(
     {
       rollNumber: roll,
       $or: [{ [stamp]: null }, { [stamp]: { $lte: started } }],
     },
-    { $set: update },
+    {
+      $set: update,
+      ...(codes.length && { $pull: { readOnly: { code: { $in: codes } } } }),
+    },
   );
   if (!result.matchedCount)
     throw new AppError(409, "Course list changed. Reload your dashboard.");

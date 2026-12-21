@@ -1,3 +1,4 @@
+import { beforeId, pageSize, sendPage } from "../../utils/cursor.js";
 import { atomic, operation, person, record } from "../operations/record.js";
 import { visibleFilename } from "../../../ui/visible-filename.mjs";
 import { filterPending } from "./visibility.js";
@@ -28,15 +29,21 @@ export async function verifyFile(req, res, next) {
 
 export const getAllFiles = async (req, res, next) => {
   try {
-    const group = {
-      childType: "File",
-      children: await FileModel.find()
+    const visible = [];
+    let before = req.query.before;
+    while (visible.length <= pageSize) {
+      const rows = await FileModel.find(beforeId(before))
         .select("name size contributor isVerified")
-        .sort({ uploadedAt: -1 })
-        .lean(),
-    };
-    await filterPending([group], req.user);
-    res.status(200).json(group.children);
+        .sort({ _id: -1 })
+        .limit(pageSize + 1)
+        .lean();
+      const group = { childType: "File", children: rows };
+      await filterPending([group], req.user);
+      visible.push(...group.children);
+      if (rows.length <= pageSize) break;
+      before = String(rows.at(-1)._id);
+    }
+    sendPage(res, visible);
   } catch (error) {
     next(error);
   }

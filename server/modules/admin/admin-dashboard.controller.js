@@ -1,3 +1,6 @@
+import { currentStudentCount } from "../course/registrations.js";
+import { courseSubmissions } from "../contribution/history.js";
+import { childrenOf, openFolder } from "./course-tree.js";
 import {
   atomic,
   operation,
@@ -5,6 +8,7 @@ import {
   record,
   finish,
 } from "../operations/record.js";
+import { fingerprint } from "../academic/validate.js";
 import { availableCode, reserveCode } from "../course/alias.js";
 import { courseInput } from "../../utils/content-fields.js";
 import { reviewPage } from "../contribution/queue.js";
@@ -25,40 +29,27 @@ export async function uploadCourses(req, res, rows) {
   res.set("Cache-Control", "private, no-store").json(report);
 }
 
-const buildChildren = (depth = 8) => {
-  if (depth <= 0) {
-    return undefined;
-  }
-  const populate = {
-    strictPopulate: false,
-    path: "children",
-    select: "-thumbnail -fileId",
-  };
-  const nested = buildChildren(depth - 1);
-
-  if (nested) {
-    populate.populate = nested;
-  }
-  return populate;
-};
-
-export async function getCourseDashboardData(req, res, next) {
-  const { code } = req.params;
-  const codeUpper = normalizeCourseCode(code);
-  const codeRegex = getCourseCodeCaseInsensitiveRegex(codeUpper);
-
-  const course = await CourseModel.findOne({ code: codeRegex }).populate(
-    buildChildren(),
-  );
-
-  const studentCount = await User.countDocuments({
-    "courses.code": { $regex: `^${codeUpper}$`, $options: "i" },
-  });
-  const contributions = await Contribution.find({ courseCode: codeRegex })
-    .sort({ createdAt: -1 })
-    .populate("files", "name size contributor isVerified");
-
-  res.json({ course, studentCount, contributions });
+export async function getCourseDashboardData(req, res) {
+  const code = normalizeCourseCode(req.params.code);
+  const { folder, before } = req.query;
+  res.set("Cache-Control", "private, no-store");
+  if (folder !== undefined)
+    return res.json(await openFolder(code, folder, req.query.after));
+  if (before !== undefined)
+    return res.json(await courseSubmissions(code, before));
+  const course = await CourseModel.findOne({
+    code: getCourseCodeCaseInsensitiveRegex(code),
+  })
+    .select("name code children")
+    .lean();
+  if (!course) throw new AppError(404, "Course not found");
+  const [studentCount, submissions, years] = await Promise.all([
+    currentStudentCount(course),
+    courseSubmissions(code),
+    childrenOf({ childType: "Folder", children: course.children }),
+  ]);
+  course.children = years;
+  res.json({ course, studentCount, ...submissions });
 }
 
 export { handleContribution } from "../contribution/review.js";
@@ -70,32 +61,10 @@ const courseReferences = [
   "previousCourses.courses",
 ];
 
-// Commit each batch of references with its counts
-async function updateReferences(Model, filter, op, update) {
-  const rows = Model.find(filter)
-    .select("_id")
-    .sort({ _id: 1 })
-    .lean()
-    .cursor();
-  const ids = [];
-  async function flush() {
-    await atomic(async (session) => {
-      const counts = await update({ _id: { $in: ids } }, session);
-      if (Object.keys(counts).length) await record(session, op, { counts });
-    });
-    ids.length = 0;
-  }
-  for await (const row of rows) {
-    ids.push(row._id);
-    if (ids.length === 500) await flush();
-  }
-  if (ids.length) await flush();
-}
-
 async function renameStudentCourses(
   codeRegex,
   course,
-  op,
+  session,
   codeChanged = false,
 ) {
   const paths = codeChanged
@@ -104,34 +73,34 @@ async function renameStudentCourses(
   const filter = {
     $or: paths.map((path) => ({ [path + ".code"]: codeRegex })),
   };
-  await updateReferences(User, filter, op, async (batch, session) => {
-    const counts = {};
-    for (const path of paths) {
-      const nested = path === "previousCourses.courses";
-      const entry = nested
-        ? "previousCourses.$[term].courses.$[course]"
-        : path + ".$[course]";
-      const arrayFilters = [{ "course.code": codeRegex }];
-      if (nested) {
-        arrayFilters.push({
-          "term.courses": { $elemMatch: { code: codeRegex } },
-        });
-      }
-      const update = await User.updateMany(
-        { ...batch, [path + ".code"]: codeRegex },
-        {
-          $set: {
-            [entry + ".code"]: course.code,
-            ...(path !== "favourites" && { [entry + ".name"]: course.name }),
-          },
-        },
-        { session, arrayFilters },
-      );
-      if (update.modifiedCount)
-        counts[path.replace(".", "_")] = update.modifiedCount;
+  const ids = await User.distinct("_id", filter).session(session);
+  if (!ids.length) return {};
+  const counts = {};
+  for (const path of paths) {
+    const nested = path === "previousCourses.courses";
+    const entry = nested
+      ? "previousCourses.$[term].courses.$[course]"
+      : path + ".$[course]";
+    const arrayFilters = [{ "course.code": codeRegex }];
+    if (nested) {
+      arrayFilters.push({
+        "term.courses": { $elemMatch: { code: codeRegex } },
+      });
     }
-    return counts;
-  });
+    const update = await User.updateMany(
+      { _id: { $in: ids }, [path + ".code"]: codeRegex },
+      {
+        $set: {
+          [entry + ".code"]: course.code,
+          ...(path !== "favourites" && { [entry + ".name"]: course.name }),
+        },
+      },
+      { session, arrayFilters },
+    );
+    if (update.modifiedCount)
+      counts[path.replace(".", "_")] = update.modifiedCount;
+  }
+  return counts;
 }
 
 export async function renameCourse(req, res, next) {
@@ -152,7 +121,6 @@ export async function renameCourse(req, res, next) {
 
   const op = operation(person(req.admin), "Course renamed", target, {
     courses: [code, target],
-    batch: true,
   });
   const course = await atomic(async (session) => {
     const matches = await CourseModel.find({ code: codeRegex })
@@ -184,8 +152,23 @@ export async function renameCourse(req, res, next) {
         { session, arrayFilters: [{ code: codeRegex }] },
       );
       counts.folders = folders.modifiedCount;
+      const submissions = await Contribution.updateMany(
+        { courseCode: codeRegex },
+        { courseCode: target },
+        { session },
+      );
+      counts.submissions = submissions.modifiedCount;
     }
-    if (previous.code !== target || previous.name !== name)
+    if (previous.code !== target || previous.name !== name) {
+      Object.assign(
+        counts,
+        await renameStudentCourses(
+          codeRegex,
+          changed,
+          session,
+          target !== code,
+        ),
+      );
       await record(
         session,
         { ...op, targetId: changed._id },
@@ -200,21 +183,9 @@ export async function renameCourse(req, res, next) {
           counts,
         },
       );
+    }
     return changed;
   });
-  if (target !== code) {
-    const filter = { courseCode: codeRegex };
-    await updateReferences(Contribution, filter, op, async (batch, session) => {
-      const result = await Contribution.updateMany(
-        { ...batch, ...filter },
-        { courseCode: target },
-        { session },
-      );
-      return result.modifiedCount ? { submissions: result.modifiedCount } : {};
-    });
-  }
-  await renameStudentCourses(codeRegex, course, op, target !== code);
-  await finish(op);
   res.json(course);
 }
 
@@ -268,47 +239,98 @@ export async function bulkLinkCourses(req, res, rows) {
     return headerTerms.includes(norm);
   };
 
-  const preview = req.body?.apply !== "true";
-  const summary = { preview, success: 0, failed: 0, errors: [], links: [] };
+  const revision = req.body?.revision;
+  const preview =
+    req.body?.apply === "false" ||
+    (revision === undefined && req.body?.apply !== "true");
+  if (!preview && (typeof revision !== "string" || !revision))
+    throw new AppError(400, "Preview these links first");
+  const accepted = [],
+    errors = [];
+  const targets = new Set(),
+    sharedSources = new Set();
+  async function previewRow([rawOld, rawNew]) {
+    if (!rawOld || !rawNew || (isHeaderValue(rawOld) && isHeaderValue(rawNew)))
+      return;
+    const oldCode = normalizeCourseCode(rawOld);
+    const newCode = normalizeCourseCode(rawNew);
+    if (!oldCode || !newCode) return;
+    try {
+      const plan = await linkCourses(newCode, oldCode, true);
+      return { oldCode, newCode, ...plan };
+    } catch (err) {
+      const error = publicError(err);
+      if (error.status >= 500) throw err;
+      return { oldCode, newCode, error: error.message };
+    }
+  }
+  // Read a few independent previews together
+  for (let i = 0; i < rows.length; i += 4) {
+    const batch = await Promise.all(rows.slice(i, i + 4).map(previewRow));
+    for (const row of batch) {
+      if (!row) continue;
+      const { oldCode, newCode, error, impact, revision, changed } = row;
+      if (error) {
+        errors.push(row);
+        continue;
+      }
+      if (
+        targets.has(oldCode) ||
+        targets.has(newCode) ||
+        (impact.emptyFolders && sharedSources.has(newCode))
+      ) {
+        errors.push({
+          oldCode,
+          newCode,
+          error: "Review this pair separately after the earlier link.",
+        });
+        continue;
+      }
+      if (changed) {
+        targets.add(newCode);
+        if (impact.years.length) sharedSources.add(oldCode);
+      }
+      accepted.push({ oldCode, newCode, impact, revision });
+    }
+  }
+  const reviewed = fingerprint([String(req.admin._id), rows, accepted, errors]);
+  if (!preview && revision !== reviewed)
+    throw new AppError(409, "The CSV or course data changed. Preview again.");
+
+  const links = [];
   const op = operation(person(req.admin), "Courses linked", "CSV import", {
     bulk: true,
     batch: true,
   });
   let unchanged = 0;
-  for (const [rawOld, rawNew] of rows) {
-    if (!rawOld || !rawNew) continue;
-
-    if (isHeaderValue(rawOld) && isHeaderValue(rawNew)) {
-      continue;
+  for (const { oldCode, newCode, impact, revision } of accepted) {
+    if (!preview) {
+      try {
+        const { changed } = await linkCourses(
+          newCode,
+          oldCode,
+          false,
+          op,
+          revision,
+        );
+        if (!changed) unchanged++;
+      } catch (err) {
+        errors.push({ oldCode, newCode, error: publicError(err).message });
+        continue;
+      }
     }
-
-    const oldCode = normalizeCourseCode(rawOld);
-    const newCode = normalizeCourseCode(rawNew);
-
-    if (!oldCode || !newCode) continue;
-
-    try {
-      const { impact, changed } = await linkCourses(
-        newCode,
-        oldCode,
-        preview,
-        op,
-      );
-      if (!changed) unchanged++;
-      summary.links.push({ oldCode, newCode, ...impact });
-      summary.success++;
-    } catch (err) {
-      summary.failed++;
-      summary.errors.push({
-        oldCode,
-        newCode,
-        error: publicError(err).message,
-      });
-    }
+    links.push({ oldCode, newCode, ...impact });
   }
-
   if (!preview)
-    await finish(op, { unchanged, failed: summary.failed }, !!summary.failed);
+    await finish(op, { unchanged, failed: errors.length }, !!errors.length);
+  const summary = {
+    preview,
+    ...(preview && { revision: reviewed }),
+    success: links.length,
+    failed: errors.length,
+    errors,
+    links,
+  };
   res.json({ summary });
 }
 

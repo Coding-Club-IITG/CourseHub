@@ -89,7 +89,10 @@ const FileDisplay = ({ file, isMobileView = false }) => {
   const currCourseCode = useSelector(
     (state) => state.fileBrowser?.currentCourseCode,
   );
-  const isReadOnlyCourse = isReadOnly(user, currCourseCode);
+  const linked = useSelector(
+    (state) => state.fileBrowser?.currentFolder?.courses,
+  );
+  const isReadOnlyCourse = isReadOnly(user, currCourseCode, linked);
 
   const canManage = !isMobileView && user?.isBR && !isReadOnlyCourse;
   const pending = user?.isBR && !file.isVerified;

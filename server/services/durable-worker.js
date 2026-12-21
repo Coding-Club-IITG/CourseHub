@@ -18,6 +18,7 @@ export function createWorker(
   Model,
   perform,
   finish = (key) => Model.deleteOne(key),
+  onFailure,
 ) {
   let timer;
   let running;
@@ -50,7 +51,8 @@ export function createWorker(
       await perform(row, checkpoint, signal);
       signal.throwIfAborted();
       await finish(key, row);
-    } catch {
+    } catch (error) {
+      if (await onFailure?.(key, row, error)) return true;
       report();
       const delay = Math.min(3600, 2 ** Math.min(row.attempts, 12));
       await Model.updateOne(key, {

@@ -213,7 +213,17 @@ async function academicImport(req, options, rows) {
     changes = { calendar: rows, dates: { ...current.dates, ...dates } };
     details = rows;
   } else if (kind === "offerings") {
+    const supplied = rows.map((row) => row.offeringId);
     validateOfferings(rows, current.offerings);
+    const kept = rows.filter(
+      (row, i) => supplied[i] && supplied[i] !== row.offeringId,
+    );
+    if (kept.length)
+      warnings.push(
+        "Kept published IDs for " +
+          kept.length +
+          " matching offerings. Use the IDs shown below for assignments and exceptions.",
+      );
     changes = { offerings: rows };
     details = rows.filter((r) => !r.examSlot || r.duration === "unknown");
   } else if (kind === "events") {
@@ -282,7 +292,14 @@ async function academicImport(req, options, rows) {
   }
   const replaced = kind === "slots" ? "exams" : kind;
   const previousCount = current[replaced]?.length ?? 0;
-  if (previousCount)
+  const clearEvents = kind === "events" && rows.length === 0;
+  if (clearEvents) {
+    check(previousCount, "No published exceptions to clear.");
+    details = current.events;
+    warnings.push(
+      "All exam exceptions will be removed. The regular timetable will apply.",
+    );
+  } else if (previousCount)
     warnings.push(
       "This replaces " +
         previousCount +
@@ -302,12 +319,18 @@ async function academicImport(req, options, rows) {
     return {
       revision,
       previousCount,
+      clearEvents,
       count: rows.length,
       warnings,
       details,
       changes,
     };
   if (options.revision !== revision) throw stale();
+  if (clearEvents)
+    check(
+      options.confirmClear === true,
+      "Confirm removal of all exam exceptions.",
+    );
   if (fingerprint(current) === fingerprint(next))
     return { version: old.version, unchanged: true };
   const saved = await saveTerm(req, scope, old, changes, kind, {

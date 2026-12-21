@@ -58,6 +58,30 @@ export function eventFor(offerings, assignment, slots, changes, type) {
     ? first
     : null;
 }
+// Use the same offering, exception and fallback rules in registration previews
+export function examLookup({ courses, exams, offerings, events }, canonical) {
+  const groups = new Map();
+  for (const item of offerings ?? []) {
+    const code = canonical(item.code);
+    if (!code) continue;
+    if (!groups.has(code)) groups.set(code, []);
+    groups.get(code).push(item);
+  }
+  const legacy = new Map();
+  for (const [raw, slot] of courses ?? []) {
+    const code = canonical(raw);
+    if (code) legacy.set(code, legacy.has(code) ? null : slot);
+  }
+  const slots = new Map((exams ?? []).map((e) => [e.slot + "/" + e.type, e]));
+  const changes = new Map(
+    (events ?? []).map((e) => [e.offeringId + "/" + e.window, e]),
+  );
+  return (code, assignment, type) =>
+    groups.has(code)
+      ? eventFor(groups.get(code), assignment, slots, changes, type)
+      : slots.get(legacy.get(code) + "/" + type);
+}
+
 let cached;
 async function currentSchedule(period) {
   const id = termId(period) + "/shared";
@@ -82,26 +106,10 @@ export async function studentSchedule(user, period) {
   }
   if (!record?.current || courseSyncPlan(user, period).current)
     return { dates, schedule: null };
-  const { courses, exams, offerings, events } = record.current;
   const aliases = await aliasesFor();
   const canonical = (code) =>
     aliases.has(code) ? aliases.get(code)?.code : code;
-  const groups = new Map();
-  for (const item of offerings ?? []) {
-    const code = canonical(item.code);
-    if (!code) continue;
-    if (!groups.has(code)) groups.set(code, []);
-    groups.get(code).push(item);
-  }
-  const legacy = new Map();
-  for (const [raw, slot] of courses ?? []) {
-    const code = canonical(raw);
-    if (code) legacy.set(code, legacy.has(code) ? null : slot);
-  }
-  const slots = new Map((exams ?? []).map((e) => [e.slot + "/" + e.type, e]));
-  const changes = new Map(
-    (events ?? []).map((e) => [e.offeringId + "/" + e.window, e]),
-  );
+  const lookup = examLookup(record.current, canonical);
   const schedule = {
     version: record.version,
     starts: dates,
@@ -115,9 +123,7 @@ export async function studentSchedule(user, period) {
     if (!coursePattern.test(code) || seen.has(code)) continue;
     seen.add(code);
     for (const type of windows) {
-      const row = groups.has(code)
-        ? eventFor(groups.get(code), course.offeringId, slots, changes, type)
-        : slots.get(legacy.get(code) + "/" + type);
+      const row = lookup(code, course.offeringId, type);
       if (!row) {
         schedule.missing[type].push(code);
         continue;

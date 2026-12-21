@@ -35,8 +35,10 @@ export const getUser = async (req, res, next) => {
     code ? readCourse(code, user).catch(() => null) : null,
   ]);
   const previousCourses = Array.isArray(user.previousCourses)
-    ? user.previousCourses
+    ? user.previousCourses.filter((term) => Array.isArray(term?.courses))
     : [];
+  if (previousCourses.length !== user.previousCourses?.length)
+    refresh.history = true;
   activity.active(user._id);
   if (course) activity.courseOpened();
 

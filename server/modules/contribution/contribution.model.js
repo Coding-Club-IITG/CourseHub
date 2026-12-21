@@ -14,6 +14,7 @@ const ContributionSchema = Schema(
       match: /^[a-f0-9-]{36}$/,
     },
     // Only drafts started after Operations launched carry an expected count
+    draftExpires: { type: Date, select: false, expires: 0 },
     expectedFiles: { type: Number, select: false },
     firstAttachment: { type: Date, select: false },
     remaining: {
@@ -44,6 +45,12 @@ ContributionSchema.path("files").validate(
 );
 validateChanges(ContributionSchema);
 ContributionSchema.index({ files: 1 });
+ContributionSchema.index({ uploadedBy: 1, _id: -1 });
+export const courseCollation = { locale: "en", strength: 2 };
+ContributionSchema.index(
+  { courseCode: 1, _id: -1 },
+  { collation: courseCollation },
+);
 const Contribution = model("Contribution", ContributionSchema);
 
 export default Contribution;

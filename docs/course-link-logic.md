@@ -4,6 +4,8 @@ Use **Admin → Course linking** when two course codes should show the same mate
 
 ## What the preview means
 
+For CSV uploads, preview the entire file first. Only pairs marked ready can be linked. Changing the file or course data requires another preview. If an earlier link changes the folders a later pair would share, the later pair is skipped. Review skipped pairs in a new upload.
+
 Choose the old course as the source and the new code as the target. The source must exist. CourseHub can create the target if the code is available. A retired code or an alias can still be reserved.
 
 The [link operation](../server/modules/course/link.js) compares year folders by ID first. It skips a root already attached to the target. For each new root it checks the source membership of the whole branch. A missing membership stops the operation so an admin can inspect the inconsistent records.
@@ -26,6 +28,8 @@ A student can contribute through a verified current or previous registration. A 
 **Deleting a shared file or folder removes it everywhere.** Check every affected code in the preview. A BR who manages one linked course can remove the shared item even without access through the others.
 
 [Retiring a course](../server/modules/course/retirement.js) has a different effect. It removes that course from lists and reserves its code against automatic recreation. Shared material survives under the remaining courses. Check the counts of exclusive files to delete and shared files to keep before confirming.
+
+Folder deletion and course retirement commit their database changes and cleanup jobs together. A storage identity conflict cancels the whole change. Investigate duplicate references before retrying. Storage cleanup runs after the database commit.
 
 ## Check a link
 

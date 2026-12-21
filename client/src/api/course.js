@@ -7,23 +7,9 @@ export const getCourse = async (code) => {
   return resp;
 };
 
-async function refresh(path) {
-  try {
-    const { data } = await axios.post(`${root}/api/auth/${path}`);
-    return Array.isArray(data.courses) ? data.courses : null;
-  } catch {
-    // Keep the saved list if the refresh fails
-    return null;
-  }
-}
-
-export function fetchUserCoursesData(plan) {
-  return {
-    current:
-      plan?.current === false ? Promise.resolve(null) : refresh("fetchCourses"),
-    history:
-      plan?.history === false
-        ? Promise.resolve(null)
-        : refresh("fetchPreviousCourses"),
-  };
+export async function fetchCourseList(list) {
+  const path = list === "current" ? "fetchCourses" : "fetchPreviousCourses";
+  const { data } = await axios.post(`${root}/api/auth/${path}`);
+  if (!Array.isArray(data.courses)) throw new Error("Invalid course list");
+  return data.courses;
 }

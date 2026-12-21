@@ -21,12 +21,15 @@ const objectId = (id) => typeof id === "string" && /^[a-f0-9]{24}$/.test(id);
 const changed = () =>
   new AppError(409, "Files changed. Refresh and review again.");
 
-export async function contributor(ids) {
+export async function contributor(ids, session = null) {
   const owners = await Contribution.distinct("uploadedBy", {
     files: { $in: ids },
-  });
+  }).session(session);
   if (owners.length !== 1 || !objectId(owners[0])) return;
-  const user = await User.findById(owners[0]).select("name rollNumber").lean();
+  const user = await User.findById(owners[0])
+    .session(session)
+    .select("name rollNumber")
+    .lean();
   if (user) return person(user);
 }
 

@@ -1,3 +1,4 @@
+import { fetchCourseList } from "../api/course";
 export const LoginUser = (data) => {
   return {
     type: "LOG_IN",
@@ -44,12 +45,18 @@ export const UpdateReadOnlyCourses = (readOnly) => {
   };
 };
 
-export const UpdateCourseHistory = (sessionTag, previousCourses) => ({
-  type: "UPDATE_COURSE_HISTORY",
-  payload: { sessionTag, previousCourses },
-});
-
-export const UpdateCurrentCourses = (sessionTag, courses) => ({
-  type: "UPDATE_CURRENT_COURSES",
-  payload: { sessionTag, courses },
-});
+export function refreshCourses(dispatch, user, plan = user.refresh) {
+  for (const list of ["current", "history"]) {
+    if (!plan?.[list]) continue;
+    const update = (status, rows) =>
+      dispatch({
+        type: "COURSE_REFRESH",
+        payload: { sessionTag: user.sessionTag, list, status, rows },
+      });
+    if (user.refresh[list] === "failed") update(true);
+    fetchCourseList(list).then(
+      (rows) => update(false, rows),
+      () => update("failed"),
+    );
+  }
+}

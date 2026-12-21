@@ -29,7 +29,7 @@ const Removal = model(
 );
 const conflict = () =>
   new AppError(409, "File changed or storage identity is ambiguous");
-const shared = async (driveId, imageId, except, session) => {
+const shared = async (driveId, imageId, exceptIds, session) => {
   const identities = [];
   if (driveId) identities.push({ fileId: driveId });
   if (imageId)
@@ -38,7 +38,7 @@ const shared = async (driveId, imageId, except, session) => {
       { imagekitFileId: imageId },
     );
   return FileModel.exists({
-    ...(except && { _id: { $ne: except } }),
+    ...(exceptIds && { _id: { $nin: exceptIds } }),
     $or: identities,
   }).session(session ?? null);
 };
@@ -47,18 +47,23 @@ async function detach(id, feedback, session) {
   const saved = await recordRejection(id, feedback, session);
   if (saved?.upsertedCount && feedback.submission)
     await uploadUpdate(id, "rejected", session, feedback.submission);
+  await unlinkFiles([id], session);
+  return !!(saved?.upsertedCount && feedback.reason);
+}
+
+async function unlinkFiles(ids, session) {
+  const match = { $in: ids };
   await FolderModel.updateMany(
-    { childType: "File", children: id },
-    { $pull: { children: id } },
+    { childType: "File", children: match },
+    { $pull: { children: match } },
     { session },
   );
   // Other uploads may still need this draft
   await Contribution.updateMany(
-    { files: id },
-    { $pull: { files: id } },
+    { files: match },
+    { $pull: { files: match } },
     { session },
   );
-  return !!(saved?.upsertedCount && feedback.reason);
 }
 
 async function purgeDrive(row, checkpoint, signal) {
@@ -134,58 +139,89 @@ export async function discardThumbnail(imageId) {
   removalWorker.wake();
 }
 
-// Save the storage job and detach the file in one commit
-export async function removeFile(expected, reason, op) {
-  const { _id, fileId, name, isVerified } = expected;
-  if (!fileId || fileId === process.env.ONEDRIVE_FOLDER_ID) throw conflict();
-  const match = {
-    _id,
-    fileId,
-    name,
-    isVerified: isVerified === true ? true : { $ne: true },
-  };
+// The reviewed tree, its storage jobs and the operation record share a commit
+export async function commitRemoval(work) {
   try {
-    await atomic(async (session) => {
-      const current = await FileModel.findOne(match)
-        .select("thumbnail.fileId imagekitFileId name contributor")
-        .session(session)
-        .lean();
-      if (!current) throw conflict();
-      const imageId = current.thumbnail?.fileId || current.imagekitFileId;
-      if (await shared(fileId, imageId, _id, session)) throw conflict();
-      const feedback =
-        !isVerified && reason !== undefined
-          ? await feedbackFor(current, reason, session)
-          : undefined;
-      await Removal.create(
-        [{ _id, driveId: fileId, imageId, detached: true, operation: op._id }],
-        { session },
-      );
-      const gone = await FileModel.deleteOne(
-        { ...match, "thumbnail.fileId": current.thumbnail?.fileId ?? null },
-        { session },
-      );
-      if (!gone.deletedCount) throw conflict();
-      const provided = await detach(_id, feedback, session);
-      const visible = visibleFilename(current);
-      const single = op.single;
-      const file = op.bulk
-        ? undefined
-        : {
-            id: String(_id),
-            name: visible,
-            result: reason === undefined ? "Deleted" : "Rejected",
-            ...(reason !== undefined && { feedback: provided }),
-          };
-      await record(session, single ? { ...op, target: visible } : op, {
-        file,
-        counts: { removed: 1 },
-      });
-    });
+    const result = await atomic(work);
+    removalWorker.wake();
+    return result;
   } catch (error) {
     if (error.code === 11000 && error.message.includes("removals"))
       throw conflict();
     throw error;
   }
-  removalWorker.wake();
+}
+
+export const removalFields =
+  "fileId name isVerified contributor thumbnail.fileId imagekitFileId";
+
+export async function removeFiles(records, op, session, reason) {
+  if (!records.length) return;
+  if (!op.bulk && records.length !== 1) throw conflict();
+  const drives = new Set(),
+    images = new Set();
+  const jobs = records.map(({ _id, fileId, thumbnail, imagekitFileId }) => {
+    const imageId = thumbnail?.fileId || imagekitFileId;
+    if (
+      !fileId ||
+      fileId === process.env.ONEDRIVE_FOLDER_ID ||
+      drives.has(fileId) ||
+      (imageId && images.has(imageId)) ||
+      (imagekitFileId && imagekitFileId !== imageId)
+    )
+      throw conflict();
+    drives.add(fileId);
+    if (imageId) images.add(imageId);
+    return { _id, driveId: fileId, imageId, detached: true, operation: op._id };
+  });
+  const ids = jobs.map((j) => j._id);
+  if (
+    await shared(
+      { $in: [...drives] },
+      images.size ? { $in: [...images] } : null,
+      ids,
+      session,
+    )
+  )
+    throw conflict();
+
+  const file = records[0];
+  const feedback =
+    !op.bulk && !file.isVerified && reason !== undefined
+      ? await feedbackFor(file, reason, session)
+      : undefined;
+  await Removal.insertMany(jobs, { session, ordered: true });
+  const gone = await FileModel.deleteMany({ _id: { $in: ids } }, { session });
+  if (gone.deletedCount !== ids.length) throw conflict();
+  if (op.bulk) return unlinkFiles(ids, session);
+
+  const provided = await detach(file._id, feedback, session);
+  const visible = visibleFilename(file);
+  await record(session, op.single ? { ...op, target: visible } : op, {
+    file: {
+      id: String(file._id),
+      name: visible,
+      result: reason === undefined ? "Deleted" : "Rejected",
+      ...(reason !== undefined && { feedback: provided }),
+    },
+    counts: { removed: 1 },
+  });
+}
+
+// Submission review accepts independent decisions for individual files
+export function removeFile(expected, reason, op) {
+  return commitRemoval(async (session) => {
+    const { _id, fileId, name, isVerified } = expected;
+    const file = await FileModel.findOne({
+      _id,
+      fileId,
+      name,
+      isVerified: isVerified === true ? true : { $ne: true },
+    })
+      .select(removalFields)
+      .session(session)
+      .lean();
+    if (!file) throw conflict();
+    await removeFiles([file], op, session, reason);
+  });
 }

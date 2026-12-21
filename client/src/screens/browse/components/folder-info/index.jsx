@@ -32,7 +32,7 @@ const FolderInfo = (props) => {
   const currentCourse = useSelector((state) => state.fileBrowser.currentCourse);
   const parent = findParentFolder(currentCourse, folderId);
   const user = useSelector((state) => state.user.user);
-  const isReadOnlyCourse = isReadOnly(user, courseCode);
+  const isReadOnlyCourse = isReadOnly(user, courseCode, currentFolder?.courses);
 
   const handleCreateFolder = () => {
     setFolderError("");

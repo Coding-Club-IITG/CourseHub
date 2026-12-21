@@ -4,7 +4,6 @@ import {
   activeEdition,
   historyEdition,
   legacyTerm,
-  currentSemester,
 } from "../config/academic.js";
 export function courseSyncPlan(user, term = academicTerm()) {
   const id = termId(term);
@@ -12,10 +11,7 @@ export function courseSyncPlan(user, term = academicTerm()) {
     user.currentTerm ??
     (user.currentCoursesSyncedAt
       ? termId(legacyTerm(user.currentCoursesSyncedAt))
-      : user.courses?.length &&
-          user.semester === currentSemester(user.rollNumber, term)
-        ? id
-        : null);
+      : null);
   const history =
     user.historyTerm ??
     (user.previousCoursesSyncedAt &&

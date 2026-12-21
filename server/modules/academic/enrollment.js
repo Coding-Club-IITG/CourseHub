@@ -2,11 +2,17 @@ import { preparePages, publicationRecord } from "../operations/semester.js";
 import { atomic, operation, person } from "../operations/record.js";
 import { setImmediate as yieldToRequests } from "node:timers/promises";
 import { randomUUID } from "node:crypto";
-import { academicTerm, termId, sessions } from "../../config/academic.js";
+import { examLookup } from "../event/timetable.js";
+import {
+  academicTerm,
+  termId,
+  sessions,
+  windows,
+} from "../../config/academic.js";
 import { Edition } from "../course/registrations.js";
 import CourseAllotment from "../course/course-allotment.model.js";
 import { aliasesFor } from "../course/alias.js";
-import { registeredCatalogue } from "../course/registered-catalogue.js";
+import { provisionRegistrations } from "../course/registered-catalogue.js";
 import { normalizeCourseCode } from "../../utils/course.js";
 import { check, period, fingerprint } from "./validate.js";
 import { readTerm, stale, publication } from "./store.js";
@@ -16,11 +22,16 @@ import { refreshAcademicData } from "./calendar.js";
 async function retainedGrants(drops, term, active, canonical) {
   const affected = new Map();
   for (const row of drops) {
+    if (!canonical(row.course)) {
+      row.access = "Course retired";
+      continue;
+    }
     const roll = "r" + row.roll;
     if (!affected.has(roll)) affected.set(roll, new Map());
     affected.get(roll).set(row.course, row);
     row.access = "No other registration";
   }
+  if (!affected.size) return;
   const covered = new Set();
   function mark(roll, codes) {
     const courses = affected.get(roll);
@@ -90,8 +101,8 @@ async function changedRows(changes, previous, next, canonical) {
       if (!course || before.get(course) === after.get(course)) continue;
       const row = pending.get(roll + "/" + course);
       const fields = {
-        previous: before.get(course),
-        current: after.get(course),
+        previous: before.get(course) ?? null,
+        current: after.get(course) ?? null,
       };
       if (row) Object.assign(row, fields);
       else
@@ -104,6 +115,49 @@ async function changedRows(changes, previous, next, canonical) {
     }
   }
   return rows;
+}
+
+function examTime(event) {
+  if (!event) return "No confirmed time";
+  const slot = event.slot ? " (" + event.slot + ")" : "";
+  return event.date + " " + event.start + "–" + event.end + slot;
+}
+
+async function reviewChanges(rows, timetable, canonical) {
+  const lookup = examLookup(timetable ?? {}, canonical);
+  const actions = { Added: "add", Dropped: "drop", Reassigned: "reassign" };
+  let cleared = 0,
+    missing = 0;
+  const changes = [];
+  for (const { change, ...row } of rows) {
+    if (changes.length && changes.length % 2000 === 0) await yieldToRequests();
+    if (change === "Reassigned") {
+      if (!row.current) cleared++;
+      for (const type of windows) {
+        const before = lookup(row.course, row.previous, type);
+        const after = lookup(row.course, row.current, type);
+        if (before && !after) missing++;
+        const from = examTime(before),
+          to = examTime(after);
+        if (from !== to) row[type] = from + " → " + to;
+      }
+    }
+    changes.push({ ...row, action: actions[change] });
+  }
+  const warnings = [];
+  if (cleared)
+    warnings.push(
+      cleared === 1
+        ? "One offering assignment will be cleared."
+        : cleared + " offering assignments will be cleared.",
+    );
+  if (missing)
+    warnings.push(
+      missing === 1
+        ? "One confirmed exam time will disappear."
+        : missing + " confirmed exam times will disappear.",
+    );
+  return { changes, warnings };
 }
 
 export async function enrollment(req, term, kind, rows, options) {
@@ -125,10 +179,18 @@ export async function enrollment(req, term, kind, rows, options) {
     ...Object.fromEntries(legacy.map((r) => ["r" + r.rollNumber, r.courses])),
     ...old?.students,
   };
+  // A full roster repeats each course for many students.
+  const resolved = new Map();
   const canonical = (code) => {
-    const key = normalizeCourseCode(code);
-    return aliases.has(key) ? aliases.get(key)?.code : key;
+    if (!resolved.has(code)) {
+      const key = normalizeCourseCode(code);
+      resolved.set(code, aliases.has(key) ? aliases.get(key)?.code : key);
+    }
+    return resolved.get(code);
   };
+  // Retired aliases resolve to null
+  // Keep each original code distinct for historical comparisons and drops
+  const storedCode = (code) => canonical(code) || normalizeCourseCode(code);
   const students = full ? {} : structuredClone(prior),
     assignments = full ? {} : structuredClone(old?.offerings ?? {});
   const offerings = new Map(
@@ -141,7 +203,10 @@ export async function enrollment(req, term, kind, rows, options) {
   for (const row of rows) {
     if (++processed % 2000 === 0) await yieldToRequests();
     const roll = "r" + row.roll,
-      code = canonical(row.course);
+      code =
+        !full && row.action === "drop"
+          ? storedCode(row.course)
+          : canonical(row.course);
     check(
       /^[1-9]\d{8}$/.test(row.roll) && code && !code.includes("SA"),
       "Check the roll, retired code or excluded SA entry",
@@ -165,13 +230,13 @@ export async function enrollment(req, term, kind, rows, options) {
       }
     } else {
       check(
-        row.action === "drop" && list.some((c) => canonical(c) === code),
+        row.action === "drop" && list.some((c) => storedCode(c) === code),
         "Check the correction and prior registration",
       );
-      students[roll] = list.filter((c) => canonical(c) !== code);
+      students[roll] = list.filter((c) => storedCode(c) !== code);
       if (assignments[roll])
         assignments[roll] = assignments[roll].filter(
-          ([c]) => canonical(c) !== code,
+          ([c]) => storedCode(c) !== code,
         );
     }
     if (!full) {
@@ -191,7 +256,7 @@ export async function enrollment(req, term, kind, rows, options) {
       if (!list.length) students[roll] ??= [];
       check(
         students[roll],
-        "Missing student. Check completeness or confirm a final drop separately.",
+        "Missing student. Check completeness or confirm a final drop separately using the original registration code.",
       );
     }
   }
@@ -205,11 +270,14 @@ export async function enrollment(req, term, kind, rows, options) {
     if (++processed % 500 === 0) await yieldToRequests();
     list.sort();
     const previous = new Set(
-      (prior[roll] ?? []).map(canonical).filter(Boolean),
+      (prior[roll] ?? []).map(storedCode).filter(Boolean),
     );
     for (const code of list) {
       const current = canonical(code);
-      if (!current) continue;
+      if (!current) {
+        previous.delete(storedCode(code));
+        continue;
+      }
       codes.add(current);
       if (!previous.delete(current))
         changes.push({ roll: roll.slice(1), course: current, action: "add" });
@@ -234,6 +302,13 @@ export async function enrollment(req, term, kind, rows, options) {
     fingerprint(students) === fingerprint(old.students) &&
     fingerprint(assignments) === fingerprint(old.offerings ?? {}) &&
     options.asOf === old.source?.asOf;
+  const changed = await changedRows(
+    changes,
+    old?.offerings ?? {},
+    assignments,
+    storedCode,
+  );
+  const reassigned = changed.length - changes.length;
   const revision = fingerprint([
     String(req.admin._id),
     term,
@@ -247,11 +322,18 @@ export async function enrollment(req, term, kind, rows, options) {
     students,
     assignments,
     proof,
-    removals,
+    changed,
   ]);
   await yieldToRequests();
-  const report = { revision, count, entries: rows.length, drops, changes };
-  if (!options.revision) return report;
+  if (!options.revision)
+    return {
+      revision,
+      count,
+      entries: rows.length,
+      drops,
+      reassigned,
+      ...(await reviewChanges(changed, published?.current, canonical)),
+    };
   if (options.revision !== revision) throw stale();
   check(
     !drops || options.confirmDrops === true,
@@ -268,12 +350,6 @@ export async function enrollment(req, term, kind, rows, options) {
     revision,
     count,
   });
-  const changed = await changedRows(
-    changes,
-    old?.offerings ?? {},
-    assignments,
-    canonical,
-  );
   // Several display pages share one set of search keys
   const pages = await preparePages(changed, 400);
   const op = operation(
@@ -286,7 +362,6 @@ export async function enrollment(req, term, kind, rows, options) {
       batch: true,
     },
   );
-  await registeredCatalogue(codes, scope.year, op);
 
   const version = randomUUID();
   try {
@@ -312,6 +387,7 @@ export async function enrollment(req, term, kind, rows, options) {
         { session, upsert: !old },
       );
       if (!result.matchedCount && !result.upsertedCount) throw stale();
+      await provisionRegistrations(codes, scope.year, op, session);
       await publicationRecord(
         session,
         op,
@@ -320,7 +396,7 @@ export async function enrollment(req, term, kind, rows, options) {
         {
           added: changes.length - drops,
           dropped: drops,
-          reassigned: changed.length - changes.length,
+          reassigned,
           entries: rows.length,
           students: count,
         },

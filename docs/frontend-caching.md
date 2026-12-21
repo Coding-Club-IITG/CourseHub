@@ -30,3 +30,9 @@ The bell checks the unread count on sign-in, on visits to Help or Profile and wh
 ## Check a regression
 
 In the browser network panel, keep the request log and filter for API traffic. Open course A, then B, then A from the dashboard. Compare the time from click until folders respond. Watch for a blank screen or a loading indicator on the second visit to A. Repeat through the sidebar and a direct link. Try an empty course, a large course, an alias and an edit in a shared folder. Separate tree requests from thumbnail loads and the initial session check.
+
+## Registration lists and contribution history
+
+Current and previous courses refresh independently. The dashboard shows loading or retry controls until each request succeeds. A saved history remains visible during a refresh. Only refreshed registrations or lists that the server considers current enable contribution controls.
+
+File and contribution lists use descending ID order and return up to 40 entries per page. For `GET /api/files/all`, `GET /api/contribution/`, and `GET /api/contribution/all`, pass the value of the `X-Next-Cursor` response header as `?before=…` for the next page. A missing header ends the list. The updated-contributions endpoint returns `next` in the JSON body and lists codes for the current page.
