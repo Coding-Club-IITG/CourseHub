@@ -2,7 +2,6 @@ import { atomic, record } from "../operations/record.js";
 import { availableCode } from "./alias.js";
 import { courseInput } from "../../utils/content-fields.js";
 import { getCourseCodeCaseInsensitiveRegex } from "../../utils/course.js";
-import { academicTerm, yearChoices } from "../../config/academic.js";
 import { FolderModel } from "./course.model.js";
 import CourseModel from "./course.model.js";
 
@@ -56,37 +55,3 @@ export async function provisionCourse(rawCode, rawName, op, year) {
     return false;
   }
 }
-
-// Backfill missing years only from the maintenance script
-export const bootstrapCourseFolders = async (courseCode) => {
-  const currentYear = Number(academicTerm().currentYear);
-  const targetYears = yearChoices(currentYear);
-  const course = await CourseModel.findOne({
-    code: getCourseCodeCaseInsensitiveRegex(courseCode),
-  }).populate("children", "name");
-  if (!course) return [];
-
-  const actualCourseCode = course.code;
-  const existingYearNames = course.children.map((child) => child.name);
-  const missingYears = targetYears.filter(
-    (year) => !existingYearNames.includes(year),
-  );
-
-  if (missingYears.length === 0) return [];
-
-  const newYearFolderIds = [];
-
-  for (const year of missingYears) {
-    const nodes = buildYear(year, actualCourseCode);
-    await FolderModel.insertMany(nodes);
-    const yearFolder = nodes.at(-1);
-    newYearFolderIds.push(yearFolder._id);
-  }
-
-  await CourseModel.findOneAndUpdate(
-    { _id: course._id },
-    { $push: { children: { $each: newYearFolderIds } } },
-  );
-
-  return newYearFolderIds;
-};

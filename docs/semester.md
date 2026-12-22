@@ -18,6 +18,23 @@ Select an older term to review its outstanding work.
 
 Use the optional `courseSelection` milestone for online course selection, even when it closes during the previous term. Use `discrepancy` for the deadline to report registration errors. Both create manual checks on the end date.
 
+## Add missing year folders
+
+Existing courses keep their folders at rollover. A BR can use **Add Year** for one course. For a batch, run the maintenance script manually.
+
+A course needs a registration in the year being added.
+
+```sh
+node --env-file=server/.env server/scripts/populate-empty-courses.js
+```
+
+Use `--year` and `--course` to narrow the selection. Both flags can be repeated. For example, preview one course and then apply the same selection.
+
+```sh
+node --env-file=server/.env server/scripts/populate-empty-courses.js --year 2026 --course DA2121
+node --env-file=server/.env server/scripts/populate-empty-courses.js --year 2026 --course DA2121 --apply
+```
+
 ## Publish exam times
 
 Keep stable offering IDs across revisions. The converter and server generate IDs from the same term, code, programme, semester, department, specialization and section. For an existing scope, a blank or generated ID retains the published ID. Use the IDs in the preview for assignments and exceptions.
