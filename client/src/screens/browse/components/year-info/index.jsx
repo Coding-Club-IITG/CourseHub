@@ -1,4 +1,3 @@
-import { removalMessage } from "../../../../../../ui/deletion";
 import { isReadOnly } from "../../../../utils/user-courses";
 import { toast } from "../../../../feedback";
 import { useState } from "react";
@@ -63,9 +62,9 @@ const YearInfo = ({
     }
   };
 
-  const handleConfirmDeleteYear = (result) => {
+  const handleConfirmDeleteYear = () => {
     onDeleted(deleteTarget);
-    toast.success(removalMessage(result, "Year"));
+    toast.success("Year removed.");
     setDeleteTarget(null);
   };
   return (

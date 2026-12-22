@@ -13,7 +13,7 @@ export async function readOperations(route, body, signal) {
   if (response.status === 401) window.location.replace("/admin/login");
   const data = await response.json();
   if (!response.ok)
-    throw new Error(data.message || "Couldn’t load operations.");
+    throw new Error(data.message || "Couldn't load operations.");
   return data;
 }
 

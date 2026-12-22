@@ -19,7 +19,7 @@ function useProgress() {
     } catch {
       toast.error(
         <div>
-          Couldn’t save tour progress.{" "}
+          Couldn't save tour progress.{" "}
           <button className="ch-action secondary" onClick={() => save(section)}>
             Retry
           </button>

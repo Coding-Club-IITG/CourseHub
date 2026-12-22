@@ -1,4 +1,3 @@
-import User from "./user.model.js";
 import { activity } from "../../utils/activity.js";
 import { currentSemester } from "../../config/academic.js";
 import { sendInitialCourse } from "../../utils/course-response.js";
@@ -7,8 +6,6 @@ import { createHash } from "node:crypto";
 import { requireInput } from "../help/input.js";
 
 import {
-  addToFavourites,
-  removeFromFavourites,
   renameStudent,
   AddReadOnlyCourse,
   RemoveReadOnly,
@@ -17,7 +14,7 @@ import { registeredBR } from "../br/registry.js";
 import { normalizeCourseCode } from "../../utils/course.js";
 import { courseSyncPlan } from "../../utils/course-history.js";
 
-export const getUser = async (req, res, next) => {
+export const getUser = async (req, res) => {
   const user = req.user;
   const semester = currentSemester(user.rollNumber);
 
@@ -55,7 +52,8 @@ export const getUser = async (req, res, next) => {
     degree: user.degree,
     courses: refresh.current ? [] : user.courses,
     department: user.department,
-    favourites: user.favourites,
+    favouriteFileIds: user.favouriteFileIds ?? [],
+    favouritesRevision: user.favouritesRevision ?? 0,
     isBR: isBranchRep,
     readOnly: user.readOnly,
     previousCourses,
@@ -75,20 +73,7 @@ export const updateUserController = async (req, res) => {
   await renameStudent(req.user._id, name.trim());
   return res.sendStatus(204);
 };
-export const addToFavouriteController = async (req, res, next) => {
-  const data = req.body;
-  if (!data.id || !data.name || !data.path || !data.code)
-    return res.sendStatus(400);
-  const updatedUser = await addToFavourites(
-    req.user._id,
-    data.name,
-    data.id,
-    data.path,
-    normalizeCourseCode(data.code),
-  );
-  return res.status(200).json(updatedUser);
-};
-export const addReadOnly = async (req, res, next) => {
+export const addReadOnly = async (req, res) => {
   const data = req.body;
   if (!data.code || !data.name) return res.sendStatus(400);
 
@@ -97,10 +82,10 @@ export const addReadOnly = async (req, res, next) => {
     normalizeCourseCode(data.code),
     data.name,
   );
-  return res.status(200).json(updatedUser);
+  return res.status(200).json({ readOnly: updatedUser.readOnly });
 };
 
-export const deleteReadOnly = async (req, res, next) => {
+export const deleteReadOnly = async (req, res) => {
   const { code } = req.params;
   if (!code) return res.sendStatus(400);
   const updatedUser = await RemoveReadOnly(
@@ -108,22 +93,5 @@ export const deleteReadOnly = async (req, res, next) => {
     normalizeCourseCode(code),
   );
 
-  return res.status(200).json(updatedUser);
-};
-
-export const removeFromFavouritesController = async (req, res, next) => {
-  const { id } = req.params;
-  if (!id) return res.sendStatus(400);
-  const updatedUser = await removeFromFavourites(req.user._id, id);
-  return res.status(200).json(updatedUser);
-};
-export const getFavouritesController = async (req, res, next) => {
-  const user = req.user;
-  const foundUser = await User.findById(user._id);
-
-  if (!foundUser) {
-    return res.status(404).json({ message: "User not found" });
-  }
-
-  return res.status(200).json({ favourites: foundUser.favourites });
+  return res.status(200).json({ readOnly: updatedUser.readOnly });
 };

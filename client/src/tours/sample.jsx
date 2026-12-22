@@ -17,6 +17,7 @@ import {
   NewYearButton,
 } from "../screens/browse/components/year-info";
 import { FileCard } from "../screens/browse/components/file-display";
+import { FavouriteStar } from "../favourites/star";
 import FrontBanner from "../screens/profile/components/profile-banner";
 import ContributionCard from "../screens/profile/components/contributions/contribution-card";
 import { RejectionCard } from "../screens/profile/components/contributions/rejections";
@@ -93,6 +94,7 @@ function ExampleFile({ br, mobile, review = false }) {
   return (
     <FileCard
       file={review ? pending : notes}
+      star={!review && <FavouriteStar name="Stacks and queues" saved={false} />}
       canManage={br && !mobile}
       pending={review}
     />

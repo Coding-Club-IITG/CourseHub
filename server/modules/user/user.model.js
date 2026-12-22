@@ -11,7 +11,6 @@ const userSchema = Schema({
   name: { type: String, required: true },
   email: { type: String, required: true, unique: true },
   rollNumber: { type: Number, required: true, unique: true },
-  semester: { type: Number, reqiured: true },
   degree: { type: String, required: true },
   courses: { type: Array, default: [], required: true },
   readOnly: { type: Array, default: [] },
@@ -26,14 +25,12 @@ const userSchema = Schema({
   refreshCoursesRequested: Boolean,
   previousCoursesSyncedAt: { type: Date },
   department: { type: String, required: true },
-  favourites: [
-    {
-      name: { type: String },
-      id: { type: String },
-      path: { type: String },
-      code: { type: String },
-    },
-  ],
+  favouriteFileIds: {
+    type: [Schema.Types.ObjectId],
+    default: undefined,
+    select: false,
+  },
+  favouritesRevision: { type: Number, select: false },
 });
 
 userSchema.pre("save", function () {
@@ -89,14 +86,6 @@ export function renameStudent(id, name) {
   });
 }
 
-export function addToFavourites(userid, name, id, path, code) {
-  return editProfile(userid, (user) => {
-    if (user.favourites.some((item) => item.id === id)) return;
-    user.favourites.push({ name, id, path, code });
-    return { action: "Favourite added" };
-  });
-}
-
 export function AddReadOnlyCourse(userid, code, name) {
   return editProfile(userid, (user) => {
     const normalized = normalizeCourseCode(code);
@@ -121,14 +110,5 @@ export function RemoveReadOnly(userid, code) {
     if (next.length === user.readOnly.length) return;
     user.readOnly = next;
     return { action: "Shortcut removed" };
-  });
-}
-
-export function removeFromFavourites(userid, fileid) {
-  return editProfile(userid, (user) => {
-    const entry = user.favourites.id(fileid);
-    if (!entry) return;
-    user.favourites.pull(entry._id);
-    return { action: "Favourite removed" };
   });
 }

@@ -174,7 +174,6 @@ async function removeReferences(filter, session) {
     "readOnly",
     "previousCourses",
     "previousCourses.courses",
-    "favourites",
   ];
   const count = await User.countDocuments({
     $or: paths.map((path) => ({ [path + ".code"]: filter })),
@@ -196,7 +195,6 @@ async function removeReferences(filter, session) {
         courses: match,
         readOnly: match,
         previousCourses: match,
-        favourites: match,
       },
     },
     { session },

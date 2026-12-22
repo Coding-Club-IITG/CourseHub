@@ -346,7 +346,7 @@ export default function Students() {
                 ? "Student deleted."
                 : rowConfirm.type === "removeBR"
                   ? "BR access removed."
-                  : "Refresh requested.",
+                  : "Course lists will refresh on next visit.",
             )
           }
           failure="Couldn't update this student. Try again."

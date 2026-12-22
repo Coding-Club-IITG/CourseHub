@@ -1,9 +1,15 @@
 import { fetchCourseList } from "../api/course";
-export const LoginUser = (data) => {
+export const LoginUser = ({
+  favouriteFileIds,
+  favouritesRevision,
+  ...user
+}) => {
   return {
     type: "LOG_IN",
     payload: {
-      user: data,
+      user,
+      ids: favouriteFileIds,
+      revision: favouritesRevision,
     },
   };
 };

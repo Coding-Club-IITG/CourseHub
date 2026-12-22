@@ -14,7 +14,7 @@ export function privateApi(base, account) {
         body: body && JSON.stringify(body),
       });
     } catch {
-      throw new Error("Couldn’t connect. Try again.");
+      throw new Error("Couldn't connect. Try again.");
     }
     const data = await response.json().catch(() => null);
     if (response.status === 401) window.location.reload();

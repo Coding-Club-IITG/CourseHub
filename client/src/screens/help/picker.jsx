@@ -54,7 +54,7 @@ export default function Picker({ api, onClose, choose }) {
         setError(
           e.response?.data?.message ||
             e.message ||
-            "Couldn’t load courses. Try again.",
+            "Couldn't load courses. Try again.",
         );
     } finally {
       if (n === seq.current) setBusy(false);

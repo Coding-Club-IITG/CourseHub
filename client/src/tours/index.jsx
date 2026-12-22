@@ -54,7 +54,7 @@ export default function PageTour({ page, course, replay, ...options }) {
       .catch(() => {
         if (mounted) {
           finish.current();
-          toast.warning("Couldn’t load the tour. You can try again in Help.");
+          toast.warning("Couldn't load the tour. You can try again in Help.");
         }
       });
     return () => {

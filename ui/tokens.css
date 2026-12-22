@@ -51,8 +51,6 @@
   --ch-space-6: 1.5rem;
   --ch-space-8: 2rem;
   --ch-space-10: 2.5rem;
-  --ch-space-12: 3rem;
-  --ch-space-16: 4rem;
   --ch-touch: 2.75rem;
   --ch-compact: 2.25rem;
   --ch-radius-badge: 0.25rem;
@@ -68,8 +66,6 @@
   --ch-ease: cubic-bezier(0.2, 0, 0, 1);
   --ch-layer-header: 10;
   --ch-layer-menu: 20;
-  --ch-layer-overlay: 40;
-  --ch-layer-dialog: 41;
   --ch-layer-notice: 60;
 }
 

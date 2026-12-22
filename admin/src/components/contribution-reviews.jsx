@@ -173,10 +173,7 @@ export default function ContributionReviews({ contributions, onReviewed }) {
           onSuccess={({ count, skipped }) => {
             setReview(null);
             const message =
-              fileCount(count) +
-              (rejecting
-                ? " rejected. Storage cleanup queued."
-                : " published.");
+              fileCount(count) + (rejecting ? " rejected." : " published.");
             if (skipped.length)
               toast.warning(message + " Review the remaining files again.");
             else toast.success(message);

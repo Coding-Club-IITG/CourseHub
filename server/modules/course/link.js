@@ -124,7 +124,7 @@ async function link(targetCode, sourceCode, preview, op, session, reviewed) {
     if (reviewed !== revision)
       throw new AppError(409, "Link changed. Preview this pair again.");
   }
-  if (target && !additions.length) return { course: target, impact };
+  if (target && !additions.length) return { impact, changed: false };
 
   // Sharing a folder keeps the two course rosters separate
   if (included.size) {
@@ -192,7 +192,7 @@ async function link(targetCode, sourceCode, preview, op, session, reviewed) {
       }),
     },
   );
-  return { course, impact, changed: true };
+  return { impact, changed: true };
 }
 
 export async function linkCourses(target, source, preview, op, reviewed) {

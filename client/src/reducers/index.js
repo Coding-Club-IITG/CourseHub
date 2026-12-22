@@ -1,9 +1,11 @@
 import { combineReducers } from "redux";
 import FileBrowserReducer from "./file-browser-reducer";
 import UserReducer from "./user-reducer";
+import favourites from "../favourites/state";
 const reducers = combineReducers({
   fileBrowser: FileBrowserReducer,
   user: UserReducer,
+  favourites,
 });
 
 export default function rootReducer(state, action) {

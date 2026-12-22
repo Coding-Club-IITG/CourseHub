@@ -1,4 +1,4 @@
-import { dayInIndia, termAt, termId } from "../../ui/academic.mjs";
+import { termAt, termId } from "../../ui/academic.mjs";
 export {
   dayInIndia as toISTDateString,
   timeZone,

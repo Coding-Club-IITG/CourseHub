@@ -14,6 +14,8 @@ import {
 } from "../../../../utils/folder-utils";
 import { useNavigate } from "react-router-dom";
 
+const folderTooLarge = "This folder is too large. Download smaller subfolders.";
+
 const FolderInfo = (props) => {
   const { isBR, name, folderId, courseCode, isMobileView } = props;
   const dispatch = useDispatch();
@@ -115,7 +117,7 @@ const FolderInfo = (props) => {
         controller.signal,
       );
       if (tooLarge) {
-        toast.info("This folder exceeds 128 MiB. Download smaller subfolders.");
+        toast.info(folderTooLarge);
         return;
       }
       if (!saved) {
@@ -130,13 +132,13 @@ const FolderInfo = (props) => {
           `Incomplete ZIP. Included ${saved} file${saved === 1 ? "" : "s"}, skipped ${failed} item${failed === 1 ? "" : "s"}.`,
         );
       } else {
-        toast.success("Folder ready for download.");
+        toast.success("Download started.");
       }
     } catch (error) {
       if (!controller.signal.aborted)
         toast.error(
           error.response?.status === 413
-            ? "Download smaller subfolders."
+            ? folderTooLarge
             : "Couldn't prepare the folder. Try again.",
         );
     } finally {

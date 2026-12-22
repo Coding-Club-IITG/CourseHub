@@ -42,7 +42,8 @@
     margin-top: -6px;
   }
 }
-.controller .item-button {
+.controller .item-button,
+.file-display .item-button {
   position: relative;
   cursor: pointer;
   flex: none;

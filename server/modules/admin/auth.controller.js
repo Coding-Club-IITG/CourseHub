@@ -26,5 +26,3 @@ export const adminLogout = async (req, res) => {
   await adminSessions.end(req, res, Admin);
   return res.json({ success: true });
 };
-
-export default { adminLogin, adminLogout };

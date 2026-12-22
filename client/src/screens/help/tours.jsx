@@ -48,7 +48,7 @@ export default function Tours() {
     if (id === "dashboard") {
       if (!ready) {
         toast.warning(
-          "Your courses aren’t ready yet. Try again or reload the page.",
+          "Your courses aren't ready yet. Try again or reload the page.",
         );
         return;
       }

@@ -272,7 +272,8 @@
   }
 }
 
-.controller .files:has(> .browse-folder, > .file-display) {
+.controller .files:has(> .browse-folder, > .file-display),
+:where(.favourites) .files {
   display: grid;
   --column-size: 12rem;
   &:has(> .browse-folder) {

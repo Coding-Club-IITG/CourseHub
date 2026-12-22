@@ -11,12 +11,12 @@ import { getSubtreeFileCount } from "../../../../../../utils/folder-utils";
 
 import { useNavigate } from "react-router-dom";
 
-const Folder = ({ folder, state }) => {
+const Folder = ({ folder }) => {
   const dispatch = useDispatch();
   const navigate = useNavigate();
   const isBR = useSelector((state) => state.user.user?.isBR);
   const _state = useSelector((state) => state.fileBrowser);
-  const [open, setOpen] = useState(state ? state : false);
+  const [open, setOpen] = useState(false);
   const fileCount = getSubtreeFileCount(folder, isBR);
 
   const closeFolder = (e) => {
@@ -39,11 +39,7 @@ const Folder = ({ folder, state }) => {
   }, [_state.currentFolder]);
 
   return (
-    <div className={`main-folder ${open}`}>
-      <div className="folder-vertical-line">
-        <span className="up"></span>
-        <span className="down"></span>
-      </div>
+    <div className="main-folder">
       <div className="main-content">
         <div className="folder">
           <div className="horizontal-line"></div>

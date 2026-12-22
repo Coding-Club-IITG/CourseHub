@@ -231,7 +231,12 @@ const Contributions = ({ isBR, onClose }) => {
       }
       await Promise.all([worker(), worker()]);
       if (anyFailed || signal.aborted) return;
-      toast.success("Files uploaded successfully!");
+      const files = totalFiles === 1 ? "File" : "Files";
+      toast.success(
+        isBR
+          ? `${files} published.`
+          : `${files} uploaded. Awaiting BR approval.`,
+      );
       refreshFolder();
       onClose();
     } catch {

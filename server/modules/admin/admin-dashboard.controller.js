@@ -61,22 +61,14 @@ const courseReferences = [
   "previousCourses.courses",
 ];
 
-async function renameStudentCourses(
-  codeRegex,
-  course,
-  session,
-  codeChanged = false,
-) {
-  const paths = codeChanged
-    ? [...courseReferences, "favourites"]
-    : courseReferences;
+async function renameStudentCourses(codeRegex, course, session) {
   const filter = {
-    $or: paths.map((path) => ({ [path + ".code"]: codeRegex })),
+    $or: courseReferences.map((path) => ({ [path + ".code"]: codeRegex })),
   };
   const ids = await User.distinct("_id", filter).session(session);
   if (!ids.length) return {};
   const counts = {};
-  for (const path of paths) {
+  for (const path of courseReferences) {
     const nested = path === "previousCourses.courses";
     const entry = nested
       ? "previousCourses.$[term].courses.$[course]"
@@ -92,7 +84,7 @@ async function renameStudentCourses(
       {
         $set: {
           [entry + ".code"]: course.code,
-          ...(path !== "favourites" && { [entry + ".name"]: course.name }),
+          [entry + ".name"]: course.name,
         },
       },
       { session, arrayFilters },
@@ -162,12 +154,7 @@ export async function renameCourse(req, res, next) {
     if (previous.code !== target || previous.name !== name) {
       Object.assign(
         counts,
-        await renameStudentCourses(
-          codeRegex,
-          changed,
-          session,
-          target !== code,
-        ),
+        await renameStudentCourses(codeRegex, changed, session),
       );
       await record(
         session,
@@ -186,7 +173,7 @@ export async function renameCourse(req, res, next) {
     }
     return changed;
   });
-  res.json(course);
+  res.json({ code: course.code, name: course.name });
 }
 
 export async function linkLegacyCourse(req, res, next) {
@@ -198,13 +185,13 @@ export async function linkLegacyCourse(req, res, next) {
   }
 
   try {
-    const { course, impact } = await linkCourses(
+    const { impact } = await linkCourses(
       code,
       legacyCode,
       false,
       operation(person(req.admin), "Courses linked", code),
     );
-    res.json({ message: "Legacy course linked successfully", course, impact });
+    res.json({ impact });
   } catch (error) {
     return next(error);
   }

@@ -11,6 +11,7 @@ import Space from "../../components/space";
 import NavBar from "../../components/nav-bar";
 import CourseCard from "./components/course-card";
 import ContributionBanner from "./components/contribution-banner";
+import Favourites from "../../favourites/section";
 import Footer from "../../components/footer";
 import ExamSchedulePanel from "./components/exam-schedule-panel";
 
@@ -104,7 +105,7 @@ const Dashboard = () => {
       (c) => c.code?.replace(/\s+/g, "").toLowerCase() !== normalizedRemoved,
     );
     dispatch(UpdateReadOnlyCourses(updatedReadOnly));
-    toast.success(`Course ${removedCode.toUpperCase()} removed`);
+    toast.success(`${removedCode.toUpperCase()} removed from Others.`);
   };
 
   useEffect(() => {
@@ -231,6 +232,7 @@ const Dashboard = () => {
               />
             )}
           </Container>
+          {!practice && <Favourites />}
           <ContributionBanner />
         </PageContent>
       </div>

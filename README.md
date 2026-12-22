@@ -30,7 +30,7 @@ An administration portal supports student, BR, course, and content management ac
 - **Current and previous courses** from verified registrations
 - **Exam schedules** with shared countdowns and course-specific times
 - **Course search and add courses** for material outside the current list
-- **File previews, downloads, folder ZIPs and shareable links**
+- **File previews, downloads, folder ZIPs, favourites and shareable links**
 - **Student contributions** with a review queue and approval workflow
 - **Help** with page tours, common questions and private requests
 - **Notifications** for replies, upload decisions and announcements
@@ -49,7 +49,7 @@ An administration portal supports student, BR, course, and content management ac
     <td>
       <img
         src="./docs/assets/student-dashboard.png"
-        alt="Current courses, shortcuts and the exam countdown"
+        alt="Student dashboard"
       />
     </td>
     <td>
@@ -67,7 +67,7 @@ An administration portal supports student, BR, course, and content management ac
     <td align="center">
       <img
         src="./docs/assets/exam-schedule.png"
-        alt="The Exams sidebar with midsem dates, times and days between papers"
+        alt="The Exams sidebar"
         width="240"
       />
     </td>
@@ -210,7 +210,7 @@ graph LR
 ### Student Client
 
 The student-facing application is built with React, Vite, Redux, React Router, and SCSS.
-It provides the course dashboard, nested file browser, search, profile, and contribution workflows.
+It provides the course dashboard, nested file browser, search, favourites, profile, and contribution workflows.
 Course trees are cached in the browser to make repeated navigation faster and reduce redundant API requests.
 
 ### Administration Portal
@@ -232,8 +232,8 @@ Maintainers [prepare CSVs](./docs/academic-data.md) outside the app and publish 
 
 ### Roles and Content Workflow
 
-- **Students** can browse approved material and save shortcuts. Verified registration in a current or previous course lets them contribute to its folders.
-- **BRs** can organise materials and review submissions in courses they have taken. Deleting a shared item affects every linked course.
+- **Students** can browse approved material, add courses, save favourites, and submit files.
+- **BRs** can organise materials and review submissions in courses they have taken.
 - **Admins** manage roles, publish academic data and review contributions across courses.
 
 Student uploads stay pending until a reviewer approves them. BR uploads to courses they manage publish directly.
@@ -242,12 +242,12 @@ Student uploads stay pending until a reviewer approves them. BR uploads to cours
 
 ```text
 coursehub/
-├── client/   # Student-facing React application
-├── admin/    # Administration portal
-├── ui/       # Shared components, styles, and assets
-├── server/   # Express API, jobs, integrations, and data models
-├── tools/    # Manual academic data conversion
-├── docs/     # Semester workflow and implementation notes
+├── client/              # Student-facing React application
+├── admin/               # Administration portal
+├── ui/                  # Shared components, styles, and assets
+├── server/              # Express API, jobs, integrations, and data models
+├── tools/               # Manual academic data conversion
+├── docs/                # Semester workflow and implementation notes
 └── ecosystem.config.js  # PM2 process definition for API
 ```
 

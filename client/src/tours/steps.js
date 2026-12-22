@@ -115,7 +115,7 @@ export function steps(
               sample:
                 !document.querySelector('[data-tour="file"]') && "Sample file",
               title: "Preview or download",
-              text: "View opens a new tab. Use the arrow to download the file.",
+              text: "View opens a new tab. Use the arrow to download. Star an approved file to find it on your dashboard.",
             },
             ...(!mobile
               ? [
@@ -148,7 +148,7 @@ export function steps(
       {
         target: "courses",
         title: "Your courses",
-        text: "Courses from this semester appear here automatically.",
+        text: "This semester's courses appear here automatically. Files you star appear under Favourites below your courses.",
         sample: empty && "Sample course",
       },
       {
@@ -159,7 +159,7 @@ export function steps(
       {
         target: "add",
         title: "Add a shortcut",
-        text: "Add Course saves a read-only shortcut under Others. It won’t change your registration.",
+        text: "Add Course saves a read-only shortcut under Others. It won't change your registration.",
       },
       {
         target: "previous",

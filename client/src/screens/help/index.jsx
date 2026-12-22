@@ -20,11 +20,11 @@ const answers = (isBR) => [
     "Check Previous Courses first. For a course outside your registration, use Add Course under Others.",
   ],
   [
-    "Why can’t I upload?",
-    "On desktop, open a folder that holds files in a course you’ve taken. Courses added under Others are read-only.",
+    "Why can't I upload?",
+    "On desktop, open a folder that holds files in a course you've taken. Courses added under Others are read-only.",
   ],
   [
-    "Where are last year’s papers?",
+    "Where are last year's papers?",
     "Open a course, choose the year, then look for the exam or previous papers folder.",
   ],
   [

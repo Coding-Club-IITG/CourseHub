@@ -3,7 +3,7 @@ import { InvalidateCourses } from "../../actions/file-browser-actions";
 import { RejectionReason } from "../../../../ui/rejection-reason";
 import { visibleFilename } from "../../utils/format-file";
 import { useState } from "react";
-import { useDeletion, removalMessage } from "../../../../ui/deletion";
+import { useDeletion } from "../../../../ui/deletion";
 import serverRoot from "../../api/server";
 import { verifyFile } from "../../api/file";
 import { toast } from "../../feedback";
@@ -50,7 +50,7 @@ export function FileReviewDialog({
           ),
         ),
       );
-      if (deleting) toast.success(removalMessage(result, "File"));
+      if (deleting) toast.success("File removed.");
     } catch {
       setError(
         deleting

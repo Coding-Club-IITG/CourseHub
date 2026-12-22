@@ -1,12 +1,11 @@
 import { finishSection } from "./tours.js";
 import { privateResponse, sameAccount } from "../help/input.js";
+import { budget, limited } from "../../middleware/request-limits.js";
+import { changeFavourite, listFavourites } from "./favourites.js";
 import { Router } from "express";
 import {
   getUser,
-  addToFavouriteController,
-  removeFromFavouritesController,
   updateUserController,
-  getFavouritesController,
   addReadOnly,
   deleteReadOnly,
 } from "./user.controller.js";
@@ -17,7 +16,11 @@ import isAuthenticated, {
   authenticate,
 } from "../../middleware/is-authenticated.js";
 
-router.get("/", authenticate("+tours"), catchAsync(getUser));
+router.get(
+  "/",
+  authenticate("+tours +favouriteFileIds +favouritesRevision"),
+  catchAsync(getUser),
+);
 router.put(
   "/tours",
   privateResponse,
@@ -27,18 +30,33 @@ router.put(
 );
 router.put("/update", isAuthenticated, catchAsync(updateUserController));
 
-router.get("/favourites", isAuthenticated, catchAsync(getFavouritesController));
+const favouriteBudget = budget((req) => String(req.user._id), 120, 8);
+const favouriteAccess = (fields) => [
+  privateResponse,
+  authenticate(fields),
+  sameAccount,
+  (req, res, next) => {
+    if (!req.get("X-CourseHub-Account"))
+      return res.status(401).json({ message: "Sign in to continue" });
+    next();
+  },
+];
+router.get(
+  "/favourites",
+  ...favouriteAccess("_id favouriteFileIds favouritesRevision"),
+  limited(listFavourites, favouriteBudget),
+);
 router.post(
   "/favourites",
-  isAuthenticated,
-  catchAsync(addToFavouriteController),
+  ...favouriteAccess("_id"),
+  limited(changeFavourite, favouriteBudget),
 );
-
 router.delete(
   "/favourites/:id",
-  isAuthenticated,
-  catchAsync(removeFromFavouritesController),
+  ...favouriteAccess("_id"),
+  limited(changeFavourite, favouriteBudget),
 );
+
 router.post("/readonly", isAuthenticated, catchAsync(addReadOnly));
 router.delete("/readonly/:code", isAuthenticated, catchAsync(deleteReadOnly));
 export default router;

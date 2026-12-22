@@ -142,14 +142,13 @@ function Courses() {
       setSaving(false);
     }
   };
-  const deleted = ({ affectedUsers, cleanupPending }) => {
+  const deleted = ({ affectedUsers }) => {
     if (duplicates.has(normalize(courseToDelete.code)))
       setListStatus("loading");
     else setCourses((rows) => rows.filter((c) => c !== courseToDelete));
     toast.success(
       courseToDelete.code +
         " retired." +
-        (cleanupPending ? " Storage cleanup queued." : "") +
         (Number.isInteger(affectedUsers)
           ? " " +
             affectedUsers +

@@ -19,6 +19,7 @@ import {
 } from "../../../../actions/file-browser-actions.js";
 import { FileReviewDialog } from "../../../../components/ui/file-review-dialog";
 import { ItemName, ItemButton, DeleteItem } from "../item-name";
+import { FileStar } from "../../../../favourites/star";
 
 function Thumbnail({ url, fileId, type, approved }) {
   const [src, setSrc] = useState(url);
@@ -79,7 +80,7 @@ function Thumbnail({ url, fileId, type, approved }) {
     </div>
   );
 }
-const FileDisplay = ({ file, isMobileView = false }) => {
+const FileDisplay = ({ file, isMobileView = false, folderLink }) => {
   const user = useSelector((state) => state.user.user);
   const [review, setReview] = useState(null);
   const details = fileDetails(file);
@@ -94,7 +95,8 @@ const FileDisplay = ({ file, isMobileView = false }) => {
   );
   const isReadOnlyCourse = isReadOnly(user, currCourseCode, linked);
 
-  const canManage = !isMobileView && user?.isBR && !isReadOnlyCourse;
+  const canManage =
+    !folderLink && !isMobileView && user?.isBR && !isReadOnlyCourse;
   const pending = user?.isBR && !file.isVerified;
 
   const download = useRef(null);
@@ -120,6 +122,12 @@ const FileDisplay = ({ file, isMobileView = false }) => {
     <FileCard
       details={details}
       file={file}
+      folderLink={folderLink}
+      star={
+        file.isVerified === true && (
+          <FileStar id={file._id} name={details.stem} />
+        )
+      }
       download={download}
       openFile={openFile}
       canManage={canManage}
@@ -166,6 +174,8 @@ export default FileDisplay;
 
 export function FileCard({
   file,
+  star,
+  folderLink,
   details = fileDetails(file),
   thumbnail,
   canManage,
@@ -180,16 +190,13 @@ export function FileCard({
   const { stem, extension, contributor } = details;
   const type = extension.slice(1).toUpperCase();
   return (
-    <div className="file-display" data-tour="file">
+    <div className="file-display" data-tour={folderLink ? undefined : "file"}>
       <div className="file-preview">
         {thumbnail ?? <div className="img-preview">{type}</div>}
         <div
           className="file-tools"
           data-tour={pending && canManage ? "pending" : undefined}
         >
-          {canManage && (
-            <DeleteItem name={stem} onClick={() => setReview?.("delete")} />
-          )}
           <ItemButton
             ref={download}
             className="download"
@@ -199,6 +206,10 @@ export function FileCard({
           >
             <img src={downloadIcon} alt="" width="18" height="18" />
           </ItemButton>
+          {canManage && (
+            <DeleteItem name={stem} onClick={() => setReview?.("delete")} />
+          )}
+          {star}
           {canManage && pending && (
             <ItemButton
               className="verify"
@@ -226,13 +237,14 @@ export function FileCard({
         id={file._id}
         name={stem}
         title={stem + extension}
+        onOpen={folderLink ? () => openFile("preview") : undefined}
         onRename={canManage ? handleRename : undefined}
       />
       <div className="file-details" id={detailsId}>
         <span className="info">
           {type || "File"} · {formatFileSize(file.size)}
         </span>
-        <span className="contributor">{contributor}</span>
+        {folderLink ?? <span className="contributor">{contributor}</span>}
       </div>
       {children}
     </div>

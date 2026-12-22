@@ -19,7 +19,7 @@ export function RemoveDialog({ item, kind, courseCode, onCancel, onConfirm }) {
       dispatch(
         InvalidateCourses(result.courses.filter((code) => code !== courseCode)),
       );
-      await onConfirm(result);
+      onConfirm();
     } catch {
       setBusy(false);
       setError(`Couldn't remove the ${kind}. Close and review it again.`);

@@ -7,7 +7,7 @@ import { ListError } from "@/components/ui/list-error";
 import ContributionReviews from "@/components/contribution-reviews";
 import { Link, useParams } from "react-router-dom";
 import { useEffect, useState } from "react";
-import { useDeletion, removalMessage } from "../../../ui/deletion";
+import { useDeletion } from "../../../ui/deletion";
 import { API_BASE_URL } from "@/apis/server";
 import { fetchCourseDashboardData } from "@/apis/courses";
 import {
@@ -345,10 +345,10 @@ function CourseContent({ code }) {
           onCancel={() => setTarget(null)}
           onConfirm={deletion.remove}
           disabled={!deletion.ready}
-          onSuccess={(result) => {
+          onSuccess={() => {
             setTarget(null);
             loadData();
-            toast.success(removalMessage(result, "Item"));
+            toast.success("Item removed.");
           }}
           failure="Couldn't delete this item. Close and review it again."
         >

@@ -158,7 +158,9 @@ const BrowseScreen = ({ isMobile }) => {
         .catch(() => {
           if (isStale()) return;
           if (cached)
-            toast.error("Couldn't refresh the course. Showing saved data.");
+            toast.error(
+              "Couldn't refresh this course. Some files may be out of date.",
+            );
           else setCourseLoad({ code, status: "error" });
         });
     }
@@ -213,28 +215,28 @@ const BrowseScreen = ({ isMobile }) => {
         fetchFolder(folderId, code)
           .then((freshFolder) => {
             if (!active) return;
-            if (freshFolder && freshFolder._id) {
-              const matchedYearIndex = findYearIndexForFolder(
-                currCourse,
-                freshFolder._id,
+            if (!freshFolder?._id) throw new Error("Invalid folder");
+            const matchedYearIndex = findYearIndexForFolder(
+              currCourse,
+              freshFolder._id,
+            );
+            if (matchedYearIndex !== -1 && matchedYearIndex !== currYear) {
+              dispatch(
+                ChangeCurrentYearData(
+                  matchedYearIndex,
+                  currCourse[matchedYearIndex]?.children || [],
+                ),
               );
-              if (matchedYearIndex !== -1 && matchedYearIndex !== currYear) {
-                dispatch(
-                  ChangeCurrentYearData(
-                    matchedYearIndex,
-                    currCourse[matchedYearIndex]?.children || [],
-                  ),
-                );
-              }
-              dispatch(UpdateFolder(freshFolder, true));
-            } else {
-              toast.error("Folder not found!");
-              navigate(`/browse/${code}`, { replace: true });
             }
+            dispatch(UpdateFolder(freshFolder, true));
           })
-          .catch(() => {
+          .catch((error) => {
             if (!active) return;
-            toast.error("Folder not found!");
+            toast.error(
+              error.response?.status === 404
+                ? "Folder not found."
+                : "Couldn't open the folder. Try again.",
+            );
             navigate(`/browse/${code}`, { replace: true });
           });
         return () => {
@@ -346,7 +348,6 @@ const BrowseScreen = ({ isMobile }) => {
                 (folder.courses ? folder.courses[0] : folder.course)
               }
               folderData={folder}
-              parentFolder={folderData}
               isMobileView={isMobile}
             />
           ))
@@ -484,7 +485,6 @@ export function CourseLayout({
                 color={getColors(idx)}
                 key={`user-course-${idx}`}
                 course={course}
-                isReadOnly={false}
               />
             );
           })}
@@ -505,7 +505,6 @@ export function CourseLayout({
               color={course.color}
               key={`readonly-${idx}`}
               course={course}
-              isReadOnly={true}
             />
           ))}
 

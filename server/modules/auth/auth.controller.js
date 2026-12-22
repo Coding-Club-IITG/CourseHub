@@ -10,9 +10,8 @@ import { resolveStudent, studentIdentity } from "./identity.js";
 
 import User from "../user/user.model.js";
 
-import { currentSemester } from "../../config/academic.js";
 export { fetchCourses, fetchPreviousCourses } from "../course/student-lists.js";
-export const redirectHandler = async (req, res, next) => {
+export const redirectHandler = async (req, res) => {
   const profile = await studentIdentity(await completeLogin(req, res));
   const { roll, email: normalizedEmail } = profile;
   let existingUser = await resolveStudent(profile);
@@ -24,7 +23,6 @@ export const redirectHandler = async (req, res, next) => {
       degree: profile.degree,
       rollNumber: Number(roll),
       email: normalizedEmail,
-      semester: currentSemester(roll),
       courses: [],
       department: profile.department,
       previousCourses: [],

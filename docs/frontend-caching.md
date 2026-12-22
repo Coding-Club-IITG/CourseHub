@@ -36,3 +36,9 @@ In the browser network panel, keep the request log and filter for API traffic. O
 Current and previous courses refresh independently. The dashboard shows loading or retry controls until each request succeeds. A saved history remains visible during a refresh. Only refreshed registrations or lists that the server considers current enable contribution controls.
 
 The profile requests up to 40 contributions per page, newest first, from `GET /api/contribution/`. To load the next page, pass the `X-Next-Cursor` response header as `?before=…`. A missing header ends the list.
+
+## File favourites
+
+The session includes up to 100 CourseHub file IDs and a revision. Browse uses that list to show stars on approved files, including files in read-only courses. Shared copies of the same file use one star. Course trees contain no personal favourite state.
+
+The dashboard skips the section and its request when the list is empty. With saved files, it loads current names and folders from `GET /api/user/favourites` on each visit. The client applies changes immediately, ignores older replies and checks the list again after a lost response.

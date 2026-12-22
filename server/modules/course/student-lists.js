@@ -4,7 +4,6 @@ import {
   activeEdition,
   historyEdition,
   semesterFor,
-  currentSemester,
   sessions,
 } from "../../config/academic.js";
 import { recordsFor } from "./registrations.js";
@@ -70,7 +69,6 @@ async function refresh(roll, history) {
       }
     : {
         courses,
-        semester: currentSemester(roll, term),
         currentCoursesSyncedAt: started,
         currentTerm: id,
         currentEdition: revision,
