@@ -34,7 +34,6 @@ const userSchema = Schema({
       code: { type: String },
     },
   ],
-  deviceToken: { type: String, default: "" },
 });
 
 userSchema.pre("save", function () {
@@ -78,25 +77,15 @@ async function editProfile(id, edit) {
   });
 }
 
-export function updateUserData(id, { newUserData: data }) {
+export function renameStudent(id, name) {
   return editProfile(id, (user) => {
-    if (data.newUserName) {
-      const previous = user.name;
-      user.name = data.newUserName;
-      return {
-        action: "Student renamed",
-        fields: { previous, current: user.name },
-        people: [user.name],
-      };
-    }
-    if (data.newUserSem) {
-      const previous = user.semester;
-      user.semester = data.newUserSem;
-      return {
-        action: "Semester changed",
-        fields: { previous, current: user.semester },
-      };
-    }
+    const previous = user.name;
+    user.name = name;
+    return {
+      action: "Student renamed",
+      fields: { previous, current: user.name },
+      people: [user.name],
+    };
   });
 }
 

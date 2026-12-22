@@ -57,7 +57,6 @@ Allow: /browse/
 
 Disallow: /dashboard
 Disallow: /profile
-Disallow: /loading
 Disallow: /api/
 Disallow: /admin/
 

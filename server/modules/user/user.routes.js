@@ -6,7 +6,6 @@ import {
   addToFavouriteController,
   removeFromFavouritesController,
   updateUserController,
-  updateDeviceToken,
   getFavouritesController,
   addReadOnly,
   deleteReadOnly,
@@ -42,5 +41,4 @@ router.delete(
 );
 router.post("/readonly", isAuthenticated, catchAsync(addReadOnly));
 router.delete("/readonly/:code", isAuthenticated, catchAsync(deleteReadOnly));
-router.put("/devicetoken", isAuthenticated, catchAsync(updateDeviceToken));
 export default router;

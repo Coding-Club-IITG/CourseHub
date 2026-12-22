@@ -1,7 +1,6 @@
 import AccessPage from "./components/access-page";
 import { Button } from "./components/ui/button";
 import { BrowserRouter as Router, Link, Route, Routes } from "react-router-dom";
-import { Navigate } from "react-router-dom";
 import Operations from "./pages/operations";
 import Students from "./pages/students";
 import Courses from "./pages/courses";
@@ -33,10 +32,6 @@ const adminPages = [
   ["/admin/courses", Courses],
   ["/admin/courses/:code", CourseDashboard],
   ["/admin/course-linking", CourseLinking],
-  [
-    "/admin/courses-without-br",
-    () => <Navigate replace to="/admin/courses?br=missing" />,
-  ],
   [semesterPath, Semester],
   ["/admin/pending-approvals", PendingApprovals],
 ];

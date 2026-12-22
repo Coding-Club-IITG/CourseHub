@@ -4,15 +4,15 @@ import { currentSemester } from "../../config/academic.js";
 import { sendInitialCourse } from "../../utils/course-response.js";
 import { readCourse } from "../course/browse.js";
 import { createHash } from "node:crypto";
-import AppError from "../../utils/app-error.js";
+import { requireInput } from "../help/input.js";
 
 import {
   addToFavourites,
   removeFromFavourites,
+  renameStudent,
   AddReadOnlyCourse,
   RemoveReadOnly,
 } from "./user.model.js";
-import { updateUserData } from "./user.model.js";
 import { registeredBR } from "../br/registry.js";
 import { normalizeCourseCode } from "../../utils/course.js";
 import { courseSyncPlan } from "../../utils/course-history.js";
@@ -23,10 +23,9 @@ export const getUser = async (req, res, next) => {
 
   // Only load a course here when opening a direct link
   const refresh = courseSyncPlan(user);
-  const { needsCourseSync } = refresh;
   const requested = req.query.course;
   const code =
-    !needsCourseSync && typeof requested === "string" && requested.length <= 64
+    typeof requested === "string" && requested.length <= 64
       ? normalizeCourseCode(requested)
       : "";
   const [isBranchRep, course] = await Promise.all([
@@ -57,11 +56,9 @@ export const getUser = async (req, res, next) => {
     courses: refresh.current ? [] : user.courses,
     department: user.department,
     favourites: user.favourites,
-    deviceToken: user.deviceToken,
     isBR: isBranchRep,
     readOnly: user.readOnly,
     previousCourses,
-    needsCourseSync,
     refresh,
   };
 
@@ -73,8 +70,9 @@ export const getUser = async (req, res, next) => {
 };
 
 export const updateUserController = async (req, res) => {
-  const data = req.body;
-  await updateUserData(req.user._id, data);
+  const name = req.body?.newUserData?.newUserName;
+  requireInput(typeof name === "string" && name.trim(), "Enter a name.");
+  await renameStudent(req.user._id, name.trim());
   return res.sendStatus(204);
 };
 export const addToFavouriteController = async (req, res, next) => {
@@ -119,14 +117,6 @@ export const removeFromFavouritesController = async (req, res, next) => {
   const updatedUser = await removeFromFavourites(req.user._id, id);
   return res.status(200).json(updatedUser);
 };
-export const updateDeviceToken = async (req, res, next) => {
-  const user = req.user;
-  const { deviceToken } = req.body;
-  if (!deviceToken) return next(new AppError("Invalid device token"));
-  await User.findByIdAndUpdate(user._id, { deviceToken: deviceToken });
-  return res.json({ status: 200 });
-};
-
 export const getFavouritesController = async (req, res, next) => {
   const user = req.user;
   const foundUser = await User.findById(user._id);

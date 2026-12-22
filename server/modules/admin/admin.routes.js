@@ -1,7 +1,7 @@
 import { download } from "../operations/download.js";
 import { search, detail } from "../operations/read.js";
 import { retireCourse, previewRetirement } from "../course/retirement.js";
-import { mountDelivery } from "../file/delivery.js";
+import { deliver } from "../file/delivery.js";
 import {
   limited,
   drafts,
@@ -79,20 +79,7 @@ router.post("/contribution/action", isAdmin, catchAsync(handleContribution));
 router.get("/node/:type/:id", isAdmin, catchAsync(previewDeletion));
 router.delete("/node/:type/:id", isAdmin, catchAsync(deleteNode));
 router.get("/", isAdmin, catchAsync(adminController.getAdmin));
-router.get(
-  [
-    "/onedrivecourses",
-    "/contribution/visit/:folderName",
-    "/contribution/id/:folderName",
-  ],
-  (_req, res) => res.sendStatus(410),
-);
 router.get("/dbcourses", isAdmin, catchAsync(adminController.getDBCourses));
-router.get(
-  "/course/:code",
-  isAdmin,
-  catchAsync(adminController.getCourseFolder),
-);
 router.get(
   "/contribution/pending",
   isAdmin,
@@ -114,6 +101,7 @@ router.patch("/course/:code", isAdmin, renameCourse);
 router.post("/course/:code/link", isAdmin, linkLegacyCourse);
 router.get("/course/:code/retirement", isAdmin, catchAsync(previewRetirement));
 router.delete("/course/:code/delete", isAdmin, catchAsync(retireCourse));
-mountDelivery(router, "/files", isAdmin);
+router.get("/files/:id/download", isAdmin, deliver("download"));
+router.get("/files/:id/preview", isAdmin, deliver("preview"));
 
 export default router;

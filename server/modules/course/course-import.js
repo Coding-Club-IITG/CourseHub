@@ -223,8 +223,7 @@ export async function importCourses(req, rows, refreshReferences) {
     async ({ row, code, name, oldName, id }) => {
       try {
         if (!id) {
-          const { created } = await provisionCourse(code, name, op, year);
-          if (!created) throw stale();
+          if (!(await provisionCourse(code, name, op, year))) throw stale();
           result.created++;
           return;
         }

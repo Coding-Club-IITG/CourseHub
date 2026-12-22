@@ -18,7 +18,6 @@ import cors from "cors";
 import { origins, requireWriteOrigin } from "./middleware/origin.js";
 import express from "express";
 import cookieParser from "cookie-parser";
-import ua from "express-useragent";
 import config from "./config/default.js";
 import {
   flushLogging,
@@ -28,11 +27,7 @@ import {
 import { discordWorker } from "./modules/academic/discord.js";
 import { refreshAcademicData } from "./modules/academic/calendar.js";
 import connectDatabase from "./services/connect-db.js";
-import catchAsync from "./utils/catch-async.js";
-import User from "./modules/user/user.model.js";
-import { studentSessions } from "./modules/auth/session.js";
 import authRoutes from "./modules/auth/auth.routes.js";
-import { registeredBR } from "./modules/br/registry.js";
 import userRoutes from "./modules/user/user.routes.js";
 import onedriveRoutes from "./modules/onedrive/onedrive.routes.js";
 import courseRoutes from "./modules/course/course.routes.js";
@@ -64,7 +59,6 @@ app.use("/api/health", healthRoutes(mongoose.connection));
 app.use(express.static("static"));
 app.use(express.json());
 app.use(cookieParser());
-app.use(ua.express());
 app.use("/api/auth", authRoutes);
 app.use("/api/user", userRoutes);
 app.use("/api/file", onedriveRoutes);
@@ -86,18 +80,6 @@ app.use("/api", (_req, res) =>
   res.status(404).json({ error: true, message: "API route not found" }),
 );
 app.use(seoRoutes);
-
-app.use(
-  "/homepage",
-  catchAsync(async (req, res) => {
-    const user = await studentSessions.account(req, User);
-    if (!user) return res.redirect(config.clientURL);
-    return res.json({
-      ...user.toObject(),
-      isBR: await registeredBR(user.email),
-    });
-  }),
-);
 
 app.use("/browse", seoMiddleware);
 

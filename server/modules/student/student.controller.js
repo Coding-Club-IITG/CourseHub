@@ -8,10 +8,7 @@ import logger from "../../utils/logger.js";
 import { directoryPage } from "./directory.js";
 
 const listStudents = async (req, res) => {
-  const { rows, ...page } = await directoryPage(
-    req.query,
-    req.query.isBR === "true",
-  );
+  const { rows, ...page } = await directoryPage(req.query, false);
   res.json({ students: rows, ...page });
 };
 

@@ -5,7 +5,6 @@ import {
   transferBudget,
 } from "../../middleware/request-limits.js";
 import { createDraft, uploadContribution } from "./draft.js";
-import isAdmin from "../../middleware/is-admin.js";
 import { isBR } from "../../middleware/is-br.js";
 import express from "express";
 const router = express.Router();
@@ -18,7 +17,6 @@ const receive = stagedFile(50 * 1024 * 1024);
 router.get("/rejections", isAuthenticated, catchAsync(rejections));
 router.delete("/rejections/:id", isAuthenticated, catchAsync(clearRejection));
 router.get("/", isAuthenticated, ContributionController.GetMyContributions);
-router.get("/all", isAdmin, ContributionController.GetAllContributions);
 router.post("/", isAuthenticated, limited(createDraft, drafts));
 router.post(
   "/upload",
@@ -29,15 +27,9 @@ router.post(
   ),
 );
 router.post(
-  "/updated",
-  isAdmin,
-  catchAsync(ContributionController.GetContributionsUpdatedSince),
-);
-router.post(
   "/br",
   isAuthenticated,
   isBR,
   ContributionController.GetBrContribution,
 );
-router.get("/view/:id", (_req, res) => res.sendStatus(410));
 export default router;

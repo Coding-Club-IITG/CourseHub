@@ -38,7 +38,7 @@ async function contentLocation(file, signal) {
   throw new AppError(502, "File download unavailable");
 }
 
-function deliver(action) {
+export function deliver(action) {
   return async (req, res, next) => {
     const controller = new AbortController();
     const { signal } = controller;
@@ -69,10 +69,4 @@ function deliver(action) {
       next(error);
     }
   };
-}
-
-export function mountDelivery(router, base, authenticate) {
-  router.get(base + "/:id/download", authenticate, deliver("download"));
-  router.get(base + "/:id/preview", authenticate, deliver("preview"));
-  router.get(base + "/:id/archive", authenticate, deliver("archive"));
 }

@@ -37,24 +37,13 @@ function checkedEmail(value) {
 }
 
 const updateBRs = async (req, res, csv) => {
-  let rows;
-  if (csv) {
-    const [header, ...records] = csv;
-    if (header.length !== 1 || normalizeEmail(header[0]) !== "email")
-      throw new AppError(400, "Use one CSV column headed email.");
-    rows = records.map((row, i) => ({
-      row: i + 2,
-      email: row.length === 1 ? checkedEmail(row[0]) : null,
-    }));
-  } else {
-    const records = req.body?.emails;
-    if (!Array.isArray(records) || records.length > 9999)
-      throw new AppError(400, "Invalid BR list");
-    rows = records.map((row, i) => ({
-      row: i + 1,
-      email: checkedEmail(row?.email),
-    }));
-  }
+  const [header, ...records] = csv;
+  if (header.length !== 1 || normalizeEmail(header[0]) !== "email")
+    throw new AppError(400, "Use one CSV column headed email.");
+  const rows = records.map((row, i) => ({
+    row: i + 2,
+    email: row.length === 1 ? checkedEmail(row[0]) : null,
+  }));
   if (!rows.length)
     throw new AppError(400, "Provide at least one email address.");
 
@@ -175,15 +164,6 @@ const createBR = async (req, res) => {
   res.status(201).json({ message: "BR added", br });
 };
 
-const getAll = async (req, res, next) => {
-  try {
-    const list = await BR.find({});
-    res.status(200).json({ list });
-  } catch (err) {
-    next(err);
-  }
-};
-
 const deleteBR = async (req, res) => {
   const email = normalizeEmail(req.body?.email);
   if (!email) return res.status(400).json({ error: "email is required" });
@@ -245,4 +225,4 @@ const getCoursesWithoutBR = async (req, res) => {
     res.status(500).json({ error: "Internal Server Error" });
   }
 };
-export { updateBRs, createBR, getAll, deleteBR, getBRs, getCoursesWithoutBR };
+export { updateBRs, createBR, deleteBR, getBRs, getCoursesWithoutBR };

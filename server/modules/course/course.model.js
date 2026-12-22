@@ -67,7 +67,6 @@ const CourseSchema = Schema(
       type: [{ type: Schema.Types.ObjectId, ref: "Folder" }],
       default: [],
     },
-    books: [{ type: String }],
   },
   { timestamps: true },
 );

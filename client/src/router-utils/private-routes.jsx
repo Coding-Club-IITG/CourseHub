@@ -7,7 +7,7 @@ import { getUser } from "../api/user";
 import { UpdateCourses } from "../actions/file-browser-actions";
 import { LoginUser, refreshCourses } from "../actions/user-actions";
 import LandingPage from "../screens/landing";
-import { rememberDestination, takeDestination } from "./destination";
+import { takeDestination } from "./destination";
 
 export default function PrivateRoutes() {
   const loggedIn = useSelector((state) => state.user.loggedIn);
@@ -39,11 +39,6 @@ export default function PrivateRoutes() {
         const saved = takeDestination();
         const destination =
           pathname === "/dashboard" || pathname === "/" ? saved : pathname;
-        if (data.needsCourseSync) {
-          rememberDestination(destination);
-          navigate("/loading", { replace: true });
-          return;
-        }
         const { initialCourse, ...profile } = data;
         dispatch(LoginUser(profile));
         refreshCourses(dispatch, profile);

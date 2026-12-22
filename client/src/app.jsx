@@ -1,9 +1,7 @@
-import { useEffect, useSyncExternalStore } from "react";
+import { useSyncExternalStore } from "react";
 import BrowseScreen from "./screens/browse";
 import Dashboard from "./screens/dashboard";
 import Help from "./screens/help";
-import { rememberDestination } from "./router-utils/destination";
-import LoadingPage from "./loading.jsx";
 import {
   BrowserRouter as Router,
   Routes,
@@ -25,20 +23,12 @@ import ErrorScreen from "./screens/error";
 
 const App = () => {
   const mobile = useSyncExternalStore(subscribeToWidth, isPhone);
-  useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    if (params.get("fresh")) {
-      rememberDestination(window.location.pathname);
-      window.location.replace("/loading");
-    }
-  }, []);
 
   return (
     <div className="App">
       <ToastContainer {...notificationProps(mobile)} />
       <Router>
         <Routes>
-          <Route path="/loading" element={<LoadingPage />} />
           <Route element={<PrivateRoutes />}>
             <Route element={<Dashboard />} path="dashboard" exact />
             <Route element={<ProfilePage />} path="profile" exact />

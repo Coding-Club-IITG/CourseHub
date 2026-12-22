@@ -35,4 +35,4 @@ In the browser network panel, keep the request log and filter for API traffic. O
 
 Current and previous courses refresh independently. The dashboard shows loading or retry controls until each request succeeds. A saved history remains visible during a refresh. Only refreshed registrations or lists that the server considers current enable contribution controls.
 
-File and contribution lists use descending ID order and return up to 40 entries per page. For `GET /api/files/all`, `GET /api/contribution/`, and `GET /api/contribution/all`, pass the value of the `X-Next-Cursor` response header as `?before=…` for the next page. A missing header ends the list. The updated-contributions endpoint returns `next` in the JSON body and lists codes for the current page.
+The profile requests up to 40 contributions per page, newest first, from `GET /api/contribution/`. To load the next page, pass the `X-Next-Cursor` response header as `?before=…`. A missing header ends the list.

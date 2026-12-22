@@ -25,6 +25,5 @@ export function courseSyncPlan(user, term = academicTerm()) {
       Boolean(user.refreshCoursesRequested) ||
       history !== id ||
       (user.historyEdition ?? "") !== historyEdition(term),
-    needsCourseSync: false,
   };
 }

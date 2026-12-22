@@ -33,42 +33,27 @@ export function buildYear(name, code) {
 }
 
 // Only new courses get a year folder here
-export async function provisionCourse(
-  rawCode,
-  rawName,
-  op,
-  year = academicTerm().currentYear,
-) {
+export async function provisionCourse(rawCode, rawName, op, year) {
   const { code, name } = courseInput(rawCode, rawName);
-  const existing = await CourseModel.findOne({
+  const existing = await CourseModel.exists({
     code: getCourseCodeCaseInsensitiveRegex(code),
-  }).lean();
-  if (existing) return { created: false, course: existing };
+  });
+  if (existing) return false;
   try {
     return await atomic(async (session) => {
       await availableCode(code, null, session);
       const nodes = buildYear(String(year), code);
       await FolderModel.insertMany(nodes, { session });
-      const [course] = await CourseModel.create(
-        [{ code, name, children: [nodes.at(-1)._id] }],
-        { session },
-      );
-      await record(
+      await CourseModel.create([{ code, name, children: [nodes.at(-1)._id] }], {
         session,
-        op.bulk
-          ? op
-          : { ...op, target: code, targetId: course._id, courses: [code] },
-        op.bulk
-          ? { counts: { created: 1 } }
-          : { fields: { title: name }, counts: { folders: nodes.length } },
-      );
-      return { created: true, course };
+      });
+      await record(session, op, { counts: { created: 1 } });
+      return true;
     });
   } catch (error) {
     if (error.code !== 11000 || !error.keyPattern?.code) throw error;
-    const winner = await CourseModel.findOne({ code }).lean();
-    if (!winner) throw error;
-    return { created: false, course: winner };
+    if (!(await CourseModel.exists({ code }))) throw error;
+    return false;
   }
 }
 

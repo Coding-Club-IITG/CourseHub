@@ -16,7 +16,7 @@ export function pageOf(rows) {
   return { items, next };
 }
 
-// Older clients expect an array on these endpoints
+// The profile reads the cursor from the header and renders the response array
 export function sendPage(res, rows) {
   const { items, next } = pageOf(rows);
   if (next)

@@ -17,7 +17,6 @@ import {
 } from "./auth.controller.js";
 
 router.get("/login", limited(loginHandler, signInStarts));
-router.get("/login/guest", (_req, res) => res.sendStatus(410));
 
 function refreshCourses(load) {
   return limited(async (req, res) => {

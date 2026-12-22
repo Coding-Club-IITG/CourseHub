@@ -1,7 +1,5 @@
-import { beforeId, pageSize, sendPage } from "../../utils/cursor.js";
 import { atomic, operation, person, record } from "../operations/record.js";
 import { visibleFilename } from "../../../ui/visible-filename.mjs";
-import { filterPending } from "./visibility.js";
 import { FileModel } from "../course/course.model.js";
 import { renamedFile } from "../../utils/file-name.js";
 import AppError from "../../utils/app-error.js";
@@ -26,28 +24,6 @@ export async function verifyFile(req, res, next) {
     next(error);
   }
 }
-
-export const getAllFiles = async (req, res, next) => {
-  try {
-    const visible = [];
-    let before = req.query.before;
-    while (visible.length <= pageSize) {
-      const rows = await FileModel.find(beforeId(before))
-        .select("name size contributor isVerified")
-        .sort({ _id: -1 })
-        .limit(pageSize + 1)
-        .lean();
-      const group = { childType: "File", children: rows };
-      await filterPending([group], req.user);
-      visible.push(...group.children);
-      if (rows.length <= pageSize) break;
-      before = String(rows.at(-1)._id);
-    }
-    sendPage(res, visible);
-  } catch (error) {
-    next(error);
-  }
-};
 
 export const renameFile = async (req, res, next) => {
   try {
