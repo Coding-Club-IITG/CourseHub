@@ -25,7 +25,7 @@ FolderSchema.index({ children: 1 });
 export const FolderModel = model("Folder", FolderSchema);
 
 const FileSchema = Schema({
-  contributor: { type: String },
+  contributor: { type: String, required: true },
   name: {
     type: String,
     required: true,
@@ -47,8 +47,6 @@ const FileSchema = Schema({
     fileId: { type: String },
     path: { type: String },
   },
-  webUrl: { type: String, select: false },
-  downloadUrl: { type: String, select: false },
   isVerified: { type: Boolean, default: false, required: true },
 });
 
@@ -56,7 +54,6 @@ validateChanges(FileSchema);
 FileSchema.index({ fileId: 1 });
 FileSchema.index({ isVerified: 1, _id: -1 });
 FileSchema.index({ "thumbnail.fileId": 1 }, { sparse: true });
-FileSchema.index({ imagekitFileId: 1 }, { sparse: true });
 export const FileModel = model("File", FileSchema);
 
 const CourseSchema = Schema(

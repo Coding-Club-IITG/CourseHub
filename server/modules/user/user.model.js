@@ -4,6 +4,27 @@ import { addSessions } from "../auth/session.js";
 import { getRandomColor } from "../../utils/generate-random-color.js";
 import { normalizeCourseCode } from "../../utils/course.js";
 
+const registeredCourse = new Schema(
+  {
+    code: { type: String, required: true },
+    name: { type: String, required: true },
+    offeringId: String,
+  },
+  { _id: false },
+);
+const previousTerm = new Schema(
+  {
+    term: {
+      type: String,
+      required: true,
+      match: /^20\d\d\/(Jan-May|July-Nov)$/,
+    },
+    semester: { type: Number, required: true },
+    year: { type: Number, required: true },
+    courses: { type: [registeredCourse], required: true, default: undefined },
+  },
+  { _id: false },
+);
 const userSchema = Schema({
   inboxRevision: { type: Number, select: false },
   tours: { type: [String], select: false, default: undefined },
@@ -12,11 +33,9 @@ const userSchema = Schema({
   email: { type: String, required: true, unique: true },
   rollNumber: { type: Number, required: true, unique: true },
   degree: { type: String, required: true },
-  courses: { type: Array, default: [], required: true },
+  courses: { type: [registeredCourse], default: [], required: true },
   readOnly: { type: Array, default: [] },
-  // Check the BR registry for access because this flag may be stale
-  isBR: { type: Boolean, select: false },
-  previousCourses: { type: Array, default: [] },
+  previousCourses: { type: [previousTerm], default: [], required: true },
   currentCoursesSyncedAt: Date,
   currentTerm: String,
   currentEdition: String,
@@ -42,9 +61,9 @@ userSchema.pre("save", function () {
   ) {
     const courseCodes = new Set([
       ...user.courses.map((c) => normalizeCourseCode(c.code)),
-      ...(user.previousCourses?.flatMap((sem) =>
-        (sem.courses ?? [sem]).map((c) => normalizeCourseCode(c.code)),
-      ) || []),
+      ...user.previousCourses.flatMap((sem) =>
+        sem.courses.map((c) => normalizeCourseCode(c.code)),
+      ),
     ]);
     user.readOnly = user.readOnly.filter(
       (c) => !courseCodes.has(normalizeCourseCode(c.code)),
@@ -93,7 +112,7 @@ export function AddReadOnlyCourse(userid, code, name) {
     if (
       user.readOnly.some(same) ||
       user.courses.some(same) ||
-      user.previousCourses.some((term) => (term.courses ?? [term]).some(same))
+      user.previousCourses.some((term) => term.courses.some(same))
     )
       return;
     user.readOnly.push({ code: normalized, name, color: getRandomColor() });

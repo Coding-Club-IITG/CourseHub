@@ -1,4 +1,3 @@
-import { visibleFilename } from "../../../ui/visible-filename.mjs";
 import AppError from "../../utils/app-error.js";
 import { coursePattern } from "../../utils/content-fields.js";
 import {
@@ -63,7 +62,7 @@ async function fileLocations(ids, session) {
 export async function favouriteFiles(ids, session = null) {
   if (!ids.length) return [];
   const files = await FileModel.find({ _id: { $in: ids }, isVerified: true })
-    .select("fileId name size contributor")
+    .select("fileId name size")
     .session(session)
     .lean();
   const drives = files.map((file) => file.fileId).filter(Boolean);
@@ -83,7 +82,7 @@ export async function favouriteFiles(ids, session = null) {
     const file = approved.get(id);
     const location = locations.get(id);
     if (!file || !location) return unavailable(id);
-    return { id, name: visibleFilename(file), size: file.size, ...location };
+    return { id, name: file.name, size: file.size, ...location };
   });
 }
 

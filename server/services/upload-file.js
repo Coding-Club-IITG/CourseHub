@@ -34,7 +34,6 @@ const Upload = model(
       remoteId: String,
       verified: Boolean,
       attached: Boolean,
-      created: Boolean,
       done: Boolean,
       released: Boolean,
       blockedAt: Date,
@@ -114,43 +113,24 @@ async function attach(row, checkpoint, signal) {
   );
   const verified = row.verified && direct;
   signal.throwIfAborted();
-  const id = { _id: row.file, fileId: row.remoteId };
   await atomic(async (session) => {
     const key = { _id: row._id, claim: row.claim };
     const held = await Upload.findOne(key).session(session).lean();
     if (!held) throw conflict();
     if (held.attached) return;
-    // Older uploads may have created the file before linking it
-    if (!held.created) {
-      await FileModel.updateOne(
-        id,
+    await FileModel.create(
+      [
         {
-          $setOnInsert: {
-            name: row.name,
-            contributor: user.name?.trim() || "Anonymous",
-            size: String(row.size),
-            isVerified: verified,
-          },
+          _id: row.file,
+          fileId: row.remoteId,
+          name: row.name,
+          contributor: user.name?.trim() || "Anonymous",
+          size: String(row.size),
+          isVerified: verified,
         },
-        { session, upsert: true },
-      );
-    } else {
-      if (!(await FileModel.exists(id).session(session))) throw conflict();
-      if (
-        row.verified &&
-        !direct &&
-        !(await FolderModel.exists({
-          _id: row.folder,
-          children: row.file,
-        }).session(session))
-      ) {
-        await FileModel.updateOne(
-          id,
-          { $set: { isVerified: false } },
-          { session },
-        );
-      }
-    }
+      ],
+      { session },
+    );
     const current = await Contribution.findOne({
       _id: row.draft,
       uploadedBy: draft.uploadedBy,
@@ -159,11 +139,10 @@ async function attach(row, checkpoint, signal) {
       .select("+expectedFiles +firstAttachment")
       .session(session)
       .lean();
-    if (!current) throw conflict();
+    if (!current?.expectedFiles) throw conflict();
     const first = current.firstAttachment ?? new Date();
     const update = { $addToSet: { files: row.file } };
-    if (current.expectedFiles && !current.firstAttachment)
-      update.$set = { firstAttachment: first };
+    if (!current.firstAttachment) update.$set = { firstAttachment: first };
     const added = await Contribution.updateOne({ _id: row.draft }, update, {
       session,
     });
@@ -178,32 +157,30 @@ async function attach(row, checkpoint, signal) {
     if (!folder) throw conflict();
     const saved = await Upload.updateOne(
       key,
-      { $set: { created: true, attached: true } },
+      { $set: { attached: true } },
       { session },
     );
     if (!saved.matchedCount) throw conflict();
-    if (current.expectedFiles) {
-      const actor = person(user, verified ? "BR" : "Student");
-      const op = operation(actor, "Files uploaded", folder.name, {
-        _id: row.draft,
-        targetId: row.folder,
-        at: first,
-        courses,
-        names: [folder.name],
-        paths,
-      });
-      const result = verified ? "Published" : "Pending";
-      await record(session, op, {
-        file: {
-          id: String(row.file),
-          name: row.name,
-          result,
-          role: actor.role,
-        },
-        counts: { [verified ? "published" : "pending"]: 1 },
-        fields: { expected: current.expectedFiles },
-      });
-    }
+    const actor = person(user, verified ? "BR" : "Student");
+    const op = operation(actor, "Files uploaded", folder.name, {
+      _id: row.draft,
+      targetId: row.folder,
+      at: first,
+      courses,
+      names: [folder.name],
+      paths,
+    });
+    const result = verified ? "Published" : "Pending";
+    await record(session, op, {
+      file: {
+        id: String(row.file),
+        name: row.name,
+        result,
+        role: actor.role,
+      },
+      counts: { [verified ? "published" : "pending"]: 1 },
+      fields: { expected: current.expectedFiles },
+    });
   });
 }
 
@@ -287,18 +264,12 @@ export default async function UploadFile(
   path,
   { draft, verified, name, extension, operation },
 ) {
-  if (
-    operation !== undefined &&
-    (typeof operation !== "string" || !/^[0-9a-f-]{36}$/.test(operation))
-  )
+  if (typeof operation !== "string" || !/^[0-9a-f-]{36}$/.test(operation))
     throw new AppError(400, "Invalid upload reference");
   const size = await validateUpload(path, name, extension);
   // Keep the destination, name and size fixed across retry drafts
   const identity = digest([draft.parentFolder, draft.courseCode, name, size]);
-  const _id = digest([
-    draft.uploadedBy,
-    operation ?? [draft.contributionId, identity],
-  ]);
+  const _id = digest([draft.uploadedBy, operation]);
   const claim = randomUUID(),
     due = new Date(Date.now() + 5 * 60000);
   const key = { _id, claim };

@@ -3,7 +3,6 @@ import { Schema, model } from "mongoose";
 import { academicTerm } from "../../config/academic.js";
 import { normalizeCourseCode } from "../../utils/course.js";
 import { previousNames, aliasesFor, canonicalCodes } from "./alias.js";
-import CourseAllotment, { rosterCollation } from "./course-allotment.model.js";
 
 // Publish the whole term in one write
 export const Edition = model(
@@ -22,28 +21,18 @@ export const Edition = model(
     { versionKey: false },
   ),
 );
-const key = (session, year) => session + "/" + year;
 const slot = (roll) => "r" + roll;
-export async function recordsFor(rolls, period = {}) {
+export async function recordsFor(rollNumbers, period = {}) {
+  const rolls = [...new Set(rollNumbers)];
+  if (!rolls.length) return [];
   const projection = { version: 1, _id: 1, year: 1, session: 1, verifiedAt: 1 };
   for (const roll of rolls) {
     projection["students." + slot(roll)] = 1;
     projection["offerings." + slot(roll)] = 1;
   }
-  const [terms, legacy] = await Promise.all([
-    Edition.find(period, projection).lean(),
-    CourseAllotment.find({ ...period, rollNumber: { $in: rolls } })
-      .select("courses rollNumber session year updatedAt")
-      .lean(),
-  ]);
-  const rows = new Map(
-    legacy.map((row) => [
-      key(row.session, row.year) + "/" + row.rollNumber,
-      row,
-    ]),
-  );
+  const terms = await Edition.find(period, projection).lean();
+  const rows = [];
   for (const {
-    _id,
     session,
     year,
     students,
@@ -54,7 +43,7 @@ export async function recordsFor(rolls, period = {}) {
     for (const rollNumber of rolls) {
       const courses = students?.[slot(rollNumber)];
       if (courses)
-        rows.set(_id + "/" + rollNumber, {
+        rows.push({
           session,
           year,
           rollNumber,
@@ -65,7 +54,7 @@ export async function recordsFor(rolls, period = {}) {
         });
     }
   }
-  return [...rows.values()];
+  return rows;
 }
 
 function activePeriod() {
@@ -83,7 +72,7 @@ export async function currentCodes(roll) {
 
 let roster;
 async function activeRoster({ year, session }) {
-  const id = key(session, year);
+  const id = session + "/" + year;
   const cached = roster;
   const [edition] = await Edition.aggregate([
     { $match: { _id: id } },
@@ -106,17 +95,15 @@ async function activeRoster({ year, session }) {
   if (!edition) return null;
   if (cached?.id === id && cached.version && cached.version === edition.version)
     return cached;
-  const covered = new Set();
   const byCode = new Map();
   for (const [roll, list] of Object.entries(edition.students ?? {})) {
-    covered.add(roll);
     for (const raw of list) {
       const code = normalizeCourseCode(raw);
       if (!byCode.has(code)) byCode.set(code, new Set());
       byCode.get(code).add(roll);
     }
   }
-  roster = { id, version: edition.version, covered, byCode };
+  roster = { id, version: edition.version, byCode };
   return roster;
 }
 
@@ -127,19 +114,11 @@ export async function currentStudentCount(course) {
       normalizeCourseCode,
     ),
   );
-  const [edition, legacy] = await Promise.all([
-    activeRoster(period),
-    CourseAllotment.distinct("rollNumber", {
-      ...period,
-      courses: { $in: [...codes] },
-    }).collation(rosterCollation),
-  ]);
-  if (!edition) return legacy.length;
+  const edition = await activeRoster(period);
+  if (!edition) return 0;
   // Alias and current codes can both be present for one roll
   const rolls = new Set();
   for (const code of codes)
     for (const roll of edition.byCode.get(code) ?? []) rolls.add(roll);
-  for (const roll of legacy)
-    if (!edition.covered.has(slot(roll))) rolls.add(slot(roll));
   return rolls.size;
 }

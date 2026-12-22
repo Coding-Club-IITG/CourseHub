@@ -105,8 +105,7 @@ const FileDisplay = ({ file, isMobileView = false, folderLink }) => {
   if (!canViewFile(file, user?.isBR)) {
     return null;
   }
-  const thumbnailUrl =
-    typeof file.thumbnail === "string" ? file.thumbnail : file.thumbnail?.url;
+  const thumbnailUrl = file.thumbnail?.url;
 
   const handleRename = async (name) => (await renameFile(file._id, name)).file;
   const openFile = (action) => {

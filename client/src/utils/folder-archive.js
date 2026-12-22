@@ -1,4 +1,4 @@
-import { visibleFilename, filenameKey } from "./format-file";
+import { filenameKey } from "./format-file";
 import { archiveManifest } from "../api/folder";
 import { fileUrl } from "../api/file";
 
@@ -55,7 +55,7 @@ export async function buildArchive(folder, course, signal) {
   let failed = 0,
     bytes = 0;
   for (const { path, file } of entries) {
-    const parts = [...path, visibleFilename(file)].map(safePart);
+    const parts = [...path, file.name].map(safePart);
     const name = parts.join("/"),
       key = filenameKey(name),
       size = Number(file.size);

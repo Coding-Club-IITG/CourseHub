@@ -54,12 +54,7 @@ export async function getCourseDashboardData(req, res) {
 
 export { handleContribution } from "../contribution/review.js";
 
-const courseReferences = [
-  "courses",
-  "readOnly",
-  "previousCourses",
-  "previousCourses.courses",
-];
+const courseReferences = ["courses", "readOnly", "previousCourses.courses"];
 
 async function renameStudentCourses(codeRegex, course, session) {
   const filter = {

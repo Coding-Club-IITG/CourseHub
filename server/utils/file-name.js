@@ -31,10 +31,5 @@ export function uploadName(value) {
 export function renamedFile(file, value) {
   const stem = cleanFileName(value);
   const extension = path.extname(file.name);
-  const tilde = file.name.lastIndexOf("~");
-  // Keep the uploader suffix when renaming a legacy file
-  const legacy = file.contributor == null;
-  if (legacy && stem.includes("~")) throw new AppError(400, "Invalid filename");
-  const suffix = legacy && tilde >= 0 ? file.name.slice(tilde) : extension;
-  return cleanFileName(stem + suffix);
+  return cleanFileName(stem + extension);
 }

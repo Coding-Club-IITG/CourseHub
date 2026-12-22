@@ -1,7 +1,6 @@
 import { useStore } from "react-redux";
 import { InvalidateCourses } from "../../actions/file-browser-actions";
 import { RejectionReason } from "../../../../ui/rejection-reason";
-import { visibleFilename } from "../../utils/format-file";
 import { useState } from "react";
 import { useDeletion } from "../../../../ui/deletion";
 import serverRoot from "../../api/server";
@@ -66,7 +65,7 @@ export function FileReviewDialog({
   return (
     <ActionDialog
       context={courseCode}
-      title={`${verb} “${visibleFilename(file)}”?`}
+      title={`${verb} “${file.name}”?`}
       description={
         deleting
           ? deletion.description

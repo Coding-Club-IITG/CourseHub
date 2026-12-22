@@ -10,7 +10,6 @@ import {
   windows,
 } from "../../config/academic.js";
 import { Edition } from "../course/registrations.js";
-import CourseAllotment from "../course/course-allotment.model.js";
 import { aliasesFor } from "../course/alias.js";
 import { provisionRegistrations } from "../course/registered-catalogue.js";
 import { normalizeCourseCode } from "../../utils/course.js";
@@ -32,7 +31,6 @@ async function retainedGrants(drops, term, active, canonical) {
     row.access = "No other registration";
   }
   if (!affected.size) return;
-  const covered = new Set();
   function mark(roll, codes) {
     const courses = affected.get(roll);
     if (!courses) return;
@@ -51,23 +49,10 @@ async function retainedGrants(drops, term, active, canonical) {
     .lean()
     .cursor({ batchSize: 1 })) {
     if (!other(record)) continue;
-    for (const roll of affected.keys())
-      if (record.students?.[roll]) {
-        covered.add(termId(record) + roll);
-        mark(roll, record.students[roll]);
-      }
-  }
-  const rolls = [...affected.keys()].map((roll) => Number(roll.slice(1)));
-  for await (const record of CourseAllotment.find({
-    ...regular,
-    rollNumber: { $in: rolls },
-  })
-    .select("year session courses rollNumber")
-    .lean()
-    .cursor()) {
-    const roll = "r" + record.rollNumber;
-    if (other(record) && !covered.has(termId(record) + roll))
-      mark(roll, record.courses);
+    for (const roll of affected.keys()) {
+      const codes = record.students?.[roll];
+      if (codes) mark(roll, codes);
+    }
   }
 }
 
@@ -169,17 +154,13 @@ export async function enrollment(req, term, kind, rows, options) {
     term <= active,
     "Wait until the semester starts before granting access",
   );
-  const [old, legacy, published, aliases] = await Promise.all([
+  const [old, published, aliases] = await Promise.all([
     Edition.findById(id).lean(),
-    CourseAllotment.find(scope).select("rollNumber courses").lean(),
     readTerm(scope),
     aliasesFor(),
   ]);
-  const prior = {
-    ...Object.fromEntries(legacy.map((r) => ["r" + r.rollNumber, r.courses])),
-    ...old?.students,
-  };
-  // A full roster repeats each course for many students.
+  const prior = old?.students ?? {};
+  // A full roster repeats each course for many students
   const resolved = new Map();
   const canonical = (code) => {
     if (!resolved.has(code)) {

@@ -33,7 +33,7 @@ async function refresh(roll, history) {
   const index = await registeredCatalogue(ids);
   const names = (row) =>
     resolveCourseNames(row.courses, index).map((course) => {
-      const assignments = (row.assignments ?? []).filter(
+      const assignments = row.assignments.filter(
         ([code]) =>
           normalizeCourseCode(
             index.aliases.get(normalizeCourseCode(code))?.code ?? code,

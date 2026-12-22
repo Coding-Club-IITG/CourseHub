@@ -70,6 +70,7 @@ async function authorizeUpload(req) {
   const draft = await Contribution.findOne({
     contributionId,
     uploadedBy: String(req.user._id),
+    expectedFiles: { $gt: 0 },
     remaining: { $gte: 0 },
   }).lean();
   if (!draft) throw new AppError(403, "Contribution unavailable");

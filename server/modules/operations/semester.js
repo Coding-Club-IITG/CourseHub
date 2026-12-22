@@ -28,8 +28,6 @@ const actions = {
 
 function entries(section, data) {
   if (!data) return [];
-  if (section === "courses")
-    return data.map(([code, slot]) => [code, { code, slot }]);
   if (!keys[section])
     return typeof data === "string" ? [[section, data]] : Object.entries(data);
   const names = columns[section === "exams" ? "slots" : section].split(",");

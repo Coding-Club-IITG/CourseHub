@@ -1,10 +1,9 @@
-import { findExamDates, formatDates } from "../event/dates.js";
 import { Schema, model } from "mongoose";
 import { randomUUID } from "node:crypto";
 import { academicTerm, termId } from "../../config/academic.js";
 import { defaultStart } from "../../../ui/academic.mjs";
 import { Edition } from "../course/registrations.js";
-import { readTerm, saveTerm, stale, Term } from "./store.js";
+import { readTerm, saveTerm, stale } from "./store.js";
 import {
   calendarDates,
   verifyCutoff,
@@ -96,17 +95,11 @@ export async function overview(req, res) {
   const active = academicTerm(),
     term = req.query.term ?? termId(active),
     scope = period(term);
-  const [saved, edition, legacy, undated] = await Promise.all([
+  const [saved, edition] = await Promise.all([
     readTerm(scope),
     Edition.findById(scope.session + "/" + scope.year)
       .select("verifiedAt source.count source.asOf source.lastFull version")
       .lean(),
-    Term.find({
-      _id: { $in: ["firstYearDates", "otherDates"].map((g) => term + "/" + g) },
-    })
-      .select("current.courses current.exams")
-      .lean(),
-    findExamDates(),
   ]);
   const current = saved?.current ?? {};
   res.set("Cache-Control", "private, no-store").json({
@@ -116,29 +109,11 @@ export async function overview(req, res) {
     previous: !!saved?.previous,
     lastChange: saved?.updatedAt,
     meta: saved?.meta ?? {},
-    legacy: legacy.length,
-    legacyGroups: legacy.flatMap((r) =>
-      (r.current?.courses ?? []).map(([code, slot]) => {
-        const row = { group: r._id.split("/").at(-1), code, slot };
-        for (const exam of r.current.exams ?? [])
-          if (exam.slot === slot)
-            row[exam.type] = [exam.date, exam.start, exam.end].join(" ");
-        return { midSem: "", endSem: "", ...row };
-      }),
-    ),
-    legacyDates:
-      undated && !saved?.current?.dates
-        ? {
-            first: formatDates(undated.firstYearDates),
-            other: formatDates(undated.otherDates),
-          }
-        : null,
     defaultCutoff: defaultStart(term),
     cutoff: current.cutoff || "",
     dates: current.dates ?? {},
     calendar: current.calendar ?? [],
     offerings: current.offerings ?? [],
-    mappings: (current.courses ?? []).map(([code, slot]) => ({ code, slot })),
     exams: current.exams ?? [],
     events: current.events ?? [],
     edition,
@@ -238,16 +213,9 @@ async function academicImport(req, options, rows) {
     const prior = old.previous;
     verifyCutoff(term, current.cutoff, prior.cutoff || "");
     changes = Object.fromEntries(
-      [
-        "calendar",
-        "dates",
-        "cutoff",
-        "offerings",
-        "events",
-        "courses",
-        "exams",
-        "starts",
-      ].map((k) => [k, prior[k] ?? null]),
+      ["calendar", "dates", "cutoff", "offerings", "events", "exams"].map(
+        (k) => [k, prior[k] ?? null],
+      ),
     );
     warnings.push(
       "This restores the previous calendar and timetable together. Course titles and registrations stay unchanged.",

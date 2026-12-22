@@ -7,7 +7,6 @@ import {
   Operation,
   words,
 } from "../operations/record.js";
-import { visibleFilename } from "../../../ui/visible-filename.mjs";
 import { targetCourses } from "../course/membership.js";
 import User from "../user/user.model.js";
 import { queueImages } from "../../services/thumbnail-repair.js";
@@ -43,13 +42,12 @@ export async function publish(id, name, op) {
       { $set: { isVerified: true } },
       { session },
     )
-      .select("name contributor")
+      .select("name")
       .lean();
     if (!file) throw changed();
     await uploadUpdate(id, "approved", session);
-    const visible = visibleFilename(file);
-    await record(session, op.single ? { ...op, target: visible } : op, {
-      file: { id, name: visible, result: "Approved" },
+    await record(session, op.single ? { ...op, target: file.name } : op, {
+      file: { id, name: file.name, result: "Approved" },
       counts: { approved: 1 },
     });
   });
@@ -80,7 +78,7 @@ export async function handleContribution(req, res) {
       .select("courseCode")
       .lean(),
     FileModel.find({ _id: { $in: ids }, isVerified: { $ne: true } })
-      .select("fileId name isVerified contributor")
+      .select("fileId name isVerified")
       .lean(),
     targetCourses(ids, { files: true, paths }),
     contributor(ids),
@@ -118,7 +116,7 @@ export async function handleContribution(req, res) {
   if (op.batch) {
     const values = skipped.map((id) => ({
       id,
-      name: visibleFilename(byId.get(id)),
+      name: byId.get(id).name,
       result: "Skipped",
     }));
     await Operation.updateOne(

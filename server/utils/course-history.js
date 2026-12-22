@@ -3,27 +3,19 @@ import {
   termId,
   activeEdition,
   historyEdition,
-  legacyTerm,
 } from "../config/academic.js";
+
 export function courseSyncPlan(user, term = academicTerm()) {
   const id = termId(term);
-  const current =
-    user.currentTerm ??
-    (user.currentCoursesSyncedAt
-      ? termId(legacyTerm(user.currentCoursesSyncedAt))
-      : null);
-  const history =
-    user.historyTerm ??
-    (user.previousCoursesSyncedAt &&
-      termId(legacyTerm(user.previousCoursesSyncedAt)));
+  const requested = Boolean(user.refreshCoursesRequested);
   return {
     current:
-      Boolean(user.refreshCoursesRequested) ||
-      current !== id ||
-      (user.currentEdition ?? "legacy") !== activeEdition(term),
+      requested ||
+      user.currentTerm !== id ||
+      user.currentEdition !== activeEdition(term),
     history:
-      Boolean(user.refreshCoursesRequested) ||
-      history !== id ||
-      (user.historyEdition ?? "") !== historyEdition(term),
+      requested ||
+      user.historyTerm !== id ||
+      user.historyEdition !== historyEdition(term),
   };
 }

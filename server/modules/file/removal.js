@@ -1,11 +1,6 @@
 import { uploadUpdate } from "../notifications/updates.js";
 import { atomic, Operation, record } from "../operations/record.js";
-import { visibleFilename } from "../../../ui/visible-filename.mjs";
-import {
-  feedbackFields,
-  feedbackFor,
-  recordRejection,
-} from "../contribution/feedback.js";
+import { feedbackFor, recordRejection } from "../contribution/feedback.js";
 import { model, Schema } from "mongoose";
 import { FileModel, FolderModel } from "../course/course.model.js";
 import Contribution from "../contribution/contribution.model.js";
@@ -19,11 +14,9 @@ const Removal = model(
   new Schema({
     ...jobFields,
     operation: Schema.Types.ObjectId,
-    feedback: feedbackFields,
     driveId: String,
     imageId: String,
     version: String,
-    detached: Boolean,
     driveDone: Boolean,
   }),
 );
@@ -32,11 +25,8 @@ const conflict = () =>
 const shared = async (driveId, imageId, exceptIds, session) => {
   const identities = [];
   if (driveId) identities.push({ fileId: driveId });
-  if (imageId)
-    identities.push(
-      { "thumbnail.fileId": imageId },
-      { imagekitFileId: imageId },
-    );
+  if (imageId) identities.push({ "thumbnail.fileId": imageId });
+  if (!identities.length) throw conflict();
   return FileModel.exists({
     ...(exceptIds && { _id: { $nin: exceptIds } }),
     $or: identities,
@@ -99,18 +89,7 @@ export const removalWorker = createWorker(
   Removal,
   async (row, checkpoint, signal) => {
     // Confirm local deletion before removing the OneDrive copy
-    if (!row.detached) {
-      if (await FileModel.exists({ _id: row._id })) return;
-      await atomic(async (session) => {
-        const held = await Removal.updateOne(
-          { _id: row._id, claim: row.claim },
-          { $set: { detached: true, feedback: null } },
-          { session },
-        );
-        if (!held.matchedCount) throw conflict();
-        await detach(row._id, row.feedback, session);
-      });
-    }
+    if (await FileModel.exists({ _id: row._id })) throw conflict();
     if (await shared(row.driveId, row.imageId)) throw conflict();
     if (!row.driveDone) {
       await purgeDrive(row, checkpoint, signal);
@@ -135,7 +114,7 @@ export const removalWorker = createWorker(
 
 export async function discardThumbnail(imageId) {
   if (!imageId) return;
-  await Removal.create({ imageId, detached: true, driveDone: true });
+  await Removal.create({ imageId, driveDone: true });
   removalWorker.wake();
 }
 
@@ -152,27 +131,25 @@ export async function commitRemoval(work) {
   }
 }
 
-export const removalFields =
-  "fileId name isVerified contributor thumbnail.fileId imagekitFileId";
+export const removalFields = "fileId name isVerified thumbnail.fileId";
 
 export async function removeFiles(records, op, session, reason) {
   if (!records.length) return;
   if (!op.bulk && records.length !== 1) throw conflict();
   const drives = new Set(),
     images = new Set();
-  const jobs = records.map(({ _id, fileId, thumbnail, imagekitFileId }) => {
-    const imageId = thumbnail?.fileId || imagekitFileId;
+  const jobs = records.map(({ _id, fileId, thumbnail }) => {
+    const imageId = thumbnail?.fileId;
     if (
       !fileId ||
       fileId === process.env.ONEDRIVE_FOLDER_ID ||
       drives.has(fileId) ||
-      (imageId && images.has(imageId)) ||
-      (imagekitFileId && imagekitFileId !== imageId)
+      (imageId && images.has(imageId))
     )
       throw conflict();
     drives.add(fileId);
     if (imageId) images.add(imageId);
-    return { _id, driveId: fileId, imageId, detached: true, operation: op._id };
+    return { _id, driveId: fileId, imageId, operation: op._id };
   });
   const ids = jobs.map((j) => j._id);
   if (
@@ -196,11 +173,10 @@ export async function removeFiles(records, op, session, reason) {
   if (op.bulk) return unlinkFiles(ids, session);
 
   const provided = await detach(file._id, feedback, session);
-  const visible = visibleFilename(file);
-  await record(session, op.single ? { ...op, target: visible } : op, {
+  await record(session, op.single ? { ...op, target: file.name } : op, {
     file: {
       id: String(file._id),
-      name: visible,
+      name: file.name,
       result: reason === undefined ? "Deleted" : "Rejected",
       ...(reason !== undefined && { feedback: provided }),
     },

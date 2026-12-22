@@ -169,12 +169,7 @@ export async function previewRetirement(req, res) {
 
 async function removeReferences(filter, session) {
   const match = { code: filter };
-  const paths = [
-    "courses",
-    "readOnly",
-    "previousCourses",
-    "previousCourses.courses",
-  ];
+  const paths = ["courses", "readOnly", "previousCourses.courses"];
   const count = await User.countDocuments({
     $or: paths.map((path) => ({ [path + ".code"]: filter })),
   }).session(session);
@@ -194,7 +189,6 @@ async function removeReferences(filter, session) {
       $pull: {
         courses: match,
         readOnly: match,
-        previousCourses: match,
       },
     },
     { session },

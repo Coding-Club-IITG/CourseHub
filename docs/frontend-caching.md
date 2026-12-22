@@ -19,7 +19,7 @@ A cached view only controls rendering. The API checks permissions on operations 
 
 ## Session boundaries
 
-The client clears the old `AllCourses`, `LocalCourses` and `profile` entries from both browser stores. It does not persist course trees there. [Session handling](../client/src/utils/session.js) sends a session change through `BroadcastChannel` or a temporary storage event. A different session tag, logout in another tab or a page restored from the browser's back-forward cache triggers a reset and reload. A 401 or a 403 reporting lost authentication or BR access can do the same.
+The client keeps course trees in memory. [Session handling](../client/src/utils/session.js) sends a session change through `BroadcastChannel` or a temporary storage event. A different session tag, logout in another tab or a page restored from the browser's back-forward cache triggers a reset and reload. A 401 or a 403 reporting lost authentication or BR access can do the same.
 
 ## Tours and notifications
 

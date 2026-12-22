@@ -15,8 +15,7 @@ export function installCalendar(dates, editions) {
   versions = editions;
 }
 export const academicTerm = (now = new Date()) => termAt(now, overrides);
-export const legacyTerm = (date) => termAt(date);
-export const activeEdition = (term) => versions.get(termId(term)) || "legacy";
+export const activeEdition = (term) => versions.get(termId(term)) ?? null;
 export const historyEdition = (term) =>
   [...versions]
     .filter(([key]) => key < termId(term))

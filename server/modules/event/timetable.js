@@ -1,28 +1,9 @@
-import { Term as Timetable } from "../academic/store.js";
+import { Term as Timetable, sharedKey } from "../academic/store.js";
 import { courseSyncPlan } from "../../utils/course-history.js";
-import {
-  termId,
-  indianTime,
-  currentSemester,
-  windows,
-} from "../../config/academic.js";
+import { indianTime, windows } from "../../config/academic.js";
 import { coursePattern } from "../../utils/content-fields.js";
 import { normalizeCourseCode } from "../../utils/course.js";
 import { aliasesFor } from "../course/alias.js";
-const id = ({ session, year, group }) => [year, session, group].join("/");
-export function publishedTimetable(term) {
-  return Timetable.findById(id(term)).select("current version").lean();
-}
-
-export function audience(user, period) {
-  const degree = String(user.degree ?? "")
-    .toLowerCase()
-    .replace(/[\s.-]/g, "");
-  return degree === "btech" && currentSemester(user.rollNumber, period) <= 2
-    ? "firstYearDates"
-    : "otherDates";
-}
-
 // Prefer the assigned offering. Without one, only show times all matching offerings share
 export function eventFor(offerings, assignment, slots, changes, type) {
   const matches = assignment
@@ -59,7 +40,7 @@ export function eventFor(offerings, assignment, slots, changes, type) {
     : null;
 }
 // Use the same offering, exception and fallback rules in registration previews
-export function examLookup({ courses, exams, offerings, events }, canonical) {
+export function examLookup({ exams, offerings, events }, canonical) {
   const groups = new Map();
   for (const item of offerings ?? []) {
     const code = canonical(item.code);
@@ -67,24 +48,17 @@ export function examLookup({ courses, exams, offerings, events }, canonical) {
     if (!groups.has(code)) groups.set(code, []);
     groups.get(code).push(item);
   }
-  const legacy = new Map();
-  for (const [raw, slot] of courses ?? []) {
-    const code = canonical(raw);
-    if (code) legacy.set(code, legacy.has(code) ? null : slot);
-  }
   const slots = new Map((exams ?? []).map((e) => [e.slot + "/" + e.type, e]));
   const changes = new Map(
     (events ?? []).map((e) => [e.offeringId + "/" + e.window, e]),
   );
   return (code, assignment, type) =>
-    groups.has(code)
-      ? eventFor(groups.get(code), assignment, slots, changes, type)
-      : slots.get(legacy.get(code) + "/" + type);
+    eventFor(groups.get(code) ?? [], assignment, slots, changes, type);
 }
 
 let cached;
 async function currentSchedule(period) {
-  const id = termId(period) + "/shared";
+  const id = sharedKey(period);
   // Only read the full offering list again after a publication
   if (cached?._id === id) {
     const head = await Timetable.findById(id).select("version").lean();
@@ -94,17 +68,12 @@ async function currentSchedule(period) {
   return cached;
 }
 export async function studentSchedule(user, period) {
-  const shared = await currentSchedule(period);
-  const dates = shared?.current?.dates ?? {};
-  let record = shared;
-  if (!shared?.current?.exams?.length && !shared?.current?.events?.length) {
-    record = await publishedTimetable({
-      year: period.currentYear,
-      session: period.session,
-      group: audience(user, period),
-    });
-  }
-  if (!record?.current || courseSyncPlan(user, period).current)
+  const record = await currentSchedule(period);
+  const dates = record?.current?.dates ?? {};
+  if (
+    (!record?.current?.exams?.length && !record?.current?.events?.length) ||
+    courseSyncPlan(user, period).current
+  )
     return { dates, schedule: null };
   const aliases = await aliasesFor();
   const canonical = (code) =>

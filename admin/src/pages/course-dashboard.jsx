@@ -20,7 +20,6 @@ import {
 import { PageHeading, EmptyState } from "@/components/ui/page";
 import { Button } from "@/components/ui/button";
 import { count } from "@/lib/utils";
-import { visibleFilename } from "../../../ui/filename";
 
 function treeIndent(depth) {
   return { paddingLeft: `min(16%, ${14 + depth * 16}px)` };
@@ -93,7 +92,7 @@ function CourseTree({
         if (!node?._id || !["folder", "file"].includes(node.type)) return null;
         const folder = node.type === "folder";
         const size = node.childCount;
-        const label = folder ? node.name : visibleFilename(node);
+        const label = node.name;
         const key = branch + node._id;
         const fullPath = path + " / " + label;
         const open = expanded.has(key);

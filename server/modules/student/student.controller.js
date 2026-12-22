@@ -3,7 +3,6 @@ import { deleteInbox } from "../help/models.js";
 import { atomic, operation, person, record } from "../operations/record.js";
 import { revokeBR } from "../br/registry.js";
 import User from "../user/user.model.js";
-import UserUpdate from "../user/user-update.model.js";
 import logger from "../../utils/logger.js";
 import { directoryPage } from "./directory.js";
 
@@ -82,15 +81,11 @@ const deleteStudent = async (req, res) => {
     await deleteInbox(id);
     await atomic(async (session) => {
       const student = await User.findOne({ _id: id, disabledAt: { $ne: null } })
-        .select("email rollNumber")
+        .select("email")
         .session(session)
         .lean();
       if (!student) return;
       const revoked = await revokeBR(student.email, session);
-      await UserUpdate.deleteMany(
-        { rollNumber: student.rollNumber },
-        { session },
-      );
       const gone = await User.deleteOne(
         { _id: student._id, disabledAt: { $ne: null } },
         { session },

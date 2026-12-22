@@ -14,7 +14,6 @@ import { fetchFolder } from "../../api/folder";
 import { DuplicateFile } from "./duplicate-file";
 import {
   filenameKey,
-  visibleFilename,
   formatFileSize,
   splitFilename,
 } from "../../utils/format-file";
@@ -25,9 +24,7 @@ const complete = (item) => item.state.status === "uploaded";
 const invalid = (item) => item.size > MAX_SIZE;
 
 function checkNames(items, children) {
-  const folder = new Set(
-    children.map((file) => filenameKey(visibleFilename(file))),
-  );
+  const folder = new Set(children.map((file) => filenameKey(file.name)));
   const occupied = new Set(folder);
   // Reserve uploaded names first, even if new files appear earlier
   const pending = [];

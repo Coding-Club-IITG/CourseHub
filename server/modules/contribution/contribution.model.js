@@ -13,9 +13,14 @@ const ContributionSchema = Schema(
       required: true,
       match: /^[a-f0-9-]{36}$/,
     },
-    // Only drafts started after Operations launched carry an expected count
     draftExpires: { type: Date, select: false, expires: 0 },
-    expectedFiles: { type: Number, select: false },
+    expectedFiles: {
+      type: Number,
+      select: false,
+      min: 1,
+      max: 40,
+      validate: Number.isInteger,
+    },
     firstAttachment: { type: Date, select: false },
     remaining: {
       type: Number,
@@ -33,8 +38,6 @@ const ContributionSchema = Schema(
       required: true,
     },
     files: [{ type: Schema.Types.ObjectId, ref: "File" }],
-    // Older batches have this flag but approval now belongs to each file
-    approved: { type: Boolean, select: false },
     description: { type: String, trim: true, required: true, maxlength: 1000 },
   },
   { timestamps: true },

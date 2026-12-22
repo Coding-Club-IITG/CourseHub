@@ -12,7 +12,7 @@ Select an older term to review its outstanding work.
 2. **Milestones.** Record each applicable deadline, including late registration, adjustments and half-course drops. Use the same start and end date for a single-day deadline. Continuing students may register in the preceding December or June. Record this under the term they are entering.
 3. **Names.** Open **Courses → Import CSV** and choose the reviewed `titles.csv`. Leave **Update reference names** selected and enter the source and date. These names apply across semesters wherever a course has no saved name. Omitted codes keep their names.
 4. **Course material.** Select **Create missing courses** only if every new code in the file needs a course and folders for the current year. Otherwise, verified registrations can create them later. **Update existing courses** fills missing names. Approve each replacement separately for the reference list and the live course. A live rename also updates saved student course names.
-5. **Offerings and papers.** Publish course offerings, then the exam slots and reviewed exceptions. Check older group timetables and dates that have no term before reusing them. Keep copies of the reviewed inputs for recovery.
+5. **Offerings and papers.** Publish course offerings, then the exam slots and reviewed exceptions. Keep copies of the reviewed inputs for recovery.
 6. **People.** Import the incoming BR roster on the Students page with one `email` column. Revoke each outgoing BR explicitly. Omitting a BR from a new list leaves their role active. A BR can manage verified previous courses too.
 7. **Registrations.** Prepare the complete export. Wait for rollover before publishing the new term's registrations. Students can sign in, browse approved material and add read-only shortcuts while they wait. Missing earlier terms can be imported independently.
 
@@ -47,14 +47,12 @@ In **Course offerings**, keep all ten columns. Only `code` is required. A blank 
 
 Use a separate row for each programme or section with a different schedule. A blank `offeringId` reuses the published ID for the same course, programme, semester, department, specialisation and section. New variants get an ID in the preview. Use that ID for registrations and exceptions.
 
-**Exam slots** sets the times shared by all courses in a slot. **Exam exceptions** handles individual changes. Replace the example rows in each template before uploading. Earlier course-to-slot mappings remain visible and apply only to courses without an offering.
+**Exam slots** sets the times shared by all courses in a slot. **Exam exceptions** handles individual changes. Replace the example rows in each template before uploading. Assign slots through course offerings.
 
 - `full` uses both exam windows, `pre` only mid-sem and `post` only end-sem. A duration of `unknown` needs confirmation or an explicit exception.
 - An assigned offering determines the student's time. With no assignment, all matching variants must agree on date, slot, start and end. Ambiguous times stay hidden.
 - A `scheduled` exception gives either a slot or an explicit date and time range. For `none` or `unknown` leave those fields empty. Supply every exception you want to retain when replacing the file.
 - The first common exam day drives everyone's countdown. A personal paper can start later. Clear a date to hide that countdown. A calendar import can also set these dates. Recheck them after publishing.
-
-Before switching an existing term, compare the earlier group schedules. Enter their verified differences as offering exceptions. Earlier timings are used only until shared times or exceptions are present.
 
 ## CSV formats
 
@@ -89,4 +87,4 @@ section-a,midSem,scheduled,,2027-02-24,14:00,16:00
 
 Repeat the full import after registration, late registration, adjustments, half-course registration and relevant drop deadlines. Handle verified corrections as they arrive. There is no weekly sync. Until publication, CourseHub uses the last verified records. Recheck the detailed exam notice and subsequent amendments before each exam window.
 
-**Restore previous semester revision** restores the prior calendar, offerings and timetable together. Check the preview, especially after a later calendar edit. For older revisions, re-import the reviewed files. Correct names individually. For enrollments, reconcile against the latest withdrawals before importing a replacement. Restoring a semester does not roll back registrations or names.
+**Restore previous semester revision** restores the prior calendar, offerings and timetable together. Check the preview, especially after a later calendar edit. For older revisions, re-import the reviewed files. Correct names individually. For enrollments, reconcile against the latest withdrawals before importing a replacement.

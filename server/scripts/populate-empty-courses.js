@@ -2,17 +2,9 @@
 import "dotenv/config";
 import { parseArgs } from "node:util";
 import mongoose from "mongoose";
-import {
-  academicTerm,
-  sessions,
-  termId,
-  yearChoices,
-} from "../config/academic.js";
+import { academicTerm, sessions, yearChoices } from "../config/academic.js";
 import { databaseTarget } from "../config/database-target.js";
 import { aliasesFor, canonicalCodes } from "../modules/course/alias.js";
-import CourseAllotment, {
-  rosterCollation,
-} from "../modules/course/course-allotment.model.js";
 import Course from "../modules/course/course.model.js";
 import { Edition } from "../modules/course/registrations.js";
 import { addYear } from "../modules/folder/edits.js";
@@ -51,17 +43,11 @@ export function options(args, currentYear = academicTerm().currentYear) {
   };
 }
 
-// An edition replaces a student's legacy list for one term, even when empty
-export function registeredYears(legacy, editions, aliases) {
-  const terms = new Map(editions.map((row) => [termId(row), row.students]));
+export function registeredYears(editions, aliases) {
   const years = new Map();
   function include(year, codes) {
     if (!years.has(year)) years.set(year, new Set());
     for (const code of codes) years.get(year).add(normalizeCourseCode(code));
-  }
-  for (const row of legacy) {
-    if (terms.get(termId(row))?.["r" + row.rollNumber] == null)
-      include(row.year, row.courses);
   }
   for (const row of editions)
     for (const list of Object.values(row.students ?? {}))
@@ -95,19 +81,16 @@ function existingYears(course, code) {
 
 export async function planYears({ years, courses }) {
   const filter = { year: { $in: years }, session: { $in: sessions } };
-  const [legacy, editions, aliases] = await Promise.all([
-    CourseAllotment.find(filter)
-      .select("year session rollNumber courses")
-      .lean(),
-    Edition.find(filter).select("year session students").lean(),
+  const [editions, aliases] = await Promise.all([
+    Edition.find(filter).select("year students").lean(),
     aliasesFor(),
   ]);
-  const registered = registeredYears(legacy, editions, aliases);
+  const registered = registeredYears(editions, aliases);
   const selected = courses.size
     ? courses
     : new Set([...registered.values()].flatMap((codes) => [...codes]));
   const rows = await Course.find({ code: { $in: [...selected] } })
-    .collation(rosterCollation)
+    .collation({ locale: "en", strength: 2 })
     .select("code children")
     .populate({
       path: "children",

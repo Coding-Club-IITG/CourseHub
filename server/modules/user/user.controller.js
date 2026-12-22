@@ -30,11 +30,6 @@ export const getUser = async (req, res) => {
     // The browse screen can retry without blocking sign-in
     code ? readCourse(code, user).catch(() => null) : null,
   ]);
-  const previousCourses = Array.isArray(user.previousCourses)
-    ? user.previousCourses.filter((term) => Array.isArray(term?.courses))
-    : [];
-  if (previousCourses.length !== user.previousCourses?.length)
-    refresh.history = true;
   activity.active(user._id);
   if (course) activity.courseOpened();
 
@@ -56,7 +51,7 @@ export const getUser = async (req, res) => {
     favouritesRevision: user.favouritesRevision ?? 0,
     isBR: isBranchRep,
     readOnly: user.readOnly,
-    previousCourses,
+    previousCourses: user.previousCourses,
     refresh,
   };
 

@@ -498,27 +498,6 @@ function Workspace({ data, reload, initialKind }) {
           {coverage.unknown > 0 && (
             <p>{coverage.unknown} offerings need a duration or slot check.</p>
           )}
-          {data.legacyDates && (
-            <details>
-              <summary className="cursor-pointer">
-                Earlier dates without a term
-              </summary>
-              <p className="mt-2">
-                Confirm the semester before reusing these dates.
-              </p>
-              {Object.entries(data.legacyDates).map(([group, d]) => (
-                <p key={group}>
-                  {group === "first" ? "Semesters 1–2" : "Others"} ·{" "}
-                  {d.midSem || "—"} / {d.endSem || "—"}
-                </p>
-              ))}
-            </details>
-          )}
-          {data.legacy > 0 && (
-            <p>
-              Review {data.legacy} earlier group timetables before switching.
-            </p>
-          )}
           <div className="border-t pt-4 grid gap-2">
             {Object.entries({
               offerings: coverage.offerings,
@@ -543,17 +522,9 @@ function Workspace({ data, reload, initialKind }) {
         </aside>
       </div>
       <div className="mt-4 grid grid-cols-1 gap-3">
-        <ReviewRows
-          rows={data.legacyGroups}
-          title="Earlier timetables by group"
-        />
         <ReviewRows rows={data.offerings} title="Published course offerings" />
         <ReviewRows rows={data.exams} title="Published exam slots" />
         <ReviewRows rows={data.events} title="Published exam exceptions" />
-        <ReviewRows
-          rows={data.mappings}
-          title="Earlier mappings for courses without offerings"
-        />
         <ReviewRows rows={calendar} title="Calendar milestones" />
       </div>
     </>

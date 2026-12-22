@@ -1,6 +1,5 @@
 import { atomic, operation, person, record } from "../operations/record.js";
 import { model, Schema } from "mongoose";
-import { visibleFilename } from "../../../ui/visible-filename.mjs";
 import { coursePattern } from "../../utils/content-fields.js";
 import AppError from "../../utils/app-error.js";
 import Contribution from "./contribution.model.js";
@@ -14,11 +13,10 @@ const details = {
   courseCode: String,
   parentFolder: Schema.Types.ObjectId,
 };
-export const feedbackFields = { ...details, at: Date };
 const clearDetails = Object.fromEntries(
   Object.keys(details).map((key) => [key, 1]),
 );
-const schema = new Schema(feedbackFields, { versionKey: false });
+const schema = new Schema({ ...details, at: Date }, { versionKey: false });
 schema.index({ owner: 1, at: -1 });
 schema.index({ at: 1 }, { expireAfterSeconds: lifetime / 1000 });
 const Rejection = model("Rejection", schema);
@@ -51,7 +49,7 @@ export async function feedbackFor(file, reason, session) {
     submission: submissions.length === 1 ? first : undefined,
     reason,
     at: new Date(),
-    name: visibleFilename(file),
+    name: file.name,
   };
   // Retry needs exactly one destination folder
   if (

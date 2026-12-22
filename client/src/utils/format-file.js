@@ -9,8 +9,4 @@ export function formatFileSize(bytes) {
 
 export const filenameKey = (name) => name.trim().normalize("NFC").toLowerCase();
 
-export {
-  splitFilename,
-  visibleFilename,
-  fileDetails,
-} from "../../../ui/filename.js";
+export { splitFilename, fileDetails } from "../../../ui/filename.js";

@@ -7,12 +7,10 @@ const grants = new Map();
 const lifetime = 300;
 const capacity = 10000;
 const endpoint = () => process.env.IMAGEKIT_URL_ENDPOINT?.replace(/\/+$/, "");
-const sourceFor = ({ thumbnail }) =>
-  typeof thumbnail === "string" ? thumbnail : thumbnail?.url;
 
 export function pathFor(file) {
   const { fileId } = file;
-  const url = sourceFor(file);
+  const url = file.thumbnail?.url;
   const base = endpoint();
   if (
     !base ||
@@ -67,7 +65,7 @@ export function thumbnailFor(file) {
   if (file.isVerified !== true)
     return pathFor(file) ? "/api/file/thumbnail/pending/" + id : undefined;
   const prior = grants.get(id);
-  const source = sourceFor(file);
+  const source = file.thumbnail?.url;
   if (
     prior &&
     prior.expires > Date.now() + 5000 &&

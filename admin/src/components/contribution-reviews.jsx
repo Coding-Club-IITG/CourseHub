@@ -9,7 +9,7 @@ import { toast } from "../feedback";
 import { Link } from "react-router-dom";
 import { FiDownload } from "react-icons/fi";
 import { Badge } from "./ui/badge";
-import { fileDetails, visibleFilename } from "../../../ui/filename";
+import { fileDetails } from "../../../ui/filename";
 
 const updated = new Intl.DateTimeFormat("en-IN", {
   dateStyle: "medium",
@@ -191,7 +191,7 @@ export default function ContributionReviews({ contributions, onReviewed }) {
           </p>
           <ul className="mt-3 list-disc pl-4">
             {pending.map((f) => (
-              <li key={f._id}>{visibleFilename(f)}</li>
+              <li key={f._id}>{f.name}</li>
             ))}
           </ul>
           {rejecting && (
