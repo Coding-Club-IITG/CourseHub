@@ -24,9 +24,11 @@ export function createWorker(
   let timer;
   let running;
   let active = false;
-  const report = () =>
+  const report = (attempt) =>
     logger.warn("Background operation deferred", {
       attributes: {
+        jobName: Model.modelName,
+        attempt,
         operation: "process-job",
         outcome: "failure",
         retryable: true,
@@ -54,8 +56,8 @@ export function createWorker(
       signal.throwIfAborted();
       await finish(key, row, result);
     } catch (error) {
-      if (await onFailure?.(key, row, error)) return true;
-      report();
+      if (await onFailure?.(key, row, error, Model.modelName)) return true;
+      report(row.attempts);
       const delay = Math.min(3600, 2 ** Math.min(row.attempts, 12));
       await Model.updateOne(key, {
         $set: { due: new Date(Date.now() + delay * 1000) },

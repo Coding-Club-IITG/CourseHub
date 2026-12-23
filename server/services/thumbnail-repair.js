@@ -45,7 +45,13 @@ export async function queueImages(ids) {
     if (result.upsertedCount) thumbnailWorker.wake();
   } catch {
     // The next missing thumbnail can trigger another attempt
-    logger.warn("Thumbnail work deferred");
+    logger.warn("Thumbnail work deferred", {
+      attributes: {
+        operation: "queue-thumbnail",
+        outcome: "failure",
+        retryable: true,
+      },
+    });
   }
 }
 

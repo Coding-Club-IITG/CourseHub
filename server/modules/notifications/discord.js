@@ -76,7 +76,16 @@ export function createDiscordWorker(env = process.env, request = fetch) {
   }
   function run() {
     running ??= tick()
-      .catch(() => logger.warn("Discord reminder check failed"))
+      .catch(() =>
+        logger.warn("Discord reminder check failed", {
+          attributes: {
+            jobName: "semester",
+            operation: "schedule",
+            outcome: "failure",
+            retryable: true,
+          },
+        }),
+      )
       .finally(() => {
         running = null;
       });

@@ -23,6 +23,7 @@ export async function startBudgets(url) {
   });
   // An outage should only block requests that need a reservation
   void client.connect().catch(() => logger.warn("Redis connection failed"));
+  return client;
 }
 
 export function stopBudgets() {

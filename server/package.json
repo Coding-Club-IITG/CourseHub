@@ -13,7 +13,7 @@
   "author": "",
   "license": "ISC",
   "dependencies": {
-    "@coding-club-iitg/ops-logger": "^0.3.1",
+    "@coding-club-iitg/ops-logger": "^0.4.0",
     "@imagekit/nodejs": "^7.15.0",
     "@redis/client": "^6.4.0",
     "axios": "^1.22.0",

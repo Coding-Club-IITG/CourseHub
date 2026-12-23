@@ -6,7 +6,7 @@ import { prepareInbox, removeThreads } from "./modules/help/models.js";
 import { prepareOperations } from "./modules/operations/record.js";
 import { invalidSettings } from "./config/runtime.js";
 import { apiError } from "./middleware/api-error.js";
-import { activity } from "./utils/activity.js";
+import { activity, trackActivity } from "./utils/activity.js";
 import { thumbnailWorker } from "./services/thumbnail-repair.js";
 import { uploadWorker } from "./services/upload-file.js";
 import { removalWorker } from "./modules/file/removal.js";
@@ -23,6 +23,7 @@ import {
   flushLogging,
   lifecycleLogger,
   opsHttpMiddleware,
+  telemetryEnabled,
 } from "./utils/logger.js";
 import { Delivery } from "./modules/notifications/outbox.js";
 import { discordWorker } from "./modules/notifications/discord.js";
@@ -66,18 +67,18 @@ app.use("/api/auth", authRoutes);
 app.use("/api/user", userRoutes);
 app.use("/api/file", onedriveRoutes);
 app.use("/api/course", courseRoutes);
-app.use("/api/search", searchRoutes);
+app.use("/api/search", trackActivity, searchRoutes);
 app.use("/api/event", eventRoutes);
 app.use("/api/contribution", contributionRoutes);
 app.use("/api/notifications", notifications);
 app.use("/api/admin/announcements", announcements);
-app.use("/api/help", studentHelp);
+app.use("/api/help", trackActivity, studentHelp);
 app.use("/api/admin/help", adminHelp);
 app.use("/api/admin", adminRoutes);
 app.use("/api/br", brRoutes);
-app.use("/api/files", fileRoutes);
-app.use("/api/folder", folderRoutes);
-app.use("/api/year", yearRoutes);
+app.use("/api/files", trackActivity, fileRoutes);
+app.use("/api/folder", trackActivity, folderRoutes);
+app.use("/api/year", trackActivity, yearRoutes);
 app.use("/api/student", studentRoutes);
 app.use("/api", (_req, res) =>
   res.status(404).json({ error: true, message: "API route not found" }),
@@ -125,10 +126,10 @@ export function shutdown({ signal, error, exitCode }) {
       removalWorker.stop(),
       cleaning,
     ]);
+    clearInterval(activityTimer);
+    if (activityTimer) await activity.stop();
     stopBudgets();
     await mongoose.disconnect();
-    clearInterval(activityTimer);
-    if (activityTimer) activity.rotate(new Date(), true);
     await flushLogging();
   })();
   return shutdownPromise;
@@ -167,7 +168,8 @@ export async function start(role = "combined") {
     lifecycleLogger.error("Invalid configuration for " + invalid.join(", "));
     throw new Error("Invalid server configuration");
   }
-  if (role !== "jobs") await startBudgets(process.env.REDIS_URL);
+  const redis =
+    role !== "jobs" ? await startBudgets(process.env.REDIS_URL) : undefined;
   await connectDatabase();
   await prepareOperations();
   await prepareInbox();
@@ -182,7 +184,7 @@ export async function start(role = "combined") {
   );
   scheduler.unref();
   if (role !== "api") await startJobs();
-  if (role !== "jobs") await listen();
+  if (role !== "jobs") await listen(redis);
   lifecycleLogger.info(
     role === "jobs" ? "Background worker ready" : "Server ready",
     {
@@ -200,16 +202,28 @@ async function startJobs() {
   thumbnailWorker.start();
   cleanup = setInterval(() => {
     cleaning ??= removeThreads({ expires: { $lte: new Date() } }, 20)
-      .catch(() => lifecycleLogger.warn("Help cleanup failed"))
+      .catch(() =>
+        lifecycleLogger.warn("Help cleanup failed", {
+          attributes: {
+            jobName: "help",
+            operation: "cleanup",
+            outcome: "failure",
+            retryable: true,
+          },
+        }),
+      )
       .finally(() => {
         cleaning = null;
       });
   }, 60000);
 }
 
-async function listen() {
-  activityTimer = setInterval(() => activity.rotate(), 60_000);
-  activityTimer.unref();
+async function listen(redis) {
+  if (telemetryEnabled) {
+    activity.start(redis);
+    activityTimer = setInterval(() => activity.tick(), 60_000);
+    activityTimer.unref();
+  }
   await new Promise((resolve, reject) => {
     server.once("error", reject);
     // Only nginx needs to reach the production API

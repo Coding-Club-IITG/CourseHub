@@ -65,16 +65,21 @@ async function complete(key, row, { status, reason, retryAfter = 0 }) {
     },
     $unset: { claim: 1 },
   });
-  if (result.matchedCount && ["failed", "retry"].includes(status))
-    logger.warn("Discord alert " + status, {
+  if (result.matchedCount && ["failed", "retry"].includes(status)) {
+    const category =
+      /^(http-\d{3}|unconfirmed|interrupted|attempt-limit)$/.test(reason)
+        ? reason
+        : "unknown";
+    logger.warn("Discord alert " + status + " (" + category + ")", {
       attributes: {
-        operation: row.kind,
+        jobName: row.kind,
+        operation: "discord",
         outcome: "failure",
         retryable: status === "retry",
-        reason,
-        attempts: row.attempts,
+        attempt: row.attempts,
       },
     });
+  }
 }
 
 export function createDeliveryWorker(deliver, canRun) {

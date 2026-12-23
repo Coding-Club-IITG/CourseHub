@@ -194,7 +194,7 @@ graph LR
     Admin --> API
     API --> Auth
     API --> DB
-    API -->|Shared request limits| Redis
+    API -->|Request limits and telemetry| Redis
     Jobs --> DB
     Jobs -->|Optional alerts| Discord
     Jobs --> Storage

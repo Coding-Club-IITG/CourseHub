@@ -1,3 +1,4 @@
+import { trackActivity } from "../../utils/activity.js";
 import { Router } from "express";
 import { authenticate } from "../../middleware/is-authenticated.js";
 import { budget, limited } from "../../middleware/request-limits.js";
@@ -37,6 +38,9 @@ router.get(
     limit,
   ),
 );
+
+// The unread count above also refreshes when a tab becomes visible
+router.use(trackActivity);
 
 function pageFilter(cursor) {
   if (!cursor) return {};

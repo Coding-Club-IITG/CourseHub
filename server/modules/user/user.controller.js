@@ -30,7 +30,6 @@ export const getUser = async (req, res) => {
     // The browse screen can retry without blocking sign-in
     code ? readCourse(code, user).catch(() => null) : null,
   ]);
-  activity.active(user._id);
   if (course) activity.courseOpened();
 
   const responseUser = {

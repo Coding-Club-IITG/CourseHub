@@ -1,4 +1,4 @@
-import { activity } from "../../utils/activity.js";
+import { activity, trackActivity } from "../../utils/activity.js";
 import AppError from "../../utils/app-error.js";
 import logger from "../../utils/logger.js";
 import { normalizeCourseCode } from "../../utils/course.js";
@@ -15,6 +15,7 @@ export const getCourse = async (req, res) => {
   if (!courseObj)
     return res.set("Cache-Control", "private, no-store").json({ found: false });
 
+  trackActivity(req, res);
   activity.courseOpened();
   res.set("Cache-Control", "private, no-store");
   return res.json({ found: true, ...courseObj });

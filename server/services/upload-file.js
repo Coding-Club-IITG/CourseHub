@@ -234,7 +234,7 @@ async function finish(key, row) {
 }
 
 // Preserve the provider ID and destination for manual reconciliation
-async function quarantine(key, row, error) {
+async function quarantine(key, row, error, jobName) {
   const rejected =
     row.remoteId &&
     error instanceof AppError &&
@@ -253,7 +253,13 @@ async function quarantine(key, row, error) {
   );
   if (result.modifiedCount)
     logger.warn("Upload needs manual reconciliation", {
-      attributes: { operation: "upload", outcome: "failure", retryable: false },
+      attributes: {
+        jobName,
+        attempt: jobName ? row.attempts : undefined,
+        operation: "upload",
+        outcome: "failure",
+        retryable: false,
+      },
     });
   return !!result.modifiedCount;
 }

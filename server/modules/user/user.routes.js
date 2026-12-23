@@ -1,3 +1,4 @@
+import { trackActivity } from "../../utils/activity.js";
 import { finishSection } from "./tours.js";
 import { privateResponse, sameAccount } from "../help/input.js";
 import { budget, limited } from "../../middleware/request-limits.js";
@@ -19,6 +20,7 @@ import isAuthenticated, {
 router.get(
   "/",
   authenticate("+tours +favouriteFileIds +favouritesRevision"),
+  trackActivity,
   catchAsync(getUser),
 );
 router.put(
@@ -28,7 +30,12 @@ router.put(
   sameAccount,
   finishSection,
 );
-router.put("/update", isAuthenticated, catchAsync(updateUserController));
+router.put(
+  "/update",
+  isAuthenticated,
+  trackActivity,
+  catchAsync(updateUserController),
+);
 
 const favouriteBudget = budget(
   "favourites",
@@ -54,14 +61,26 @@ router.get(
 router.post(
   "/favourites",
   ...favouriteAccess("_id"),
+  trackActivity,
   limited(changeFavourite, favouriteBudget),
 );
 router.delete(
   "/favourites/:id",
   ...favouriteAccess("_id"),
+  trackActivity,
   limited(changeFavourite, favouriteBudget),
 );
 
-router.post("/readonly", isAuthenticated, catchAsync(addReadOnly));
-router.delete("/readonly/:code", isAuthenticated, catchAsync(deleteReadOnly));
+router.post(
+  "/readonly",
+  isAuthenticated,
+  trackActivity,
+  catchAsync(addReadOnly),
+);
+router.delete(
+  "/readonly/:code",
+  isAuthenticated,
+  trackActivity,
+  catchAsync(deleteReadOnly),
+);
 export default router;
