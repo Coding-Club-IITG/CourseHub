@@ -16,7 +16,7 @@ router.use(
   authenticate("_id email inboxRevision"),
   sameAccount,
 );
-const limit = budget((req) => String(req.user._id), 120, 8);
+const limit = budget("inbox", (req) => String(req.user._id), 120, 8);
 const active = (owner) => ({ owner, expires: { $gt: new Date() } });
 const personalCount = (owner) =>
   Summary.countDocuments({ ...active(owner), unread: true });

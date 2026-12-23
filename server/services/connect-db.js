@@ -11,7 +11,8 @@ const connectDatabase = async () => {
     },
   });
   try {
-    await mongoose.connect(config.mongoURI);
+    // Each API process and the job runner own a separate pool
+    await mongoose.connect(config.mongoURI, { maxPoolSize: 20 });
     lifecycleLogger.info("Database connection established", {
       attributes: {
         dependency: "mongodb",

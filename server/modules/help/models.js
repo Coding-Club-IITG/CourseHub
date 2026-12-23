@@ -30,6 +30,8 @@ request.index({ status: 1, updated: -1, _id: -1 });
 request.index({ expires: 1 }, { sparse: true });
 export const Request = model("HelpRequest", request);
 
+export const pendingCount = () => Request.countDocuments({ status: "needs" });
+
 const message = new Schema(
   {
     request: Schema.Types.ObjectId,

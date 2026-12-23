@@ -179,6 +179,9 @@ graph LR
     Admin["Admin portal"]
     API["CourseHub API"]
     DB["MongoDB"]
+    Jobs["Background worker"]
+    Redis["Redis"]
+    Discord["Discord webhook"]
     Auth["Microsoft sign-in"]
     Storage["OneDrive via Microsoft Graph"]
     Media["ImageKit"]
@@ -191,6 +194,11 @@ graph LR
     Admin --> API
     API --> Auth
     API --> DB
+    API -->|Shared request limits| Redis
+    Jobs --> DB
+    Jobs -->|Optional alerts| Discord
+    Jobs --> Storage
+    Jobs --> Media
     API --> Storage
     API --> Media
     Student -->|Signed thumbnail| Media
@@ -248,7 +256,7 @@ coursehub/
 ├── server/              # Express API, jobs, integrations, and data models
 ├── tools/               # Manual academic data conversion
 ├── docs/                # Semester workflow and implementation notes
-└── ecosystem.config.js  # PM2 process definition for API
+└── ecosystem.config.js  # PM2 definitions for the API and background worker
 ```
 
 ## Local Setup

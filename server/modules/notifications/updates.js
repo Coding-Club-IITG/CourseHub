@@ -1,5 +1,6 @@
 import Contribution from "../contribution/contribution.model.js";
 import { objectId } from "../help/input.js";
+import { enqueueHelp } from "./outbox.js";
 import { Summary } from "./models.js";
 import { day, lockOwner } from "../help/models.js";
 
@@ -12,11 +13,13 @@ function latest(updated, revision) {
   };
 }
 
-export async function helpUpdate(thread, revision, session) {
+export async function helpUpdate(thread, previousStatus, revision, session) {
   const filter = { owner: thread.owner, kind: "help", source: thread._id };
   const { status, updated } = thread;
   // Keep the status current without notifying students about their own reply
   if (thread.lastBy === "student") {
+    if (status === "needs" && previousStatus !== "needs")
+      await enqueueHelp(thread, session);
     if (thread.revision > 1)
       await Summary.updateOne(filter, { $set: { status } }, { session });
     return;

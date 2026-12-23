@@ -1,3 +1,5 @@
+import { randomUUID } from "node:crypto";
+import { setTimeout as wait } from "node:timers/promises";
 import axios from "axios";
 import qs from "querystring";
 import AppError from "../utils/app-error.js";
@@ -39,18 +41,59 @@ export function rejectAccessToken(rejected) {
   tokenExpiry = 0;
 }
 
-async function refreshAccessToken() {
-  let credential;
-  try {
-    credential = await OneDriveCredential.findById(ONEDRIVE_CREDENTIAL_ID)
+// Serialize refresh token rotation across the API and background processes
+async function claimCredential(refreshClaim) {
+  const stop = Date.now() + 10000;
+  do {
+    const credential = await OneDriveCredential.findOneAndUpdate(
+      {
+        _id: ONEDRIVE_CREDENTIAL_ID,
+        $or: [{ refreshUntil: null }, { refreshUntil: { $lte: new Date() } }],
+      },
+      { $set: { refreshClaim, refreshUntil: new Date(Date.now() + 20000) } },
+      { returnDocument: "after", timestamps: false },
+    )
       .select("+refreshToken")
       .lean();
-  } catch {
+    if (credential) return credential;
+    if (!(await OneDriveCredential.exists({ _id: ONEDRIVE_CREDENTIAL_ID })))
+      throw new AppError(503, "OneDrive authorization is not provisioned");
+    await wait(150 + Math.random() * 100);
+  } while (Date.now() < stop);
+  throw new AppError(503, "OneDrive authorization refresh is busy");
+}
+
+async function refreshAccessToken() {
+  const key = { _id: ONEDRIVE_CREDENTIAL_ID, refreshClaim: randomUUID() };
+  const release = { $unset: { refreshClaim: 1, refreshUntil: 1 } };
+  try {
+    const credential = await claimCredential(key.refreshClaim);
+    const data = await exchange(credential);
+    const result = await OneDriveCredential.updateOne(
+      { ...key, refreshToken: credential.refreshToken },
+      {
+        ...release,
+        ...(data.refresh_token && {
+          $set: { refreshToken: data.refresh_token },
+        }),
+      },
+      { runValidators: true },
+    );
+    if (!result.matchedCount)
+      throw new AppError(503, "OneDrive authorization changed");
+    return data;
+  } catch (error) {
+    await OneDriveCredential.updateOne(key, release, {
+      timestamps: false,
+    }).catch(() => {});
+    if (error instanceof AppError) throw error;
     throw new AppError(503, "OneDrive authorization storage is unavailable");
   }
-  if (!credential?.refreshToken) {
+}
+
+async function exchange(credential) {
+  if (!credential.refreshToken)
     throw new AppError(503, "OneDrive authorization is not provisioned");
-  }
   const data = qs.stringify({
     client_id: settings.clientId,
     client_secret: settings.clientSecret,
@@ -86,18 +129,5 @@ async function refreshAccessToken() {
   ) {
     throw new AppError(502, "OneDrive authorization refresh failed");
   }
-  if (response.data.refresh_token) {
-    try {
-      const result = await OneDriveCredential.updateOne(
-        { _id: ONEDRIVE_CREDENTIAL_ID, refreshToken: credential.refreshToken },
-        { $set: { refreshToken: response.data.refresh_token } },
-        { runValidators: true },
-      );
-      if (result.matchedCount !== 1) throw new Error("Credential disappeared");
-    } catch {
-      throw new AppError(503, "OneDrive authorization could not be saved");
-    }
-  }
-
   return response.data;
 }

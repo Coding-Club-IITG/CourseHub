@@ -28,7 +28,7 @@ import {
 } from "./admin-dashboard.controller.js";
 import { getAllPendingContributions } from "./admin-dashboard.controller.js";
 import { overview, upload, stagePart, action } from "../academic/imports.js";
-import { discordWorker } from "../academic/discord.js";
+import { discordWorker } from "../notifications/discord.js";
 import { reminderList, updateReminder } from "../academic/reminders.js";
 const router = express.Router();
 router.use("/operations", isAdmin, (_req, res, next) => {
@@ -54,7 +54,7 @@ router.get(
       current,
       today,
       term,
-      online: discordWorker.online(),
+      online: await discordWorker.online(),
     };
     res
       .set("Cache-Control", "private, no-store")

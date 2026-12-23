@@ -24,8 +24,10 @@ import {
   lifecycleLogger,
   opsHttpMiddleware,
 } from "./utils/logger.js";
-import { discordWorker } from "./modules/academic/discord.js";
+import { Delivery } from "./modules/notifications/outbox.js";
+import { discordWorker } from "./modules/notifications/discord.js";
 import { refreshAcademicData } from "./modules/academic/calendar.js";
+import { startBudgets, stopBudgets } from "./services/request-budgets.js";
 import connectDatabase from "./services/connect-db.js";
 import authRoutes from "./modules/auth/auth.routes.js";
 import userRoutes from "./modules/user/user.routes.js";
@@ -49,6 +51,7 @@ const server = http.createServer(app);
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 let scheduler;
 let cleanup;
+let cleaning;
 let activityTimer;
 let shutdownPromise;
 
@@ -120,10 +123,12 @@ export function shutdown({ signal, error, exitCode }) {
       thumbnailWorker.stop(),
       uploadWorker.stop(),
       removalWorker.stop(),
+      cleaning,
     ]);
+    stopBudgets();
     await mongoose.disconnect();
     clearInterval(activityTimer);
-    activity.rotate(new Date(), true);
+    if (activityTimer) activity.rotate(new Date(), true);
     await flushLogging();
   })();
   return shutdownPromise;
@@ -151,16 +156,22 @@ process.once(
   (error) => void terminate({ error, exitCode: 1 }),
 );
 
-export async function start() {
+export async function start(role = "combined") {
   const invalid = invalidSettings();
+  if (!["api", "jobs", "combined"].includes(role))
+    invalid.push("COURSEHUB_ROLE");
+  if (role === "api" && !process.env.REDIS_URL?.trim())
+    invalid.push("REDIS_URL");
   if (invalid.length) {
     // Log the names of invalid settings without their values
     lifecycleLogger.error("Invalid configuration for " + invalid.join(", "));
     throw new Error("Invalid server configuration");
   }
+  if (role !== "jobs") await startBudgets(process.env.REDIS_URL);
   await connectDatabase();
   await prepareOperations();
   await prepareInbox();
+  await Delivery.init();
   await refreshAcademicData();
   scheduler = setInterval(
     () =>
@@ -170,18 +181,33 @@ export async function start() {
     30000,
   );
   scheduler.unref();
-  cleanup = setInterval(
-    () =>
-      removeThreads({ expires: { $lte: new Date() } }, 20).catch(() =>
-        lifecycleLogger.warn("Help cleanup failed"),
-      ),
-    60000,
+  if (role !== "api") await startJobs();
+  if (role !== "jobs") await listen();
+  lifecycleLogger.info(
+    role === "jobs" ? "Background worker ready" : "Server ready",
+    {
+      attributes: { component: role, operation: "start", outcome: "success" },
+    },
   );
-  cleanup.unref();
-  discordWorker.start();
+  if (process.connected) process.send("ready");
+  return server;
+}
+
+async function startJobs() {
+  await discordWorker.start();
   removalWorker.start();
   uploadWorker.start();
   thumbnailWorker.start();
+  cleanup = setInterval(() => {
+    cleaning ??= removeThreads({ expires: { $lte: new Date() } }, 20)
+      .catch(() => lifecycleLogger.warn("Help cleanup failed"))
+      .finally(() => {
+        cleaning = null;
+      });
+  }, 60000);
+}
+
+async function listen() {
   activityTimer = setInterval(() => activity.rotate(), 60_000);
   activityTimer.unref();
   await new Promise((resolve, reject) => {
@@ -191,19 +217,12 @@ export async function start() {
       process.env.NODE_ENV === "production" ? "127.0.0.1" : undefined;
     server.listen(config.port, host, resolve);
   });
-  lifecycleLogger.info("Server ready", {
-    attributes: {
-      component: "server",
-      operation: "listen",
-      outcome: "success",
-    },
-  });
-  if (process.connected) process.send("ready");
-  return server;
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  start().catch((error) => void terminate({ error, exitCode: 1 }));
+export function run(role) {
+  start(role).catch((error) => void terminate({ error, exitCode: 1 }));
 }
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) run("combined");
 
 export { app, server };

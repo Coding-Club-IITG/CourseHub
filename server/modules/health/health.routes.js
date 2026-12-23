@@ -1,3 +1,4 @@
+import { budgetStatus } from "../../services/request-budgets.js";
 import { thumbnailsConfigured } from "../../config/runtime.js";
 import OneDriveCredential, {
   ONEDRIVE_CREDENTIAL_ID,
@@ -48,16 +49,21 @@ export default function healthRoutes(connection) {
   });
 
   router.get("/ready", async (_req, res) => {
-    const ready = await mongoReady(connection);
+    const [mongo, redis] = await Promise.all([
+      mongoReady(connection),
+      budgetStatus(),
+    ]);
+    const ready = mongo && redis !== "unavailable";
     res
       .set("Cache-Control", "no-store")
       .status(ready ? 200 : 503)
       .json({
         status: ready ? "ready" : "not_ready",
         dependencies: {
-          mongo: ready ? "ready" : "unavailable",
+          mongo: mongo ? "ready" : "unavailable",
+          redis,
           thumbnails,
-          storage: ready ? await storageStatus() : "unknown",
+          storage: mongo ? await storageStatus() : "unknown",
         },
       });
   });

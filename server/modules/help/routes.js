@@ -4,15 +4,17 @@ import isAdmin from "../../middleware/is-admin.js";
 import { budget, limited } from "../../middleware/request-limits.js";
 import { privateResponse, requireInput, sameAccount } from "./input.js";
 import { lookup, locationInput } from "./reference.js";
-import { listRequests, detail, pendingCount, submit } from "./requests.js";
+import { pendingCount } from "./models.js";
+import { listRequests, detail, submit } from "./requests.js";
 
 function routes(admin) {
   const router = Router();
   router.use(privateResponse, admin ? isAdmin : authenticate("_id"));
   if (!admin) router.use(sameAccount);
   const account = (req) => String((req.admin ?? req.user)._id);
-  const writes = budget(account, admin ? 90 : 15, 6);
-  const reads = budget(account, 120, 8);
+  const scope = admin ? "adminHelp" : "studentHelp";
+  const writes = budget(scope + "Writes", account, admin ? 90 : 15, 6);
+  const reads = budget(scope + "Reads", account, 120, 8);
   router.post("/requests/list", limited(listRequests, reads));
   router.post("/requests/detail", limited(detail, reads));
   router.post("/requests/reply", limited(submit("reply"), writes));

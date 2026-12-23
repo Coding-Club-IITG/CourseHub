@@ -1,4 +1,6 @@
-// Limit requests per worker using the socket address
+import { reserveBudget } from "../services/request-budgets.js";
+
+// Keep the socket address as the peer identity
 const peer = (req) => req.socket.remoteAddress;
 const account = (req) => String((req.admin ?? req.user)._id);
 const loginName = (req) => {
@@ -8,10 +10,24 @@ const loginName = (req) => {
     : "";
 };
 
-export function budget(keyFor, perMinute, concurrent, failuresOnly = false) {
+export function budget(
+  name,
+  keyFor,
+  perMinute,
+  concurrent,
+  failuresOnly = false,
+) {
   const buckets = new Map();
   let sweepAt = 0;
   return function reserve(req) {
+    if (process.env.REDIS_URL)
+      return reserveBudget(
+        name,
+        keyFor(req),
+        perMinute,
+        concurrent,
+        failuresOnly,
+      );
     const now = Date.now();
     if (now >= sweepAt) {
       for (const [key, bucket] of buckets) {
@@ -52,36 +68,37 @@ export function budget(keyFor, perMinute, concurrent, failuresOnly = false) {
 export function limited(handler, ...policies) {
   return async (req, res, next) => {
     const slots = [];
-    for (const policy of policies) {
-      const slot = policy(req);
-      if (slot.retry) {
-        for (const reserved of slots) reserved.release(false, true);
-        const message =
-          policy === transferBudget
-            ? "Finish an active upload before retrying"
-            : "Too many requests. Try again later.";
-        res.set("Retry-After", String(slot.retry));
-        return res.status(429).json({ message });
-      }
-      slots.push(slot);
-    }
-    let success = false;
+    let success = false,
+      skipped = true;
     try {
+      for (const policy of policies) {
+        const slot = await policy(req);
+        if (slot.retry) {
+          const message =
+            policy === transferBudget
+              ? "Finish an active upload before retrying"
+              : "Too many requests. Try again later.";
+          res.set("Retry-After", String(slot.retry));
+          return res.status(429).json({ message });
+        }
+        slots.push(slot);
+      }
+      skipped = false;
       await handler(req, res, next);
       success = res.headersSent && res.statusCode < 400;
     } finally {
-      for (const slot of slots) slot.release(success);
+      await Promise.all(slots.map((slot) => slot.release(success, skipped)));
     }
   };
 }
 
-export const adminPeer = budget(peer, 120, 16, true);
-export const adminAttempts = budget(loginName, 10, 3, true);
-export const signInStarts = budget(peer, 600, 64);
-export const signInCallbacks = budget(peer, 600, 64);
-export const courseRefresh = budget(account, 30, 2);
-export const imports = budget(account, 20, 2);
-export const drafts = budget(account, 60, 3);
-export const transferBudget = budget(account, Infinity, 2);
+export const adminPeer = budget("adminPeer", peer, 120, 16, true);
+export const adminAttempts = budget("adminAttempts", loginName, 10, 3, true);
+export const signInStarts = budget("signInStarts", peer, 600, 64);
+export const signInCallbacks = budget("signInCallbacks", peer, 600, 64);
+export const courseRefresh = budget("courseRefresh", account, 30, 2);
+export const imports = budget("imports", account, 20, 2);
+export const drafts = budget("drafts", account, 60, 3);
+export const transferBudget = budget("transferBudget", account, Infinity, 2);
 
-export const imageBatches = budget(account, 120, 4);
+export const imageBatches = budget("imageBatches", account, 120, 4);

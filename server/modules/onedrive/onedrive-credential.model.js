@@ -10,6 +10,8 @@ const schema = new Schema(
       enum: [ONEDRIVE_CREDENTIAL_ID],
       default: ONEDRIVE_CREDENTIAL_ID,
     },
+    refreshClaim: { type: String, select: false },
+    refreshUntil: { type: Date, select: false },
     refreshToken: { type: String, required: true, select: false },
   },
   { timestamps: true },

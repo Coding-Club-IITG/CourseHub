@@ -22,7 +22,7 @@ const visible = async (user) => ({
   ...(!(await registeredBR(user.email)) && { audience: "all" }),
 });
 const router = Router();
-const limit = budget((req) => String(req.admin._id), 30, 3);
+const limit = budget("announcements", (req) => String(req.admin._id), 30, 3);
 router.use(privateResponse, isAdmin);
 
 router.get("/", async (req, res) => {

@@ -19,6 +19,7 @@ export function createWorker(
   perform,
   finish = (key) => Model.deleteOne(key),
   onFailure,
+  canRun = () => true,
 ) {
   let timer;
   let running;
@@ -33,6 +34,7 @@ export function createWorker(
     });
 
   async function step() {
+    if (!canRun()) return false;
     const row = await Model.findOneAndUpdate(
       { due: { $lte: new Date() } },
       { $set: lease(), $inc: { attempts: 1 } },
@@ -48,9 +50,9 @@ export function createWorker(
       Object.assign(row, fields);
     };
     try {
-      await perform(row, checkpoint, signal);
+      const result = await perform(row, checkpoint, signal);
       signal.throwIfAborted();
-      await finish(key, row);
+      await finish(key, row, result);
     } catch (error) {
       if (await onFailure?.(key, row, error)) return true;
       report();
@@ -80,6 +82,7 @@ export function createWorker(
     timer.unref();
   }
   return {
+    runOnce: step,
     start() {
       active = true;
       schedule();
@@ -87,7 +90,7 @@ export function createWorker(
     wake() {
       schedule();
     },
-    async stop() {
+    async stop(timeout = 65000) {
       active = false;
       clearTimeout(timer);
       if (running) {
@@ -96,7 +99,7 @@ export function createWorker(
           await Promise.race([
             running.catch(() => {}),
             new Promise((resolve) => {
-              deadline = setTimeout(resolve, 1000);
+              deadline = setTimeout(resolve, timeout);
             }),
           ]);
         } finally {

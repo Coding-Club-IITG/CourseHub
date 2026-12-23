@@ -15,6 +15,7 @@
   "dependencies": {
     "@coding-club-iitg/ops-logger": "^0.3.1",
     "@imagekit/nodejs": "^7.15.0",
+    "@redis/client": "^6.4.0",
     "axios": "^1.22.0",
     "bcrypt": "^6.0.0",
     "cookie-parser": "^1.4.7",

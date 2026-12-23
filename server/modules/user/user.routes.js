@@ -30,7 +30,12 @@ router.put(
 );
 router.put("/update", isAuthenticated, catchAsync(updateUserController));
 
-const favouriteBudget = budget((req) => String(req.user._id), 120, 8);
+const favouriteBudget = budget(
+  "favourites",
+  (req) => String(req.user._id),
+  120,
+  8,
+);
 const favouriteAccess = (fields) => [
   privateResponse,
   authenticate(fields),
