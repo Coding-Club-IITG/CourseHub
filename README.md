@@ -188,7 +188,7 @@ graph LR
     Sources["IITG notices, workbooks and authorised exports"]
     CSV["Reviewed CSV files"]
 
-    Sources -->|Manual preparation| CSV
+    Sources --> CSV
     CSV --> Admin
     Student --> API
     Admin --> API
@@ -254,7 +254,8 @@ coursehub/
 ├── admin/               # Administration portal
 ├── ui/                  # Shared components, styles, and assets
 ├── server/              # Express API, jobs, integrations, and data models
-├── tools/               # Manual academic data conversion
+├── tools/               # Academic data tools
+├── skills/chad/         # CourseHub admin skill
 ├── docs/                # Semester workflow and implementation notes
 └── ecosystem.config.js  # PM2 definitions for the API and background worker
 ```
@@ -337,6 +338,26 @@ npm --prefix admin run build
 
 - **`dev`** is the active development branch. Open feature and fix pull requests against it.
 - **`prod`** reflects the deployed application and is updated after changes are considered stable.
+
+## Chad (CourseHub Admin)
+
+[Chad](./skills/chad/SKILL.md) helps administrators investigate student requests, prepare and review semester CSVs, and maintain CourseHub. It explains what went wrong, recommends a solution and waits for your approval before making changes.
+
+You can use Chad directly without any setup.
+
+> Use skills/chad/SKILL.md to investigate why a BR can't upload to a course.
+
+### Skill discovery
+
+Run these commands once from repo root:
+
+```sh
+mkdir -p .agents/skills
+ln -s ../../skills/chad .agents/skills/chad
+```
+
+- [Codex](https://developers.openai.com/codex/skills/) - Use `$chad`.
+- [Antigravity](https://antigravity.google/docs/skills/) - Use `/chad`.
 
 ## Further Reading
 

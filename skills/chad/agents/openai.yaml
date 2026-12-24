@@ -1,0 +1,4 @@
+interface:
+  display_name: "Chad (CourseHub Admin)"
+  short_description: "Review semesters, resolve Help requests and maintain CourseHub"
+  default_prompt: "Use $chad to investigate a CourseHub issue, explain the options and ask me before making changes."
