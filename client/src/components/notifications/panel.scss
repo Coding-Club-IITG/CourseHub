@@ -51,11 +51,10 @@
     border-top: 1px solid var(--ch-rule);
     transition: background-color var(--ch-fast) var(--ch-ease);
   }
-  svg,
   .unread {
     flex: none;
   }
-  .notice-item svg {
+  .notice-item .ch-icon {
     margin-top: 3px;
   }
   small,

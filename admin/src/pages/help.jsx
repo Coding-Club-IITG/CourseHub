@@ -24,10 +24,11 @@ function Action({ icon, secondary, children, ...props }) {
     <Button
       type="button"
       size="sm"
+      className="px-2.5"
       variant={secondary ? "outline" : "primary"}
       {...props}
     >
-      <HelpIcon name={icon} />
+      <HelpIcon name={icon} size={16} />
       {children}
     </Button>
   );

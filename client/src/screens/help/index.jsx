@@ -1,3 +1,5 @@
+import Icon from "../../../../ui/icon";
+import github from "@/assets/icons/github-outline.svg";
 import PageContent from "../../components/page-content";
 import PageHeader from "../../components/page-header";
 import Container from "../../components/container";
@@ -100,17 +102,7 @@ function HelpPage({ account, isBR, initial }) {
                       target="_blank"
                       rel="noopener noreferrer"
                     >
-                      <svg
-                        width="16"
-                        height="16"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="2"
-                        aria-hidden="true"
-                      >
-                        <path d="M9 22v-4c-5 1-5-3-8-3m14 7v-4c0-1-.2-2-1-2.5C20 15 22 12 21 7l-1-2V1l-5 2H9L4 1v4C0 10 3 15 10 15.5c-.8.5-1 1.5-1 2.5" />
-                      </svg>
+                      <Icon src={github} size={16} />
                       Report a bug or request a feature
                     </a>
                   </div>

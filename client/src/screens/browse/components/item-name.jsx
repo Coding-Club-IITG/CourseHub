@@ -1,3 +1,6 @@
+import Icon from "../../../../../ui/icon";
+import renameIcon from "@/assets/icons/rename.svg";
+import saveIcon from "@/assets/icons/save.svg";
 import { InvalidateCourses } from "../../../actions/file-browser-actions";
 import { useRef, useState } from "react";
 import { useStore } from "react-redux";
@@ -6,7 +9,7 @@ import { toast } from "../../../feedback";
 import removeIcon from "@/assets/icons/remove.svg";
 import "./item-name.scss";
 
-export function ItemButton({ label, path, children, className, ...props }) {
+export function ItemButton({ label, children, className, ...props }) {
   return (
     <button
       type="button"
@@ -15,21 +18,7 @@ export function ItemButton({ label, path, children, className, ...props }) {
       title={label}
       {...props}
     >
-      {children ?? (
-        <svg
-          width="17"
-          height="17"
-          viewBox="0 0 24 24"
-          aria-hidden="true"
-          stroke="currentColor"
-          strokeWidth="2"
-          fill="none"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        >
-          <path d={path} />
-        </svg>
-      )}
+      {children}
     </button>
   );
 }
@@ -86,9 +75,10 @@ export function ItemName({
             ref={pencil}
             className="rename-item"
             label={`Rename ${name}`}
-            path="M3 21l4.5-1L21 6.5 17.5 3 4 16.5 3 21ZM14.5 6l3.5 3.5"
             onClick={() => setDraft(name)}
-          />
+          >
+            <Icon src={renameIcon} size={17} />
+          </ItemButton>
         )}
       </div>
     );
@@ -176,8 +166,9 @@ export function ItemName({
         label={busy ? "Saving name" : "Save name"}
         disabled={!!invalid || busy}
         onMouseDown={(e) => e.preventDefault()}
-        path="M4 12l5 5L20 6"
-      />
+      >
+        <Icon src={saveIcon} size={20} />
+      </ItemButton>
       {(invalid || error) && <small role="alert">{invalid || error}</small>}
     </form>
   );

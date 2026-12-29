@@ -44,7 +44,7 @@
     overflow: auto;
   }
   .tour-top,
-  .tour-top span,
+  .tour-top > span,
   button {
     display: flex;
     align-items: center;
@@ -54,7 +54,7 @@
     justify-content: space-between;
     margin-bottom: 8px;
   }
-  .tour-top span {
+  .tour-top > span {
     gap: 4px;
     color: var(--ch-muted);
     font: var(--ch-meta);
@@ -100,14 +100,9 @@
     padding: 0;
     min-height: 36px;
   }
-  svg {
+  .ch-icon {
     width: 17px;
     height: 17px;
-    fill: none;
-    stroke: currentColor;
-    stroke-width: 2;
-    stroke-linecap: round;
-    stroke-linejoin: round;
   }
   button.driver-popover-next-btn {
     background: var(--ch-primary);

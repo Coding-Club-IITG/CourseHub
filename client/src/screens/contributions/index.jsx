@@ -1,3 +1,8 @@
+import Icon from "../../../../ui/icon";
+import dismiss from "@/assets/icons/dismiss.svg";
+import uploadIcon from "@/assets/icons/upload-files.svg";
+import documentIcon from "@/assets/icons/document.svg";
+import warning from "@/assets/icons/warning.svg";
 import { ActionDialog, Dialog } from "../../components/ui/dialog";
 import Loader from "../../../../ui/loader";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -288,9 +293,7 @@ const Contributions = ({ isBR, onClose }) => {
               aria-label="Close upload dialog"
               onClick={closeDialog}
             >
-              <svg viewBox="0 0 18 18" aria-hidden="true">
-                <path d="m3 3 12 12M15 3 3 15" />
-              </svg>
+              <Icon src={dismiss} size={16} />
             </button>
           )}
         </header>
@@ -313,13 +316,11 @@ const Contributions = ({ isBR, onClose }) => {
             ) : (
               <>
                 {totalFiles === 0 && (
-                  <svg
+                  <Icon
+                    src={uploadIcon}
                     className="upload-empty-icon"
-                    viewBox="0 0 32 32"
-                    aria-hidden="true"
-                  >
-                    <path d="M16 22V4m-7 7 7-7 7 7M4 22v6h24v-6" />
-                  </svg>
+                    size={32}
+                  />
                 )}
                 <div>
                   <p>Drag &amp; drop files here</p>
@@ -378,25 +379,11 @@ const Contributions = ({ isBR, onClose }) => {
                   key={item.id}
                   className={`upload-file${tooLarge || failed ? " is-invalid" : ""}`}
                 >
-                  {tooLarge || failed ? (
-                    <svg
-                      className="upload-file-icon"
-                      viewBox="0 0 24 24"
-                      aria-hidden="true"
-                    >
-                      <path d="M12 3 2 21h20L12 3Z" />
-                      <path d="M12 9v5m0 3v1" />
-                    </svg>
-                  ) : (
-                    <svg
-                      className="upload-file-icon"
-                      viewBox="0 0 24 24"
-                      aria-hidden="true"
-                    >
-                      <path d="M6 2h8l4 4v16H6V2Z" />
-                      <path d="M14 2v5h4" />
-                    </svg>
-                  )}
+                  <Icon
+                    className="upload-file-icon"
+                    src={tooLarge || failed ? warning : documentIcon}
+                    size={24}
+                  />
                   <div className="upload-file-details">
                     <p className="upload-file-name" title={name}>
                       {name}
@@ -450,9 +437,7 @@ const Contributions = ({ isBR, onClose }) => {
                       aria-label={`Remove ${name}`}
                       onClick={() => removeFile(item.id)}
                     >
-                      <svg viewBox="0 0 18 18" aria-hidden="true">
-                        <path d="m3 3 12 12M15 3 3 15" />
-                      </svg>
+                      <Icon src={dismiss} size={16} />
                     </button>
                   )}
                 </li>

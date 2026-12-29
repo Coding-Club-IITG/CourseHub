@@ -159,7 +159,7 @@ function Inline({ target, br, mobile, readOnly }) {
 function PracticeProfile({ br }) {
   return (
     <>
-      <FrontBanner sample={student} />
+      <FrontBanner sample={{ ...student, isBR: br }} />
       <Container color="light">
         <div className="c_content">
           <div className="sub_head">

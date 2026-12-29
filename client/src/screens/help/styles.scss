@@ -88,10 +88,6 @@
   justify-content: center;
   gap: 8px;
 }
-.help-button svg,
-.picker-option svg {
-  flex: none;
-}
 .help-detail {
   max-width: 768px;
   padding: var(--page-space) var(--ch-space-4);
@@ -186,7 +182,7 @@
     flex: 1;
     font-weight: 900;
   }
-  svg:first-child {
+  .ch-icon:first-child {
     color: var(--ch-muted);
     margin-right: 2px;
   }

@@ -1,3 +1,5 @@
+import Icon from "../../../../../../ui/icon";
+import backIcon from "@/assets/icons/folder-back.svg";
 import { buildArchive, safePart } from "../../../../utils/folder-archive";
 import { isReadOnly } from "../../../../utils/user-courses";
 import "./styles.scss";
@@ -216,38 +218,8 @@ export function FolderHeader({
               title={`Back to ${parent.name}`}
               aria-label={`Back to ${parent.name}`}
             >
-              <svg
-                className="arrow-out"
-                viewBox="0 0 24 24"
-                width="20"
-                height="20"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2.5"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                aria-hidden="true"
-                focusable="false"
-              >
-                <path d="M19 12H5" />
-                <path d="M12 19l-7-7 7-7" />
-              </svg>
-              <svg
-                className="arrow-in"
-                viewBox="0 0 24 24"
-                width="20"
-                height="20"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2.5"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                aria-hidden="true"
-                focusable="false"
-              >
-                <path d="M19 12H5" />
-                <path d="M12 19l-7-7 7-7" />
-              </svg>
+              <Icon src={backIcon} size={20} className="arrow-out" />
+              <Icon src={backIcon} size={20} className="arrow-in" />
             </button>
           )}
 

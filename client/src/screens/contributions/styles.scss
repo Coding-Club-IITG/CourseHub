@@ -47,10 +47,6 @@
     cursor: pointer;
     border-radius: var(--ch-radius-control);
     color: inherit;
-    svg {
-      width: 16px;
-      height: 16px;
-    }
   }
   .upload-close {
     --ch-focus: var(--ch-gold);
@@ -83,17 +79,6 @@
     &[hidden] {
       display: none;
     }
-  }
-  svg {
-    fill: none;
-    stroke: currentColor;
-    stroke-width: 1.8;
-    stroke-linecap: round;
-    stroke-linejoin: round;
-  }
-  .upload-empty-icon {
-    width: 32px;
-    height: 32px;
   }
   .upload-limit,
   .upload-or,
@@ -138,8 +123,6 @@
     }
   }
   .upload-file-icon {
-    width: 24px;
-    height: 24px;
     color: var(--ch-muted);
   }
   .upload-file-details {

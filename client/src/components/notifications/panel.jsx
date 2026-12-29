@@ -1,32 +1,16 @@
+import Icon from "../../../../ui/icon";
+import back from "../../../../ui/assets/icons/back.svg";
+import check from "../../../../ui/assets/icons/check.svg";
+import megaphone from "@/assets/icons/megaphone.svg";
+import upload from "@/assets/icons/upload.svg";
+import help from "@/assets/icons/help-request.svg";
 import Loader from "../../../../ui/loader";
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import "./panel.scss";
 
-const paths = {
-  notice: "M3 8v8h5l12 4V4L8 8H3m5 8 2 5H7l-2-5",
-  upload: "M3 16v5h18v-5M12 3v13M6 9l6-6 6 6",
-  help: "M3 4h18v14H8l-5 4V4Zm5 5h8m-8 4h4",
-  check: "M22 11v1a10 10 0 1 1-6-9M22 4 12 14l-3-3",
-  back: "M20 12H4m7 7-7-7 7-7",
-};
-function Icon({ kind }) {
-  return (
-    <svg
-      width="18"
-      height="18"
-      viewBox="0 0 24 24"
-      aria-hidden="true"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.8"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <path d={paths[kind]} />
-    </svg>
-  );
-}
+const icons = { notice: megaphone, upload, help };
+
 function description(item) {
   if (item.kind === "notice") return [item.title, "CourseHub admin"];
   if (item.kind === "upload")
@@ -170,7 +154,7 @@ export default function Panel({
               load();
             }}
           >
-            <Icon kind="back" /> Notifications
+            <Icon src={back} /> Notifications
           </button>
           <h2 ref={heading} tabIndex={-1}>
             {notice.title}
@@ -185,7 +169,7 @@ export default function Panel({
               Notifications
             </h2>
             <button disabled={!firstPage?.count || busy} onClick={() => open()}>
-              <Icon kind="check" />
+              <Icon src={check} />
               Mark all as read
             </button>
           </header>
@@ -202,7 +186,7 @@ export default function Panel({
                 key={item._id}
                 onClick={() => open(item)}
               >
-                <Icon kind={item.kind} />
+                <Icon src={icons[item.kind]} />
                 <span>
                   <strong>{title}</strong>
                   {body}

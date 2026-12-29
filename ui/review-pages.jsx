@@ -1,3 +1,5 @@
+import Icon from "./icon";
+import chevron from "./assets/icons/chevron-right.svg";
 import "./review-pages.css";
 
 export function ReviewPages({ page, next, label = "Review pages" }) {
@@ -10,9 +12,7 @@ export function ReviewPages({ page, next, label = "Review pages" }) {
         disabled={page.number === 1}
         onClick={page.back}
       >
-        <svg aria-hidden="true" viewBox="0 0 24 24">
-          <path d="m14.5 5-7 7 7 7" />
-        </svg>
+        <Icon src={chevron} />
         Previous
       </button>
       <span aria-current="page">Page {page.number}</span>
@@ -24,9 +24,7 @@ export function ReviewPages({ page, next, label = "Review pages" }) {
         onClick={() => page.forward(next)}
       >
         Next
-        <svg aria-hidden="true" viewBox="0 0 24 24">
-          <path d="m9.5 5 7 7-7 7" />
-        </svg>
+        <Icon src={chevron} />
       </button>
     </nav>
   );

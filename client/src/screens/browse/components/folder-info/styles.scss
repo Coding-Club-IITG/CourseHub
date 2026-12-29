@@ -55,7 +55,7 @@
           box-shadow 0.2s ease;
       }
 
-      .folder-back-btn svg {
+      .folder-back-btn .ch-icon {
         position: absolute;
         top: 8px;
         left: 8px;
@@ -92,7 +92,7 @@
 
       @media (prefers-reduced-motion: reduce) {
         .folder-back-btn,
-        .folder-back-btn svg {
+        .folder-back-btn .ch-icon {
           transition: none;
         }
       }

@@ -1,3 +1,5 @@
+import Icon from "../../../../../../ui/icon";
+import badge from "./assets/br-badge.svg";
 import { toast } from "../../../../feedback";
 import { useSelector, useDispatch } from "react-redux";
 import { updateUser } from "../../../../api/user";
@@ -93,6 +95,12 @@ const FrontBanner = ({ sample }) => {
           {formatBranch(profile.degree, profile.department)}
         </p>
       </div>
+      {profile.isBR && (
+        <div className="profile-role">
+          <Icon src={badge} size="1.24em" />
+          Branch Representative
+        </div>
+      )}
     </PageHeader>
   );
 };

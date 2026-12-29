@@ -47,7 +47,7 @@
   font: var(--ch-body);
 }
 @media (prefers-reduced-motion: no-preference) {
-  .notification-bell[aria-expanded="true"] svg {
+  .notification-bell[aria-expanded="true"] .ch-icon {
     transform-origin: 50% 15%;
     animation: bell-ring var(--ch-drawer) var(--ch-ease);
   }

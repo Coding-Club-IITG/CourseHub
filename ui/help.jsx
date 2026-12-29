@@ -1,3 +1,17 @@
+import Icon from "./icon";
+import add from "./assets/icons/add.svg";
+import back from "./assets/icons/back.svg";
+import check from "./assets/icons/check.svg";
+import close from "./assets/icons/close.svg";
+import dashboard from "./assets/icons/dashboard.svg";
+import edit from "./assets/icons/edit.svg";
+import file from "./assets/icons/file.svg";
+import folder from "./assets/icons/folder.svg";
+import message from "./assets/icons/message.svg";
+import next from "./assets/icons/next.svg";
+import profile from "./assets/icons/profile.svg";
+import search from "./assets/icons/search.svg";
+import send from "./assets/icons/send.svg";
 import Loader from "./loader";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ReviewPages } from "./review-pages";
@@ -15,40 +29,26 @@ export function timeLabel(at) {
   });
 }
 
-const paths = {
-  dashboard: "M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z",
-  file: "M5 2h9l5 5v15H5zM14 2v6h5M8 12h8M8 16h8",
-  profile:
-    "M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M16 7a4 4 0 1 0-8 0 4 4 0 1 0 8 0",
-  folder:
-    "M2 6a2 2 0 0 1 2-2h5l3 3h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2Z",
-  send: "M22 2 2 10l9 3 3 9 8-20Zm0 0L11 13",
-  check: "M22 11v1a10 10 0 1 1-6-9M22 4 12 14l-3-3",
-  message: "M21 15a2 2 0 0 1-2 2H7l-5 5V5a2 2 0 0 1 2-2h15a2 2 0 0 1 2 2Z",
-  back: "M20 12H4m7 7-7-7 7-7",
-  close: "M6 6l12 12M6 18 18 6",
-  search: "M17 17l5 5M18 10a8 8 0 1 0-16 0 8 8 0 1 0 16 0",
-  edit: "m15 5 4 4M3 21l5-1L21 7l-4-4L4 16Z",
-  next: "m9 5 7 7-7 7",
-  add: "M12 5v14M5 12h14",
+const icons = {
+  add,
+  back,
+  check,
+  close,
+  dashboard,
+  edit,
+  file,
+  folder,
+  message,
+  next,
+  profile,
+  search,
+  send,
 };
-export function HelpIcon({ name }) {
-  return (
-    <svg
-      width="18"
-      height="18"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.9"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      <path d={paths[name]} />
-    </svg>
-  );
+
+export function HelpIcon({ name, size }) {
+  return <Icon src={icons[name]} size={size} />;
 }
+
 export function LocationLabel({ reference }) {
   if (!reference) return null;
   return (

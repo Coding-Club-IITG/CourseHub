@@ -1,3 +1,5 @@
+import Icon from "../../../../ui/icon";
+import chevron from "@/assets/icons/chevron-down.svg";
 import { useEffect, useId, useRef, useState } from "react";
 import "./dropdown.scss";
 
@@ -79,17 +81,7 @@ export default function Dropdown({
         onClick={() => (open ? close() : setActive(Math.max(0, selected)))}
       >
         <span>{current?.shortLabel || current?.label || label}</span>
-        <svg
-          aria-hidden="true"
-          width="16"
-          height="16"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2"
-        >
-          <path d="m6 9 6 6 6-6" />
-        </svg>
+        <Icon src={chevron} size={16} />
       </button>
       <div hidden={!open} role="listbox" aria-label={label} id={id}>
         {open &&

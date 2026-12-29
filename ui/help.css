@@ -24,8 +24,7 @@
   overflow-wrap: anywhere;
   font: var(--ch-body);
 }
-.help-location svg {
-  flex: none;
+.help-location .ch-icon {
   margin-top: 3px;
 }
 .help-location p {

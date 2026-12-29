@@ -35,6 +35,14 @@
       max-width: 500px;
     }
   }
+  .profile-role {
+    display: flex;
+    align-items: center;
+    gap: 0.42em;
+    margin-top: var(--ch-space-4);
+    color: var(--ch-gold);
+    font: var(--ch-section);
+  }
   .inputName {
     width: min(100%, 25rem);
     min-width: 0;
@@ -78,6 +86,11 @@
       line-height: 1.3;
       max-width: none;
     }
+    .profile-role {
+      margin-top: var(--ch-space-3);
+      font: var(--ch-meta);
+      font-weight: 700;
+    }
   }
 
   @media (max-width: 480px) {
@@ -99,6 +112,9 @@
     }
     .branch {
       font-size: 1.1rem;
+    }
+    .profile-role {
+      font-size: 0.8125rem;
     }
   }
 }

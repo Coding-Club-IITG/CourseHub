@@ -1,3 +1,5 @@
+import Icon from "../../../../ui/icon";
+import bell from "@/assets/icons/bell.svg";
 import {
   createContext,
   useCallback,
@@ -111,19 +113,7 @@ export function Bell() {
         onClick={() => setOpen(!open)}
         ref={trigger}
       >
-        <svg
-          width="23"
-          height="23"
-          viewBox="0 0 24 24"
-          aria-hidden="true"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.9"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        >
-          <path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9m-4 13a2.3 2.3 0 0 1-4 0" />
-        </svg>
+        <Icon src={bell} size={23} />
         {count > 0 && <span>{count > 99 ? "99+" : count}</span>}
       </button>
       {open && <Panel {...panel} dismiss={dismiss} />}

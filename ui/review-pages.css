@@ -26,15 +26,8 @@
   cursor: pointer;
 }
 
-.review-pager svg {
-  flex: none;
-  width: 18px;
-  height: 18px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 2;
-  stroke-linecap: round;
-  stroke-linejoin: round;
+.review-pager button:first-child .ch-icon {
+  transform: scaleX(-1);
 }
 
 .review-pager button:hover {

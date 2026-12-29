@@ -1,0 +1,8 @@
+.ch-icon {
+  display: inline-block;
+  flex: none;
+  pointer-events: none;
+  background-color: currentColor;
+  mask: center / contain no-repeat;
+  forced-color-adjust: preserve-parent-color;
+}

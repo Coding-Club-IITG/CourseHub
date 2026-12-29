@@ -1,19 +1,21 @@
+import skip from "@/assets/icons/skip.svg";
+import done from "@/assets/icons/done.svg";
+import chevron from "../../../ui/assets/icons/next.svg";
 import { driver } from "driver.js";
 import "driver.js/dist/driver.css";
 
-function icon(path) {
-  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-  svg.setAttribute("viewBox", "0 0 24 24");
-  svg.setAttribute("aria-hidden", "true");
-  const stroke = document.createElementNS(svg.namespaceURI, "path");
-  stroke.setAttribute("d", path);
-  svg.append(stroke);
-  return svg;
+function icon(src, flipped = false) {
+  const el = document.createElement("span");
+  el.className = "ch-icon";
+  el.setAttribute("aria-hidden", "true");
+  el.style.maskImage = `url("${src}")`;
+  if (flipped) el.style.transform = "scaleX(-1)";
+  return el;
 }
-function button(label, path, action) {
+function button(label, symbol, action) {
   const el = document.createElement("button");
   el.type = "button";
-  el.append(icon(path), label);
+  el.append(symbol, label);
   el.onclick = action;
   return el;
 }
@@ -68,11 +70,7 @@ export function spotlight({
       progress.append(index + 1 + " of " + length);
       top.append(
         progress,
-        button(
-          brNext ? "Skip intro" : "Skip tour",
-          "M5 4l12 8-12 8zM20 4v16",
-          stop,
-        ),
+        button(brNext ? "Skip intro" : "Skip tour", icon(skip), stop),
       );
       p.title.before(top);
       if (step.sample) {
@@ -81,10 +79,11 @@ export function spotlight({
         badge.textContent = step.sample;
         p.title.before(badge);
       }
-      if (index) p.footerButtons.prepend(button("Back", "m15 5-7 7 7 7", back));
+      if (index)
+        p.footerButtons.prepend(button("Back", icon(chevron, true), back));
       primary.replaceChildren(label);
-      if (last && !brNext) primary.prepend(icon("m4 12 5 5L20 6"));
-      else primary.append(icon("m9 5 7 7-7 7"));
+      if (last && !brNext) primary.prepend(icon(done));
+      else primary.append(icon(chevron));
       primary.setAttribute("aria-label", label);
       if (!step.safe) card.setAttribute("aria-modal", "true");
       card.removeAttribute("aria-labelledby");

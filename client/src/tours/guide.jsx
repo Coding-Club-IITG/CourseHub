@@ -1,3 +1,5 @@
+import Icon from "../../../ui/icon";
+import skipIcon from "@/assets/icons/skip.svg";
 import { Dialog } from "../components/ui/dialog";
 import { useCallback, useLayoutEffect, useRef, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
@@ -61,18 +63,7 @@ export default function Guide({
           </p>
           <div className="ch-dialog-actions tour-offer">
             <button className="ch-action secondary" onClick={() => end(true)}>
-              <svg
-                aria-hidden="true"
-                width="16"
-                height="16"
-                viewBox="0 0 24 24"
-                stroke="currentColor"
-                strokeWidth="2"
-                fill="none"
-              >
-                <path d="M5 4l12 8-12 8zM20 4v16" />
-              </svg>{" "}
-              Skip
+              <Icon src={skipIcon} size={16} /> Skip
             </button>
             <button className="ch-action" onClick={() => setPhase("br")}>
               Show me <span aria-hidden="true">›</span>
