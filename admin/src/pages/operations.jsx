@@ -126,6 +126,7 @@ function Filters({ filters, apply, options }) {
           <option>Admin</option>
           <option>BR</option>
           <option>Student</option>
+          <option>System</option>
         </select>
       </label>
       <label>

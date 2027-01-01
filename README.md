@@ -186,6 +186,7 @@ graph LR
     Storage["OneDrive via Microsoft Graph"]
     Media["ImageKit"]
     Sources["IITG notices, workbooks and authorised exports"]
+    Roster["IITG registration form"]
     CSV["Reviewed CSV files"]
 
     Sources --> CSV
@@ -194,8 +195,10 @@ graph LR
     Admin --> API
     API --> Auth
     API --> DB
+    API -->|Student refresh| Roster
     API -->|Request limits and telemetry| Redis
     Jobs --> DB
+    Jobs -->|Weekly check| Roster
     Jobs -->|Optional alerts| Discord
     Jobs --> Storage
     Jobs --> Media
@@ -235,8 +238,8 @@ MongoDB stores the application data, while Microsoft Graph and OneDrive provide 
 CourseHub signs approved thumbnail URLs for 5 minutes.
 Pending material requires a permission check. Background workers handle unfinished uploads, file removal and thumbnail repairs.
 
-The server reads registrations from MongoDB.
-Maintainers [prepare CSVs](./docs/academic-data.md) outside the app and publish them from the admin portal after registration and drop deadlines.
+Maintainers [prepare CSVs](./docs/academic-data.md) outside the app and publish them from the admin portal at milestones.
+With [registration sync](./docs/semester.md#current-registrations) enabled, CourseHub automatically syncs on a weekly basis.
 
 ### Roles and Content Workflow
 

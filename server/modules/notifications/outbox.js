@@ -11,6 +11,7 @@ export const Delivery = model(
       _id: String,
       ...jobFields,
       kind: String,
+      term: String,
       request: Schema.Types.ObjectId,
       waitingSince: Date,
       deadline: Date,
@@ -39,6 +40,23 @@ export async function enqueueHelp(thread, session) {
       },
     },
     { session, upsert: true },
+  );
+}
+
+export async function enqueueRegistrationFailure(row, session) {
+  if (!webhook(process.env.DISCORD_ALERT_WEBHOOK_URL)) return;
+  await Delivery.updateOne(
+    { _id: "registrations:" + row._id },
+    {
+      $setOnInsert: {
+        term: row.term,
+        kind: "registrations",
+        status: "queued",
+        due: new Date(),
+        deadline: new Date(Date.now() + 86400000),
+      },
+    },
+    { upsert: true, session },
   );
 }
 

@@ -11,6 +11,8 @@ The question is whether these records describe the right students, courses and d
 
 ## Registrations and corrections
 
+For a scheduled update, compare the changes in Operations with the previous roster and any later corrections. Retained courses can belong to students absent from the latest source. Check affected BRs under **Students**. The automated loss check cannot establish completeness or verify a final withdrawal.
+
 **Check coverage first.** For all parts combined compare distinct students and unique roll/course pairs to independent issuer totals. Reconcile per student, course and relevant subgroup. Look for an absent programme, year or section, abrupt gaps at page boundaries, repeated pages, unusual changes in cohort size, copied sections and vanished students. A previous export helps locate changes but doesn't establish current enrolment. Identify mixed terms, unknown aliases, retired codes, excluded `SA` entries and duplicate pairs even across parts. Verify exclusions with the issuing office and obtain corresponding in-scope totals.
 
 **Compare like with like.** Establish the relevant programme, entry batch, curriculum version, semester, department, specialisation, section and applicable changes from authorised evidence. Start with compulsory courses and linked labs. Consult the original workbook's course category and LTPC or credits where reliable. The converter omits some of that context. Roll-derived labels and `semesterFor` are display hints. Never infer a student's programme, section, eligibility or choices solely from roll digits, a course prefix or their classmates. Be especially careful with first-year common courses, interdisciplinary and dual programmes, PG/research cohorts and students returning from leave.

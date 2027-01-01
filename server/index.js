@@ -27,6 +27,7 @@ import {
 } from "./utils/logger.js";
 import { Delivery } from "./modules/notifications/outbox.js";
 import { discordWorker } from "./modules/notifications/discord.js";
+import { registrationWorker } from "./modules/academic/registration-job.js";
 import { refreshAcademicData } from "./modules/academic/calendar.js";
 import { startBudgets, stopBudgets } from "./services/request-budgets.js";
 import connectDatabase from "./services/connect-db.js";
@@ -120,6 +121,7 @@ export function shutdown({ signal, error, exitCode }) {
     clearInterval(cleanup);
     await closeServer();
     await Promise.all([
+      registrationWorker.stop(),
       discordWorker.stop(),
       thumbnailWorker.stop(),
       uploadWorker.stop(),
@@ -197,6 +199,7 @@ export async function start(role = "combined") {
 
 async function startJobs() {
   await discordWorker.start();
+  registrationWorker.start();
   removalWorker.start();
   uploadWorker.start();
   thumbnailWorker.start();

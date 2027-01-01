@@ -54,14 +54,20 @@ export const UpdateReadOnlyCourses = (readOnly) => {
 export function refreshCourses(dispatch, user, plan = user.refresh) {
   for (const list of ["current", "history"]) {
     if (!plan?.[list]) continue;
-    const update = (status, rows) =>
+    const update = (status, { courses: rows, hasRegistrationRoster } = {}) =>
       dispatch({
         type: "COURSE_REFRESH",
-        payload: { sessionTag: user.sessionTag, list, status, rows },
+        payload: {
+          sessionTag: user.sessionTag,
+          list,
+          status,
+          rows,
+          hasRegistrationRoster,
+        },
       });
     if (user.refresh[list] === "failed") update(true);
     fetchCourseList(list).then(
-      (rows) => update(false, rows),
+      (data) => update(false, data),
       () => update("failed"),
     );
   }

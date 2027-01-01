@@ -1,6 +1,6 @@
 # Preparing academic CSVs
 
-A maintainer collects the sources, checks them and gives the resulting CSVs to an admin. The admin [reviews and publishes the changes](semester.md). Semester reminders never fetch or publish data.
+A maintainer collects the sources, checks them and gives the resulting CSVs to an admin. The admin [reviews and publishes the changes](semester.md). Semester reminders never fetch or publish data. The optional registration job runs separately.
 
 ## What to collect
 
@@ -25,6 +25,19 @@ The examples below use a sample term. Change the term and inputs together.
 | A department changes the BR roster.                                              | Add incoming BRs on **Students** and remove outgoing BRs one at a time. Verify course registration separately.                                                                                                                                                                                                                                                     |
 | A source spreadsheet or portal changes layout.                                   | Review [the converter](../tools/academic-data.py) against saved, sanitised examples. Keep using the admin templates while fixing the reader. A source layout change alone need not change the [import formats](../server/modules/academic/columns.json).                                                                                                           |
 | An academic rule changes permanently.                                            | [Shared term rules](../ui/academic.mjs) define the time zone, default boundaries, regular sessions, exam windows and five year choices. Use a future rollover override for a one-off date. [Semester estimates](../server/config/academic.js) and [programme labels](../client/src/utils/format-branch.js) are display rules. Neither confers registration rights. |
+
+## Automatic registration checks
+
+The [server reader](../server/services/registration-portal.js) requests the active year and session with `cid=All`. An individual refresh checks the same report and updates only the selected student.
+
+The [table parser](../server/services/registration-table.js) reads the **Student List for All** report.
+Codes containing `SA` and letter-prefixed rolls fall outside CourseHub's registration list.
+
+**Pending** and **Approved** registrations both grant course access. **Rejected** registrations are excluded. If IITG rejects a student's last registration, CourseHub clears their current list.
+If the entire roll is missing, CourseHub keeps the saved list. A pending request to drop or change a course leaves the listed course in place.
+
+- Before the first full roster, the report must contain at least half as many students and half as many registration pairs as the previous regular term. If there is no usable previous roster, [publish a reviewed CSV](semester.md#publish-a-roster-or-correction) first.
+- Once a full current roster exists, CourseHub stops the update if more than 10% of students with courses or registration pairs disappear.
 
 ## Run the converter
 
@@ -76,7 +89,8 @@ An operator with permission to retrieve the complete term can request it directl
 python3 "$tool" registrations "$term" portal "$work/portal-roster" --authorized
 ```
 
-This submits the selected year and session to the fixed [registration form](https://academic.iitg.ac.in/sso/gen/student1.jsp) (`student1.jsp`). Do not paste session cookies into the tool. If the source includes excluded SA entries, verify the in-scope population and totals before preparing the file.
+This submits the selected year and session to the fixed [registration form](https://academic.iitg.ac.in/sso/gen/student1.jsp) (`student1.jsp`).
+The manual converter ignores status columns. For a mixed-status report, prepare a reviewed export first. Keep **Pending** and **Approved** registrations and remove **Rejected** rows. Use `--roll-column "Student Roll No."` for that heading.
 
 ## Check the output
 

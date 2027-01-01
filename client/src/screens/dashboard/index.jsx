@@ -187,8 +187,9 @@ const Dashboard = () => {
               {listStatus("current", "current courses")}
               {!current && !user.user.courses.length && (
                 <p className="courses-empty">
-                  No courses for this semester. Add a course below to browse its
-                  materials.
+                  {user.user.hasRegistrationRoster
+                    ? "No courses are listed for you this semester. Recent changes may take a few days to appear."
+                    : "This semester’s course lists aren’t available yet. Use Add Course below to browse materials."}
                 </p>
               )}
               {user.user.courses.map((course, index) => (

@@ -5,6 +5,7 @@ import {
   courseRefresh,
 } from "../../middleware/request-limits.js";
 import { loginHandler } from "./sign-in.js";
+import { hasRegistrationRoster } from "../../config/academic.js";
 import express from "express";
 const router = express.Router();
 import catchAsync from "../../utils/catch-async.js";
@@ -24,7 +25,12 @@ function refreshCourses(load) {
     if (!rollNumber)
       return res.status(400).json({ error: "Missing student record" });
     const courses = await load(rollNumber);
-    res.json({ courses });
+    res.json({
+      courses,
+      ...(load === fetchCourses && {
+        hasRegistrationRoster: hasRegistrationRoster(),
+      }),
+    });
   }, courseRefresh);
 }
 

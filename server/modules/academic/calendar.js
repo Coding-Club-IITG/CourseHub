@@ -21,7 +21,7 @@ export async function refreshAcademicData() {
       Term.find({ _id: /\/shared$/ })
         .select("current.cutoff")
         .lean(),
-      Edition.find().select("year session version").lean(),
+      Edition.find().select("year session version source.lastFull").lean(),
       Catalogue.findOne({
         _id: "titles",
         ...(titleVersion && { version: { $ne: titleVersion } }),
@@ -35,6 +35,7 @@ export async function refreshAcademicData() {
     installCalendar(
       cutoffs,
       new Map(editions.map((e) => [termId(e), e.version])),
+      new Set(editions.filter((e) => e.source?.lastFull).map((e) => termId(e))),
     );
     if (ref) {
       installTitles(ref.current);

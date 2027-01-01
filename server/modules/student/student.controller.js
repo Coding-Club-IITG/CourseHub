@@ -1,8 +1,11 @@
+import { academicTerm, termId } from "../../config/academic.js";
+import { registrationSyncEnabled } from "../../services/registration-portal.js";
+import { syncRegistrations } from "../academic/registration-sync.js";
 import { currentCodes } from "../course/registrations.js";
 import { deleteInbox } from "../help/models.js";
 import { atomic, operation, person, record } from "../operations/record.js";
 import { revokeBR } from "../br/registry.js";
-import User from "../user/user.model.js";
+import User, { requestCourseRefresh } from "../user/user.model.js";
 import logger from "../../utils/logger.js";
 import { directoryPage } from "./directory.js";
 
@@ -18,7 +21,32 @@ const studentCourses = async (req, res) => {
   res.json({ courses: await currentCodes(user.rollNumber) });
 };
 
-// Keep each course list until its replacement is ready
+export async function refreshRegistrations(req, res) {
+  if (!registrationSyncEnabled()) return res.sendStatus(409);
+  const { id } = req.params;
+  if (!/^[a-f0-9]{24}$/i.test(id)) return res.sendStatus(400);
+  const student = await User.findOne({ _id: id, disabledAt: null })
+    .select("name rollNumber")
+    .lean();
+  if (!student) return res.sendStatus(404);
+  const term = termId(academicTerm());
+  try {
+    res.json(await syncRegistrations({ term, student, admin: req.admin }));
+  } catch (error) {
+    const op = operation(
+      person(req.admin),
+      "Registration sync failed",
+      student.name,
+      {
+        affected: person(student),
+        term,
+      },
+    );
+    await atomic((session) => record(session, op));
+    throw error;
+  }
+}
+
 const refreshStudentCourses = async (req, res) => {
   const { id } = req.params;
   if (!/^[a-f0-9]{24}$/i.test(id)) return res.sendStatus(400);
@@ -28,14 +56,7 @@ const refreshStudentCourses = async (req, res) => {
       .session(session)
       .lean();
     if (!student) return false;
-    const result = await User.updateOne(
-      { _id: id },
-      {
-        $set: { refreshCoursesRequested: true },
-        $unset: { previousCoursesSyncedAt: 1, historyTerm: 1 },
-      },
-      { session },
-    );
+    const result = await requestCourseRefresh(student, session);
     if (result.modifiedCount)
       await record(
         session,
