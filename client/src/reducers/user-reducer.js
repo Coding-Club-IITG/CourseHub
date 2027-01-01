@@ -26,7 +26,8 @@ const UserReducer = (
         user: withoutDuplicateShortcuts(action.payload.user),
       };
     case "COURSE_REFRESH": {
-      const { sessionTag, list, status, rows } = action.payload;
+      const { sessionTag, list, status, rows, hasRegistrationRoster } =
+        action.payload;
       if (
         !state.loggedIn ||
         !sessionTag ||
@@ -39,6 +40,10 @@ const UserReducer = (
         user: withoutDuplicateShortcuts({
           ...state.user,
           ...(rows && { [field]: rows }),
+          ...(list === "current" &&
+            typeof hasRegistrationRoster === "boolean" && {
+              hasRegistrationRoster,
+            }),
           refresh: { ...state.user.refresh, [list]: status },
         }),
       };

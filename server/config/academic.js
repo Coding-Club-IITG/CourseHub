@@ -9,14 +9,18 @@ export {
   yearChoices,
 } from "../../ui/academic.mjs";
 let overrides = {},
-  versions = new Map();
-export function installCalendar(dates, editions) {
+  versions = new Map(),
+  fullRosters = new Set();
+export function installCalendar(dates, editions, rosters = new Set()) {
   overrides = dates;
   versions = editions;
+  fullRosters = rosters;
 }
 export const academicTerm = (now = new Date()) => termAt(now, overrides);
 export const termStart = (term) => overrides[term] || defaultStart(term);
 export const activeEdition = (term) => versions.get(termId(term)) ?? null;
+export const hasRegistrationRoster = () =>
+  fullRosters.has(termId(academicTerm()));
 export const historyEdition = (term) =>
   [...versions]
     .filter(([key]) => key < termId(term))

@@ -11,5 +11,5 @@ export async function fetchCourseList(list) {
   const path = list === "current" ? "fetchCourses" : "fetchPreviousCourses";
   const { data } = await axios.post(`${root}/api/auth/${path}`);
   if (!Array.isArray(data.courses)) throw new Error("Invalid course list");
-  return data.courses;
+  return data;
 }

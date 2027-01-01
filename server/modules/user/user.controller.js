@@ -1,5 +1,8 @@
 import { activity } from "../../utils/activity.js";
-import { currentSemester } from "../../config/academic.js";
+import {
+  currentSemester,
+  hasRegistrationRoster,
+} from "../../config/academic.js";
 import { sendInitialCourse } from "../../utils/course-response.js";
 import { readCourse } from "../course/browse.js";
 import { createHash } from "node:crypto";
@@ -45,6 +48,7 @@ export const getUser = async (req, res) => {
     semester,
     degree: user.degree,
     courses: refresh.current ? [] : user.courses,
+    hasRegistrationRoster: hasRegistrationRoster(),
     department: user.department,
     favouriteFileIds: user.favouriteFileIds ?? [],
     favouritesRevision: user.favouritesRevision ?? 0,
