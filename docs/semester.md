@@ -14,7 +14,7 @@ Select an older term to review its outstanding work.
 4. **Course material.** Select **Create missing courses** only if every new code in the file needs a course and folders for the current year. Otherwise, verified registrations can create them later. **Update existing courses** fills missing names. Approve each replacement separately for the reference list and the live course. A live rename also updates saved student course names.
 5. **Offerings and papers.** Publish course offerings, then the exam slots and reviewed exceptions. Keep copies of the reviewed inputs for recovery.
 6. **People.** Import the incoming BR roster on the Students page with one `email` column. Revoke each outgoing BR explicitly. Omitting a BR from a new list leaves their role active. A BR can manage verified previous courses too.
-7. **Registrations.** Prepare the complete export. Wait for rollover before publishing the new term's registrations. Students can sign in, browse approved material and add read-only shortcuts while they wait. Missing earlier terms can be imported independently.
+7. **Registrations.** Check whether automatic registration sync is enabled. For manual imports, prepare the complete export and wait for rollover before publishing. Students can sign in, browse approved material and add read-only shortcuts while they wait. Import missing earlier terms separately.
 
 Use the optional `courseSelection` milestone for online course selection, even when it closes during the previous term. Use `discrepancy` for the deadline to report registration errors. Both create manual checks on the end date.
 
@@ -75,6 +75,18 @@ offeringId,window,status,slot,date,start,end
 section-a,midSem,scheduled,,2027-02-24,14:00,16:00
 ```
 
+## Current registrations
+
+With [sync enabled](academic-data.md#automatic-registration-checks), the jobs process checks IITG at rollover and every Monday at 11 pm IST. After downtime it catches up on the latest due check.
+
+Open **Operations** and filter by **System** for scheduled checks. If a check fails, CourseHub keeps the saved lists and retries after 15 minutes, then an hour after the second failure. A third failure triggers an alert.
+
+For one student, expand their row under **Students** and choose **Refresh registrations**. This updates that student's current courses immediately and requests a reload of their saved lists on their next visit. With sync off, **Refresh lists** only requests that reload.
+
+- When IITG lists a student, CourseHub applies additions and drops. It keeps valid offering IDs for courses the student still takes. New registrations have no assigned section.
+- When IITG omits a student entirely, CourseHub keeps their courses and assignments. A triangle on the **BR** badge flags this.
+- Verify a final withdrawal separately. A later check can reverse a manual correction if the source still disagrees.
+
 ## Publish a roster or correction
 
 1. Check the source, date, term, coverage and totals. The two controls are distinct students and registration pairs. A partial list supplied by a representative needs independent verification before use as a correction.
@@ -85,6 +97,6 @@ section-a,midSem,scheduled,,2027-02-24,14:00,16:00
 
 ## During the term
 
-Repeat the full import after registration, late registration, adjustments, half-course registration and relevant drop deadlines. Handle verified corrections as they arrive. There is no weekly sync. Until publication, CourseHub uses the last verified records. Recheck the detailed exam notice and subsequent amendments before each exam window.
+With sync off, repeat the full import after registration, late registration, adjustments, half-course registration and relevant drop deadlines. Handle verified corrections as they arrive. Recheck the detailed exam notice and subsequent amendments before each exam window.
 
 **Restore previous semester revision** restores the prior calendar, offerings and timetable together. Check the preview, especially after a later calendar edit. For older revisions, re-import the reviewed files. Correct names individually. For enrollments, reconcile against the latest withdrawals before importing a replacement.

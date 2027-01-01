@@ -4,7 +4,11 @@ Use the approved environment's admin portal. Check the current labels in `admin/
 
 ## Students and Branch Representatives
 
-**Students** searches by name or roll. **BRs only** also searches email and includes people who haven't signed in. Check the right institutional identity privately. **Current courses** reads the active registration record. **Refresh lists** requests a refresh of current and previous lists on the next visit. For missing records, use [Semester](semester.md).
+**Students** searches by name or roll. **BRs only** also searches email and includes people who haven't signed in. Check the right institutional identity privately. **Current courses** reads the active registration record.
+
+With sync enabled, **Refresh registrations** reads the whole IITG term and applies changes to the selected student. Explain possible additions, drops and access changes before requesting approval. Check the resulting badges and Operations. With sync off, **Refresh lists** only requests a reload of current and previous lists on the next visit.
+
+A triangle on the BR badge means the last successful check omitted that person. CourseHub kept their list and role. Verify any final withdrawal through [Semester](semester.md). A pending invitation has no student record to refresh.
 
 For a handover, compare the approved incoming and outgoing roster with existing BRs. Distinguish new grants, existing BRs, changed emails, unresolved identities and removals. Check **Courses → Without BR** and any coverage errors. Coverage depends on a matching active account and verified current or prior course. A representative may manage earlier courses too.
 

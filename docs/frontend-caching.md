@@ -35,6 +35,10 @@ In the browser network panel, keep the request log and filter for API traffic. O
 
 Current and previous courses refresh independently. The dashboard shows loading or retry controls until each request succeeds. A saved history remains visible during a refresh. Only refreshed registrations or lists that the server considers current enable contribution controls.
 
+The profile and current list responses include `hasRegistrationRoster`. The dashboard uses it to distinguish a pending first roster from an empty individual list.
+
+A registration or offering change updates the term version. Cached lists for that term refresh on subsequent visits. Other server processes check for updated versions every 30 seconds.
+
 The profile requests up to 40 contributions per page, newest first, from `GET /api/contribution/`. To load the next page, pass the `X-Next-Cursor` response header as `?before=…`. A missing header ends the list.
 
 ## File favourites

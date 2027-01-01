@@ -8,9 +8,12 @@ Use the portal's active term, rollover override and **Reminders**. `ui/academic.
 
 - **30 days before rollover** check calendar, titles, offerings and exam slots. **Seven days before** prepare the BR handover and resolve remaining names.
 - **At rollover** verify an ordinary student's lists and a BR's historical access. At the later of rollover and the first instruction day check incoming and outgoing BRs and year folders. Folder checks depend on a full export. Check the actual course years for older courses.
-- **At registration, late registration, adjustment, half-semester registration and drop deadlines** reconcile complete exports. A pre-rollover deadline cannot trigger an early grant. Check provisional choices and reported discrepancies separately. Corrections don't replace full exports. There is no weekly sync.
+- **With automatic registration sync** check **Operations → Filters → System** after rollover and the Monday 11 pm IST run. Only the active term updates. Check provisional choices and reported discrepancies separately. For a single account see [Students](administration.md).
+- **With sync off** reconcile complete exports at registration, late registration, adjustment, half-semester registration and drop deadlines. A pre-rollover deadline cannot trigger an early grant. Corrections don't replace full exports.
 - **14 and three days before each common exam start** look for detailed notices and revisions. Recheck urgent reports immediately, including during exams. At end-sem closeout, review outstanding items and start the next regular term's preparation.
 - The sidebar counts due and overdue work for current and next terms. Select older terms to check them. Automatic completion can mean only that data exists. For manual checks, record completion only after doing the work and obtaining approval. A changed basis can reopen work. Snooze to a future IST date when a source is pending. This does not change the deadline. See `server/modules/academic/{reminder-rules,reminders}.js`.
+
+If a student disappears entirely, CourseHub keeps their courses and assignments. A partial drop for a listed student can still remove access. The next valid roster can reverse a manual correction. Verify changes with the issuer and check [current registrations](../../../docs/semester.md#current-registrations) before proposing a replacement. Review a fresh preview if another check ran in the meantime.
 
 ## Find evidence before asking for it
 
