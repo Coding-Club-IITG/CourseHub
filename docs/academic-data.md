@@ -28,11 +28,16 @@ The examples below use a sample term. Change the term and inputs together.
 
 ## Automatic registration checks
 
-The [server reader](../server/services/registration-portal.js) requests the active year and session with `cid=All`. Even an individual refresh reads the whole term (only selected student's registrations change in that case).
+The [server reader](../server/services/registration-portal.js) requests the active year and session with `cid=All`. An individual refresh checks the same report and updates only the selected student.
 
-The [table parser](../server/services/registration-table.js) expects one UTF-8 HTML table with roll and course headings. It checks term, year, session and status columns when present, excludes codes containing `SA` and rejects duplicate pairs. A well-formed table can still be incomplete, especially on the first run.
+The [table parser](../server/services/registration-table.js) reads the **Student List for All** report.
+Codes containing `SA` and letter-prefixed rolls fall outside CourseHub's registration list.
 
-After a full roster exists, a scheduled check fails if more than 10% of the previous students with courses or registration pairs disappear. Investigate the affected groups and any legitimate large drops before using the CSV workflow. If the form changes, disable sync on both processes and check.
+**Pending** and **Approved** registrations both grant course access. **Rejected** registrations are excluded. If IITG rejects a student's last registration, CourseHub clears their current list.
+If the entire roll is missing, CourseHub keeps the saved list. A pending request to drop or change a course leaves the listed course in place.
+
+- Before the first full roster, the report must contain at least half as many students and half as many registration pairs as the previous regular term. If there is no usable previous roster, [publish a reviewed CSV](semester.md#publish-a-roster-or-correction) first.
+- Once a full current roster exists, CourseHub stops the update if more than 10% of students with courses or registration pairs disappear.
 
 ## Run the converter
 
@@ -84,7 +89,8 @@ An operator with permission to retrieve the complete term can request it directl
 python3 "$tool" registrations "$term" portal "$work/portal-roster" --authorized
 ```
 
-This submits the selected year and session to the fixed [registration form](https://academic.iitg.ac.in/sso/gen/student1.jsp) (`student1.jsp`). Do not paste session cookies into the tool. The converter ignores status columns, so resolve pending or withdrawn rows before conversion. If the source includes excluded SA entries, verify the in-scope population and totals before preparing the file.
+This submits the selected year and session to the fixed [registration form](https://academic.iitg.ac.in/sso/gen/student1.jsp) (`student1.jsp`).
+The manual converter ignores status columns. For a mixed-status report, prepare a reviewed export first. Keep **Pending** and **Approved** registrations and remove **Rejected** rows. Use `--roll-column "Student Roll No."` for that heading.
 
 ## Check the output
 

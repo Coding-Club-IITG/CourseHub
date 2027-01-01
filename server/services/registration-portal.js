@@ -9,13 +9,13 @@ export const registrationSyncEnabled = () =>
 const pending = new Map();
 const limit = 32 * 1024 * 1024;
 
-function parse(roster, term, signal) {
+function parse(roster, term, charset, signal) {
   signal.throwIfAborted();
   return new Promise((resolve, reject) => {
     const worker = new Worker(
       new URL("./registration-table.js", import.meta.url),
       {
-        workerData: { roster, term },
+        workerData: { roster, term, charset },
       },
     );
     const stop = () => worker.terminate();
@@ -42,14 +42,18 @@ async function download(term) {
       responseType: "arraybuffer",
     },
   );
+  const type = response.headers["content-type"] ?? "";
+  const charset =
+    type.match(/\bcharset\s*=\s*["']?([^"'\s;]+)/i)?.[1] ?? "utf-8";
   if (
     response.status !== 200 ||
-    !/^text\/html\b/i.test(response.headers["content-type"]) ||
+    !/^text\/html\b/i.test(type) ||
+    !/^(?:utf-?8|iso-8859-1)$/i.test(charset) ||
     !response.data.length ||
     response.data.length > limit
   )
     throw new Error();
-  return parse(response.data, term, signal);
+  return parse(response.data, term, charset, signal);
 }
 
 // Share only in-flight reads for the same term and publication

@@ -81,9 +81,9 @@ With [sync enabled](academic-data.md#automatic-registration-checks), the jobs pr
 
 Open **Operations** and filter by **System** for scheduled checks. If a check fails, CourseHub keeps the saved lists and retries after 15 minutes, then an hour after the second failure. A third failure triggers an alert.
 
-For one student, expand their row under **Students** and choose **Refresh registrations**. This updates that student's current courses immediately and requests a reload of their saved lists on their next visit. With sync off, **Refresh lists** only requests that reload.
+For one student, expand their row under **Students** and choose **Refresh registrations**. CourseHub [checks the full report](academic-data.md#automatic-registration-checks) before updating that student's current courses. With sync off, **Refresh lists** only requests that reload.
 
-- When IITG lists a student, CourseHub applies additions and drops. It keeps valid offering IDs for courses the student still takes. New registrations have no assigned section.
+- When IITG lists a student, CourseHub includes **Pending** and **Approved** registrations and excludes **Rejected** ones. It keeps valid offering IDs for courses the student still takes.
 - When IITG omits a student entirely, CourseHub keeps their courses and assignments. A triangle on the **BR** badge flags this.
 - Verify a final withdrawal separately. A later check can reverse a manual correction if the source still disagrees.
 

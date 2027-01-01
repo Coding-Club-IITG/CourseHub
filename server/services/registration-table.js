@@ -1,5 +1,5 @@
 import { parentPort, workerData } from "node:worker_threads";
-import { Tokenizer } from "parse5";
+import { Tokenizer, TokenizerMode } from "parse5";
 import { coursePattern } from "../utils/content-fields.js";
 import { normalizeCourseCode } from "../utils/course.js";
 
@@ -7,71 +7,104 @@ function invalid() {
   throw new Error("Unexpected registration table");
 }
 
+const headings = [
+  "slno",
+  "studentname",
+  "studentrollno",
+  "coursecode",
+  "coursename",
+  "creditaudit",
+  "approvalstatus",
+  "adjustmentstatus",
+  "year",
+  "session",
+];
 const heading = (text) => text.toLowerCase().replace(/[^a-z0-9]/g, "");
+const pendingAdjustment =
+  /^course (?:add|dropping|change) requested(?: to [^,]*)?,\s*pending at .+$/i;
 
-function columns(row) {
-  const names = row.map(heading);
-  function find(pattern, required = false) {
-    const indexes = names.flatMap((key, i) => (pattern.test(key) ? [i] : []));
-    if (indexes.length > 1 || (required && !indexes.length)) invalid();
-    return indexes[0];
-  }
-  return {
-    size: row.length,
-    roll: find(/^roll(no|number)?$/, true),
-    course: find(/^course(code|no)?$/, true),
-    term: find(/^term$/),
-    session: find(/^session$/),
-    year: find(/^year$/),
-    status: find(/status|approval|dropped|withdraw/),
-  };
-}
-
-// Read the table in order without building a document tree for the entire institute
+// Tokenize the full report without building a DOM or executing page scripts
 export function parseRoster(html, term) {
   const [year, session] = term.split("/");
   const students = {};
-  let fields, row, cell;
+  let row, cell, ignored;
   let table = false,
     closed = false,
-    count = 0;
+    finished = false;
+  let title = false,
+    caption = "",
+    outside = "";
+  let serial = 0,
+    header = false;
   function append({ chars }) {
+    if (ignored) return;
+    if (finished && chars.trim()) invalid();
     if (cell) {
       row[row.length - 1] += chars;
       if (row.at(-1).length > 1024) invalid();
-    } else if (table && chars.trim()) invalid();
+    } else if (table) {
+      if (chars.trim()) invalid();
+    } else if (title) caption += chars;
+    else outside += chars;
+    if (caption.length > 128 || outside.length > 4096) invalid();
   }
   function readRow() {
-    if (!fields) {
-      fields = columns(row);
+    if (row.length !== headings.length) invalid();
+    if (!header) {
+      if (row.some((value, i) => heading(value) !== headings[i])) invalid();
+      header = true;
       return;
     }
-    const roll = row[fields.roll];
-    const code = normalizeCourseCode(row[fields.course]);
+    const [number, , roll, course, , , approval, adjustment, yr, sess] = row;
+    const code = normalizeCourseCode(course);
+    serial++;
     if (
-      row.length !== fields.size ||
-      !/^[1-9]\d{8}$/.test(roll) ||
+      number !== String(serial) ||
+      serial > 150000 ||
+      yr !== year ||
+      sess !== session ||
       !coursePattern.test(code) ||
-      (fields.term != null && row[fields.term] !== term) ||
-      (fields.year != null && row[fields.year] !== year) ||
-      (fields.session != null && row[fields.session] !== session) ||
-      (fields.status != null &&
-        !/^(registered|approved|active)$/i.test(row[fields.status]))
+      !/^(Approved|Pending|Rejected)$/.test(approval) ||
+      (adjustment && !pendingAdjustment.test(adjustment))
     )
       invalid();
-    if (code.includes("SA")) return;
-    const list = (students["r" + roll] ??= new Set());
-    if (list.has(code) || ++count > 150000) invalid();
-    list.add(code);
+    // Prefixed rolls cannot sign in to CourseHub
+    if (/^[A-Za-z]\d{9}$/.test(roll) || code.includes("SA")) return;
+    if (!/^[1-9]\d{8}$/.test(roll)) invalid();
+    const list = (students["r" + roll] ??= new Map());
+    const previous = list.get(code);
+    if (
+      previous &&
+      (previous.approval !== approval || previous.adjustment !== adjustment)
+    )
+      invalid();
+    list.set(code, { approval, adjustment });
   }
-
-  new Tokenizer(
+  const parser = new Tokenizer(
     {},
     {
       onStartTag({ tagName: tag, attrs }) {
-        if (tag === "form" || tag === "input" || tag === "script") invalid();
-        if (tag === "table") {
-          if (table || closed) invalid();
+        if (!table && !title && !ignored) outside += " ";
+        if (finished || tag === "form" || tag === "input" || tag === "select")
+          invalid();
+        if (tag === "script" || tag === "style") {
+          if (table || title) invalid();
+          ignored = tag;
+          parser.state =
+            tag === "script"
+              ? TokenizerMode.SCRIPT_DATA
+              : TokenizerMode.RAWTEXT;
+        } else if (tag === "h1") {
+          if (title || table || closed || caption) invalid();
+          title = true;
+        } else if (tag === "table") {
+          if (
+            table ||
+            closed ||
+            title ||
+            caption.trim() !== "Student List for All"
+          )
+            invalid();
           table = true;
         } else if (tag === "tr") {
           if (!table || row) invalid();
@@ -80,7 +113,8 @@ export function parseRoster(html, term) {
           if (
             !row ||
             cell ||
-            row.length >= 128 ||
+            tag !== (header ? "td" : "th") ||
+            row.length >= headings.length ||
             attrs.some(
               (a) => /^(colspan|rowspan)$/.test(a.name) && a.value !== "1",
             )
@@ -88,10 +122,22 @@ export function parseRoster(html, term) {
             invalid();
           cell = tag;
           row.push("");
+        } else if (tag === "a" || tag === "link") {
+          if (
+            table ||
+            attrs.some(
+              (a) =>
+                /^(rel|href)$/.test(a.name) &&
+                /\b(?:next|prev|previous|page)\b/i.test(a.value),
+            )
+          )
+            invalid();
         }
       },
       onEndTag({ tagName: tag }) {
-        if (tag === "td" || tag === "th") {
+        if (tag === ignored) ignored = null;
+        else if (tag === "h1") title = false;
+        else if (tag === "td" || tag === "th") {
           if (cell !== tag) invalid();
           cell = null;
           row[row.length - 1] = row.at(-1).trim();
@@ -103,6 +149,9 @@ export function parseRoster(html, term) {
           if (!table || row) invalid();
           table = false;
           closed = true;
+        } else if (tag === "html") {
+          if (!closed || finished) invalid();
+          finished = true;
         }
       },
       onCharacter: append,
@@ -113,15 +162,31 @@ export function parseRoster(html, term) {
       onDoctype() {},
       onEof() {},
     },
-  ).write(html, true);
-  if (!closed || !count) invalid();
-  for (const key of Object.keys(students))
-    students[key] = [...students[key]].sort();
+  );
+  parser.write(html, true);
+  const partial =
+    /\b(?:page|next|previous|partial|truncated|Jan-May|July-Nov|20\d\d)\b/i;
+  if (
+    !finished ||
+    !header ||
+    !serial ||
+    partial.test(outside.replace(/©\s*20\d\d/g, ""))
+  )
+    invalid();
+  for (const [key, list] of Object.entries(students)) {
+    const codes = [];
+    for (const [code, { approval }] of list) {
+      if (approval === "Pending" || approval === "Approved") codes.push(code);
+    }
+    // A roll with only rejected courses is still present in the report
+    students[key] = codes.sort();
+  }
+  if (!Object.values(students).some((codes) => codes.length)) invalid();
   return students;
 }
 
 if (workerData?.roster) {
-  const html = new TextDecoder("utf-8", { fatal: true }).decode(
+  const html = new TextDecoder(workerData.charset, { fatal: true }).decode(
     workerData.roster,
   );
   parentPort.postMessage(JSON.stringify(parseRoster(html, workerData.term)));
