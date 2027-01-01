@@ -7,7 +7,7 @@ import {
 } from "../../config/academic.js";
 import { registrationTable } from "../../services/registration-portal.js";
 import { operation, person } from "../operations/record.js";
-import User from "../user/user.model.js";
+import { requestCourseRefresh } from "../user/user.model.js";
 import {
   registrationState,
   compareRegistrations,
@@ -141,18 +141,7 @@ export async function syncRegistrations({
     source,
     async finish(session) {
       if (student) {
-        const result = await User.updateOne(
-          {
-            _id: student._id,
-            rollNumber: student.rollNumber,
-            disabledAt: null,
-          },
-          {
-            $set: { refreshCoursesRequested: true },
-            $unset: { previousCoursesSyncedAt: 1, historyTerm: 1 },
-          },
-          { session },
-        );
+        const result = await requestCourseRefresh(student, session);
         if (!result.matchedCount) throw stale();
       }
       signal?.throwIfAborted();

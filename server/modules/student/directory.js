@@ -1,4 +1,6 @@
 import { academicTerm, currentSemester } from "../../config/academic.js";
+import { registrationSyncEnabled } from "../../services/registration-portal.js";
+import { Edition } from "../course/registrations.js";
 import { emailCollation } from "../br/registry.js";
 import User from "../user/user.model.js";
 import BR from "../br/br.model.js";
@@ -6,6 +8,30 @@ import AppError from "../../utils/app-error.js";
 import { escapeRegex } from "../../utils/course.js";
 
 const pageSize = 50;
+
+async function flagMissingBRs(rows, period) {
+  const brs = rows.filter((row) => row.isBR && row.rollNumber !== "PENDING");
+  if (!brs.length) return;
+  const fields = { "portal.full": 1 };
+  for (const { rollNumber } of brs) {
+    fields["portal.missing.r" + rollNumber] = 1;
+    fields["students.r" + rollNumber] = 1;
+  }
+  const edition = await Edition.findById(
+    period.session + "/" + period.currentYear,
+  )
+    .select(fields)
+    .lean();
+  if (!edition?.portal) return;
+  for (const row of brs) {
+    const key = "r" + row.rollNumber;
+    if (
+      edition.portal.missing?.[key] ||
+      (edition.portal.full && !edition.students?.[key])
+    )
+      row.missingRegistration = true;
+  }
+}
 
 // Include invited BRs who haven't signed in yet
 const representatives = [
@@ -110,5 +136,7 @@ export async function directoryPage(query, brOnly) {
   for (const row of rows) {
     if (row.rollNumber) row.semester = currentSemester(row.rollNumber, period);
   }
-  return { rows, total: count[0]?.total ?? 0, pageSize };
+  const registrationSync = registrationSyncEnabled();
+  if (registrationSync) await flagMissingBRs(rows, period);
+  return { rows, total: count[0]?.total ?? 0, pageSize, registrationSync };
 }

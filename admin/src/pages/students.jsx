@@ -9,7 +9,7 @@ import { Table } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { useLocation, useNavigate } from "react-router-dom";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import {
   fetchStudents,
   fetchStudentCourses,
@@ -20,8 +20,53 @@ import { deleteBR } from "@/apis/br";
 import { ListError } from "@/components/ui/list-error";
 import { ConfirmDialog } from "@/components/ui/modal";
 import AddBRs from "../components/add-brs";
-import { FiPlus, FiChevronDown, FiX } from "react-icons/fi";
+import { FiPlus, FiChevronDown, FiX, FiAlertTriangle } from "react-icons/fi";
 import { toast } from "../feedback";
+
+const warning =
+  "This BR is missing from IITG’s roster. Their course list is unchanged.";
+
+function MissingBR() {
+  const tip = useRef(null);
+  const show = (event) => {
+    const button = event.currentTarget.getBoundingClientRect();
+    const box = tip.current;
+    box.showPopover();
+    box.style.left = Math.max(8, button.right - box.offsetWidth) + "px";
+    box.style.top =
+      (button.bottom + box.offsetHeight + 12 > window.innerHeight
+        ? button.top - box.offsetHeight - 6
+        : button.bottom + 6) + "px";
+  };
+  const hide = () => tip.current.hidePopover();
+  return (
+    <>
+      <Badge asChild variant="warning">
+        <button
+          type="button"
+          aria-label={warning}
+          className="cursor-help"
+          onMouseEnter={show}
+          onMouseLeave={hide}
+          onFocus={show}
+          onBlur={hide}
+          onClick={show}
+        >
+          BR <FiAlertTriangle aria-hidden />
+        </button>
+      </Badge>
+      <span
+        ref={tip}
+        role="tooltip"
+        popover="auto"
+        className="fixed inset-auto m-0 w-60 max-w-[70vw] rounded-md border bg-background p-2 text-left text-sm text-foreground shadow-md"
+      >
+        {warning}
+      </span>
+    </>
+  );
+}
+
 function CurrentCourses({ id }) {
   const [courses, setCourses] = useState(null);
   const [failed, setFailed] = useState(false);
@@ -49,7 +94,7 @@ function CurrentCourses({ id }) {
     : "None";
 }
 
-function StudentRow({ student, open, toggle, confirm }) {
+function StudentRow({ student, open, toggle, confirm, registrationSync }) {
   const {
     _id: id,
     rollNumber,
@@ -61,6 +106,9 @@ function StudentRow({ student, open, toggle, confirm }) {
     isBR,
   } = student;
   const pending = rollNumber === "PENDING";
+  const refreshLabel = registrationSync
+    ? "Refresh registrations"
+    : "Refresh lists";
   const identity = pending ? email : `${name} (${rollNumber})`;
   const action = (type, label) =>
     confirm({ type, id, email, label: identity, action: label });
@@ -86,7 +134,13 @@ function StudentRow({ student, open, toggle, confirm }) {
         <td className="max-[959px]:hidden">{email}</td>
         <td className="max-[1100px]:hidden">{programme}</td>
         <td className="status">
-          {isBR ? <Badge variant="warning">BR</Badge> : "Student"}
+          {!isBR ? (
+            "Student"
+          ) : student.missingRegistration && !pending ? (
+            <MissingBR />
+          ) : (
+            <Badge variant="warning">BR</Badge>
+          )}
         </td>
         <td>
           <Button
@@ -121,7 +175,7 @@ function StudentRow({ student, open, toggle, confirm }) {
                 <div>
                   <strong>Current courses</strong>
                   <div className="mt-1 flex flex-wrap gap-1.5">
-                    <CurrentCourses id={id} />
+                    <CurrentCourses key={student.revision} id={id} />
                   </div>
                 </div>
               )}
@@ -129,9 +183,14 @@ function StudentRow({ student, open, toggle, confirm }) {
                 {!pending && (
                   <Button
                     variant="outline"
-                    onClick={() => action("refresh", "Refresh lists")}
+                    onClick={() =>
+                      action(
+                        registrationSync ? "registrations" : "refresh",
+                        refreshLabel,
+                      )
+                    }
                   >
-                    Refresh lists
+                    {refreshLabel}
                   </Button>
                 )}
                 {isBR && (
@@ -216,11 +275,40 @@ export default function Students() {
   const handleToggleExpand = (id) =>
     setExpandedId((prev) => (prev === id ? null : id));
 
-  const complete = (message) => {
+  const registrations = rowConfirm?.type === "registrations";
+  const complete = (response) => {
     setRowConfirm(null);
-
+    if (registrations) {
+      const { missing, added, dropped } = response;
+      setResult((current) => ({
+        ...current,
+        students: current.students.map((student) =>
+          student._id === rowConfirm.id
+            ? {
+                ...student,
+                missingRegistration: missing,
+                revision: (student.revision ?? 0) + 1,
+              }
+            : student,
+        ),
+      }));
+      toast.success(
+        missing
+          ? "Course list unchanged."
+          : added || dropped
+            ? `Registrations refreshed. ${added} added, ${dropped} dropped.`
+            : "Registrations are up to date.",
+      );
+      return;
+    }
     loadStudents();
-    toast.success(message);
+    toast.success(
+      rowConfirm.type === "delete"
+        ? "Student deleted."
+        : rowConfirm.type === "removeBR"
+          ? "BR access removed."
+          : "Course lists will refresh on next visit.",
+    );
   };
   return (
     <div className="admin-page">
@@ -297,6 +385,7 @@ export default function Students() {
               <StudentRow
                 key={student._id}
                 student={student}
+                registrationSync={result.registrationSync}
                 open={expandedId === student._id}
                 toggle={() => handleToggleExpand(student._id)}
                 confirm={setRowConfirm}
@@ -338,25 +427,23 @@ export default function Students() {
               ? deleteStudent(rowConfirm.id)
               : rowConfirm.type === "removeBR"
                 ? deleteBR(rowConfirm.email)
-                : refreshStudentCourses(rowConfirm.id)
+                : refreshStudentCourses(rowConfirm.id, registrations)
           }
-          onSuccess={() =>
-            complete(
-              rowConfirm.type === "delete"
-                ? "Student deleted."
-                : rowConfirm.type === "removeBR"
-                  ? "BR access removed."
-                  : "Course lists will refresh on next visit.",
-            )
+          onSuccess={complete}
+          failure={
+            registrations
+              ? "Couldn’t refresh registrations. Try again."
+              : "Couldn't update this student. Try again."
           }
-          failure="Couldn't update this student. Try again."
           onCancel={() => setRowConfirm(null)}
         >
           {rowConfirm.type === "delete"
             ? `Delete ${rowConfirm.label}? This permanently removes their profile, signs them out and removes BR access. Approved files stay available. They can sign in again as a student.`
             : rowConfirm.type === "removeBR"
               ? `Remove BR privileges from ${rowConfirm.label}? This may leave current or past courses without BR coverage.`
-              : `Refresh lists for ${rowConfirm.label}? Their lists will reload from the latest available records on their next visit.`}
+              : registrations
+                ? `Update this semester’s courses for ${rowConfirm.label} using IITG’s registration records?`
+                : `Refresh lists for ${rowConfirm.label}? Their lists will reload from the latest available records on their next visit.`}
         </ConfirmDialog>
       )}
       {showAddModal && (

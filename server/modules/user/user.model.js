@@ -76,6 +76,18 @@ addSessions(userSchema);
 const User = model("User", userSchema);
 export default User;
 
+// Keep both lists until their replacements are ready
+export function requestCourseRefresh(student, session) {
+  return User.updateOne(
+    { _id: student._id, rollNumber: student.rollNumber, disabledAt: null },
+    {
+      $set: { refreshCoursesRequested: true },
+      $unset: { previousCoursesSyncedAt: 1, historyTerm: 1 },
+    },
+    { session },
+  );
+}
+
 async function editProfile(id, edit) {
   return atomic(async (session) => {
     const user = await User.findById(id).session(session).orFail();

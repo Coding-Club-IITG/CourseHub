@@ -13,6 +13,7 @@ import { Edition } from "../course/registrations.js";
 import { aliasesFor } from "../course/alias.js";
 import { provisionRegistrations } from "../course/registered-catalogue.js";
 import { normalizeCourseCode } from "../../utils/course.js";
+import logger from "../../utils/logger.js";
 import { check, period, fingerprint } from "./validate.js";
 import { readTerm, stale, publication } from "./store.js";
 import { refreshAcademicData } from "./calendar.js";
@@ -44,8 +45,13 @@ async function retainedGrants(drops, term, active, canonical) {
     session: { $in: sessions },
     year: { $lte: Number(active.slice(0, 4)) },
   };
+  // An individual refresh only needs that student's history
+  const fields = { year: 1, session: 1 };
+  if (affected.size === 1)
+    fields["students." + affected.keys().next().value] = 1;
+  else fields.students = 1;
   for await (const record of Edition.find(regular)
-    .select("year session students")
+    .select(fields)
     .lean()
     .cursor({ batchSize: 1 })) {
     if (!other(record)) continue;
@@ -265,6 +271,7 @@ export async function enrollment(req, term, kind, rows, options) {
   const { changed, drops, reassigned } = diff;
   const unchanged =
     old &&
+    !(full && old.portal) &&
     (!full || old.source?.lastFull === options.asOf) &&
     fingerprint(students) === fingerprint(old.students) &&
     fingerprint(assignments) === fingerprint(old.offerings ?? {}) &&
@@ -399,6 +406,8 @@ export async function publishRegistrations(
   const pages = await preparePages(changed, 400);
   // Separate source checks from student list invalidation
   const version = old?.version && !changed.length ? old.version : randomUUID();
+  // Checking an unchanged or missing student isn't a new correction
+  const checked = source.kind === "refresh" && !changed.length;
   try {
     await atomic(async (session) => {
       if (
@@ -420,8 +429,10 @@ export async function publishRegistrations(
             students,
             offerings: assignments,
             portal,
-            verifiedAt: new Date(),
-            source,
+            verifiedAt: checked ? old?.verifiedAt : new Date(),
+            source: checked
+              ? { ...old?.source, revision: source.revision }
+              : source,
           },
         },
         { session, upsert: !old },
@@ -449,6 +460,9 @@ export async function publishRegistrations(
     if (error.code === 11000) throw stale();
     throw error;
   }
-  await refreshAcademicData();
+  // Publication has committed and the regular metadata refresh can retry
+  await refreshAcademicData().catch(() =>
+    logger.warn("Academic refresh failed"),
+  );
   return { version, count, drops };
 }
