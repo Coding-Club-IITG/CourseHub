@@ -17,6 +17,7 @@ export const Edition = model(
       students: Schema.Types.Mixed,
       offerings: Schema.Types.Mixed,
       source: Schema.Types.Mixed,
+      portal: Schema.Types.Mixed,
     },
     { versionKey: false },
   ),

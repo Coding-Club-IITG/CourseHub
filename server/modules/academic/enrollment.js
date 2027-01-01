@@ -145,10 +145,9 @@ async function reviewChanges(rows, timetable, canonical) {
   return { changes, warnings };
 }
 
-export async function enrollment(req, term, kind, rows, options) {
+export async function registrationState(term) {
   const scope = period(term),
-    id = scope.session + "/" + scope.year,
-    full = kind === "registrations";
+    id = scope.session + "/" + scope.year;
   const active = termId(academicTerm());
   check(
     term <= active,
@@ -172,6 +171,23 @@ export async function enrollment(req, term, kind, rows, options) {
   // Retired aliases resolve to null
   // Keep each original code distinct for historical comparisons and drops
   const storedCode = (code) => canonical(code) || normalizeCourseCode(code);
+  return {
+    term,
+    scope,
+    id,
+    active,
+    old,
+    prior,
+    published,
+    canonical,
+    storedCode,
+  };
+}
+
+export async function enrollment(req, term, kind, rows, options) {
+  const state = await registrationState(term);
+  const { active, old, prior, published, canonical, storedCode } = state;
+  const full = kind === "registrations";
   const students = full ? {} : structuredClone(prior),
     assignments = full ? {} : structuredClone(old?.offerings ?? {});
   const offerings = new Map(
@@ -245,51 +261,14 @@ export async function enrollment(req, term, kind, rows, options) {
     !old?.source?.asOf || options.asOf >= old.source.asOf,
     "An older snapshot cannot replace newer corrections",
   );
-  const changes = [],
-    codes = new Set();
-  for (const [roll, list] of Object.entries(students)) {
-    if (++processed % 500 === 0) await yieldToRequests();
-    list.sort();
-    const previous = new Set(
-      (prior[roll] ?? []).map(storedCode).filter(Boolean),
-    );
-    for (const code of list) {
-      const current = canonical(code);
-      if (!current) {
-        previous.delete(storedCode(code));
-        continue;
-      }
-      codes.add(current);
-      if (!previous.delete(current))
-        changes.push({ roll: roll.slice(1), course: current, action: "add" });
-    }
-    for (const code of previous)
-      changes.push({ roll: roll.slice(1), course: code, action: "drop" });
-  }
-  check(
-    Buffer.byteLength(JSON.stringify([students, assignments, proof])) <=
-      12 * 1024 * 1024,
-    "Snapshot exceeds 12 MiB",
-    413,
-  );
-  const removals = changes.filter((r) => r.action === "drop");
-  const drops = removals.length;
-  if (drops) await retainedGrants(removals, term, active, canonical);
-  if (drops) changes.sort((a, b) => b.action.localeCompare(a.action));
-  await yieldToRequests();
+  const diff = await compareRegistrations(state, students, assignments, proof);
+  const { changed, drops, reassigned } = diff;
   const unchanged =
     old &&
     (!full || old.source?.lastFull === options.asOf) &&
     fingerprint(students) === fingerprint(old.students) &&
     fingerprint(assignments) === fingerprint(old.offerings ?? {}) &&
     options.asOf === old.source?.asOf;
-  const changed = await changedRows(
-    changes,
-    old?.offerings ?? {},
-    assignments,
-    storedCode,
-  );
-  const reassigned = changed.length - changes.length;
   const revision = fingerprint([
     String(req.admin._id),
     term,
@@ -298,6 +277,7 @@ export async function enrollment(req, term, kind, rows, options) {
     options.asOf,
     active,
     old?.version,
+    old?.source?.revision,
     published?.version,
     prior,
     students,
@@ -331,8 +311,6 @@ export async function enrollment(req, term, kind, rows, options) {
     revision,
     count,
   });
-  // Several display pages share one set of search keys
-  const pages = await preparePages(changed, 400);
   const op = operation(
     person(req.admin),
     full ? "Registrations updated" : "Registrations corrected",
@@ -344,7 +322,83 @@ export async function enrollment(req, term, kind, rows, options) {
     },
   );
 
-  const version = randomUUID();
+  return publishRegistrations(state, diff, {
+    op,
+    source,
+    students,
+    assignments,
+    portal: full ? null : old?.portal,
+  });
+}
+
+export async function compareRegistrations(
+  state,
+  students,
+  assignments,
+  proof = [],
+  selected,
+) {
+  const { term, active, prior, old, canonical, storedCode } = state;
+  let processed = 0;
+  const changes = [],
+    codes = new Set();
+  for (const [roll, list] of selected
+    ? [[selected, students[selected] ?? []]]
+    : Object.entries(students)) {
+    if (++processed % 500 === 0) await yieldToRequests();
+    list.sort();
+    const previous = new Set(
+      (prior[roll] ?? []).map(storedCode).filter(Boolean),
+    );
+    for (const code of list) {
+      const current = canonical(code);
+      if (!current) {
+        previous.delete(storedCode(code));
+        continue;
+      }
+      codes.add(current);
+      if (!previous.delete(current))
+        changes.push({ roll: roll.slice(1), course: current, action: "add" });
+    }
+    for (const code of previous)
+      changes.push({ roll: roll.slice(1), course: code, action: "drop" });
+  }
+  check(
+    Buffer.byteLength(JSON.stringify([students, assignments, proof])) <=
+      12 * 1024 * 1024,
+    "Snapshot exceeds 12 MiB",
+    413,
+  );
+  const removals = changes.filter((r) => r.action === "drop");
+  const drops = removals.length;
+  if (drops) await retainedGrants(removals, term, active, canonical);
+  if (drops) changes.sort((a, b) => b.action.localeCompare(a.action));
+  await yieldToRequests();
+
+  const scoped = (values) =>
+    selected ? { [selected]: values?.[selected] } : (values ?? {});
+  const changed = await changedRows(
+    changes,
+    scoped(old?.offerings),
+    scoped(assignments),
+    storedCode,
+  );
+  const reassigned = changed.length - changes.length;
+
+  return { changed, codes, reassigned, drops, added: changes.length - drops };
+}
+
+export async function publishRegistrations(
+  state,
+  diff,
+  { op, source, students, assignments, portal, finish },
+) {
+  const { active, scope, id, old, published } = state;
+  const { changed, codes, added, drops, reassigned } = diff;
+  const { entries, count, asOf } = source;
+  const pages = await preparePages(changed, 400);
+  // Separate source checks from student list invalidation
+  const version = old?.version && !changed.length ? old.version : randomUUID();
   try {
     await atomic(async (session) => {
       if (
@@ -354,13 +408,18 @@ export async function enrollment(req, term, kind, rows, options) {
       )
         throw stale();
       const result = await Edition.updateOne(
-        { _id: id, version: old?.version ?? null },
+        {
+          _id: id,
+          version: old?.version ?? null,
+          "source.revision": old?.source?.revision ?? null,
+        },
         {
           $set: {
             ...scope,
             version,
             students,
             offerings: assignments,
+            portal,
             verifiedAt: new Date(),
             source,
           },
@@ -368,21 +427,23 @@ export async function enrollment(req, term, kind, rows, options) {
         { session, upsert: !old },
       );
       if (!result.matchedCount && !result.upsertedCount) throw stale();
-      await provisionRegistrations(codes, scope.year, op, session);
+      if (codes.size && changed.length)
+        await provisionRegistrations(codes, scope.year, op, session);
       await publicationRecord(
         session,
         op,
         pages,
         version,
         {
-          added: changes.length - drops,
+          added,
           dropped: drops,
           reassigned,
-          entries: rows.length,
+          entries,
           students: count,
         },
-        { asOf: options.asOf },
+        { asOf },
       );
+      await finish?.(session);
     });
   } catch (error) {
     if (error.code === 11000) throw stale();
