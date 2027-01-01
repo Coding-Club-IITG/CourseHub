@@ -27,7 +27,14 @@ function shift(date, days) {
 }
 
 // All labels sent to Discord come from these rules
-export function semesterTasks(term, source, lastFull, titles, today) {
+export function semesterTasks(
+  term,
+  source,
+  lastFull,
+  titles,
+  today,
+  automated = false,
+) {
   const {
     calendar = [],
     dates = {},
@@ -112,6 +119,7 @@ export function semesterTasks(term, source, lastFull, titles, today) {
     { ready: true, blocked: !lastFull },
   );
   function roster(kind, date) {
+    if (automated) return;
     // One full export can cover multiple groups with the same deadline
     const due = date < start ? start : date;
     add(

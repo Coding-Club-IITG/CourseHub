@@ -1,5 +1,10 @@
 import { model, Schema } from "mongoose";
-import { toISTDateString } from "../../config/academic.js";
+import { registrationSyncEnabled } from "../../services/registration-portal.js";
+import {
+  academicTerm,
+  termId,
+  toISTDateString,
+} from "../../config/academic.js";
 import logger from "../../utils/logger.js";
 import { scheduleSemester, semesterMessage } from "../academic/discord.js";
 import { Request, pendingCount } from "../help/models.js";
@@ -28,6 +33,16 @@ async function helpMessage(row) {
     return { content: "CourseHub · Help requests needing a reply: " + count };
 }
 
+function registrationMessage(row) {
+  if (!registrationSyncEnabled() || row.term !== termId(academicTerm())) return;
+  return {
+    content:
+      "CourseHub couldn’t refresh registrations for " +
+      row.term +
+      ". Saved course lists are unchanged. Check Operations.",
+  };
+}
+
 export function createDiscordWorker(env = process.env, request = fetch) {
   const hook = webhook(env.DISCORD_ALERT_WEBHOOK_URL);
   let scheduled,
@@ -43,7 +58,9 @@ export function createDiscordWorker(env = process.env, request = fetch) {
     const message =
       row.kind === "help"
         ? await helpMessage(row)
-        : await semesterMessage(row._id, env.CLIENT_URL, new Date());
+        : row.kind === "registrations"
+          ? registrationMessage(row)
+          : await semesterMessage(row._id, env.CLIENT_URL, new Date());
     if (!message || (row.deadline && row.deadline <= new Date()))
       return { status: "skipped", reason: "stale" };
     signal.throwIfAborted();

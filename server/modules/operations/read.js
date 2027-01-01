@@ -53,7 +53,7 @@ export function filters(input = {}) {
     match.term = term;
   }
   if (role) {
-    check(["Admin", "Student", "BR"].includes(role));
+    check(["Admin", "Student", "BR", "System"].includes(role));
     match.$and = [{ $or: [{ "actor.role": role }, { "files.role": role }] }];
   }
   const start = from && indianTime(from),

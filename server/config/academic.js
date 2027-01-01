@@ -1,4 +1,4 @@
-import { termAt, termId } from "../../ui/academic.mjs";
+import { termAt, termId, defaultStart } from "../../ui/academic.mjs";
 export {
   dayInIndia as toISTDateString,
   timeZone,
@@ -15,6 +15,7 @@ export function installCalendar(dates, editions) {
   versions = editions;
 }
 export const academicTerm = (now = new Date()) => termAt(now, overrides);
+export const termStart = (term) => overrides[term] || defaultStart(term);
 export const activeEdition = (term) => versions.get(termId(term)) ?? null;
 export const historyEdition = (term) =>
   [...versions]

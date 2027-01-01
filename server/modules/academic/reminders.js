@@ -1,3 +1,4 @@
+import { registrationSyncEnabled } from "../../services/registration-portal.js";
 import {
   atomic,
   operation,
@@ -71,6 +72,8 @@ async function loadTasks(terms, today) {
       editions.find((row) => row._id === editionId(term))?.source?.lastFull,
       !!titles,
       today,
+      registrationSyncEnabled() &&
+        term >= termId(academicTerm(indianTime(today))),
     ),
   );
   const records = await Reminder.find({ _id: { $in: tasks.map(key) } })
