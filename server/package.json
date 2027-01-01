@@ -27,6 +27,7 @@
     "jsonwebtoken": "^9.0.3",
     "mongoose": "^9.13.6",
     "multer": "^2.5.0",
+    "parse5": "8.1.1",
     "yauzl": "^3.4.0"
   },
   "engines": {
